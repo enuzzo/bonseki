@@ -8,7 +8,8 @@ export async function withChrome(run, args = []) {
   const out = await mkdtemp(join(tmpdir(), "isola-qa-"));
   let browser, guard;
   try {
-    if (process.env.ISOLA_GPU_LIMIT) {
+    // Apple silicon exposes no GPU temperature here and throttles by itself.
+    if (process.env.ISOLA_GPU_LIMIT && process.arch !== "arm64") {
       const { watchGpu } = await import("./carico.mjs");
       guard = await watchGpu(Number(process.env.ISOLA_GPU_LIMIT), async () =>
         browser?.close(),

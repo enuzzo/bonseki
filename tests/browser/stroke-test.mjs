@@ -119,6 +119,8 @@ try {
     await p.locator("aside button").nth(1).click();
     await p.evaluate(() => {
       window.block = true;
+      // The opening build may post its own receipt: count from here.
+      window.receipts = [];
     });
     const slider = p.getByRole("slider", { name: /Affioramenti/ });
     await slider.fill("0");

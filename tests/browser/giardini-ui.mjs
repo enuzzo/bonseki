@@ -15,7 +15,7 @@ await streetCheck(
     let names = await p.getByRole("option").allTextContents();
     console.log("vedute", names);
     assert.equal(first.courts, "9");
-    assert.equal(names.length, 14);
+    assert.equal(names.length, 15);
     assert(!names.some((n) => /cuore|stella|rombo/i.test(n)));
     await shot("02-menu");
     await views.press("Home");
@@ -84,7 +84,7 @@ await streetCheck(
     await p.goto(url);
     await ready();
     assert.deepEqual((await read()).state, base);
-    console.log("OK · touch, tastiera, 14 vedute, 18 portici, copia, ricetta");
+    console.log("OK · touch, tastiera, 15 vedute, 18 portici, copia, ricetta");
     await choose(p, "Vedute", "Il selciato");
     await item("Terreno").click();
     await item("Sentiero").click();

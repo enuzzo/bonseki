@@ -12,9 +12,10 @@ await streetCheck(
     await views.click();
     let items = await p.getByRole("option").allTextContents();
     console.log("vedute", JSON.stringify(items));
-    assert.equal(items.length, 17);
+    assert.equal(items.length, 18);
     await shot("02-menu");
     await views.press("Home");
+    await views.press("ArrowDown");
     await views.press("ArrowDown");
     await views.press("Enter");
     await shot("03-vicolo");
@@ -89,7 +90,7 @@ await streetCheck(
     assert.deepEqual(clean.state, base);
     assert.equal((await d()).bricks, first.bricks);
     console.log(
-      "OK · touch, tastiera, 17 vedute, 24 locali, ricetta intatta, esporta e ricarica copia",
+      "OK · touch, tastiera, 18 vedute, 24 locali, ricetta intatta, esporta e ricarica copia",
       loaded.name,
     );
     await choose(p, "Vedute", "Al banco");

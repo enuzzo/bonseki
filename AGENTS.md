@@ -11,6 +11,17 @@ which magical corners of the world are built. The eight places of today are tria
 destination, and he finds them few and not varied enough. So improve the primitive, in its folder under `src/`, instead of
 patching one place; and judge a primitive by the new places it makes possible.
 
+## The picture we are after
+
+enuzzo, 2026-12-30: looking at a scene should feel like looking at real life, suspended halfway between a hyper-realistic
+photograph or film frame and a tilt-shift miniature made of real, physical objects.
+
+- Lenses are to be mastered: focal length, aperture, focus, and true macro when the camera comes near. Everything must
+  hold up close, down to the pebbles of a river bed.
+- Colour carries the mood: exposure, HDR, film stocks and LUTs are ours to choose, and are judged on whole scenes.
+- A place can be small. Fifty metres of one quiet street, done completely, are worth more than a district. The first such
+  goal is parked in `$PAYLOAD_DIR/traguardi/strada-neve/`: a street at night in the snow, for when the primitives are ready.
+
 ## Mandate
 
 enuzzo, 2026-12-30: whoever leads this project may review, refactor or rewrite everything. Code, assets, technology and
@@ -22,6 +33,8 @@ repository first, then the art.
 - Close-ups are the weakest point today. For camera, close-range detail and textures, start from the studies in the
   sibling repository `../ignota` (its `AGENTS.md`, `docs/` and `src/render/`), where that work is furthest ahead.
 - People in the scenes are the last refinement.
+- GPT (Codex) may be used for anything that helps, above all sound, which it can listen to and time against the picture,
+  and sketchbooks of reference images for an asset.
 
 ## Things the code does not say
 
