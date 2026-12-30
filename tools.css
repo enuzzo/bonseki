@@ -1,0 +1,455 @@
+/* A tool has one slot at rest. The second row only names the things
+   one can make with it. Leave an empty band between that row and the view. */
+main nav {
+  width: max-content;
+  padding: 4px;
+  white-space: nowrap;
+  gap: 3px;
+}
+main nav button {
+  display: flex;
+  flex-direction: row;
+  font-size: 12px;
+  gap: 6px;
+  padding: 0 10px;
+  height: 33px;
+  width: auto;
+}
+main nav .hand span {
+  display: inline;
+}
+main nav button:nth-last-child(-n + 2) {
+  width: 33px;
+  padding: 0;
+}
+main nav em,
+.rack em {
+  margin: 0 3px;
+}
+main nav button,
+.rack button {
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    transform 0.2s ease;
+}
+main nav button:active,
+.rack button:active {
+  transform: scale(0.944);
+}
+main nav,
+main aside,
+main footer,
+main .peek,
+main article,
+.tool-shelf {
+  backdrop-filter: none;
+  background: rgba(251, 252, 249, 0.96);
+  box-shadow:
+    0 2px 6px #071b2b0d,
+    0 6px 24px #102f3414,
+    inset 0 0 0 1px #ffffff94;
+}
+main .tool-shelf {
+  position: absolute;
+  left: 50%;
+  bottom: 70px;
+  border-radius: 21px;
+  transform-origin: center bottom;
+  transform: translateX(-50%) translateY(28px) scale(0.79, 0.52);
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.23s cubic-bezier(0.33, 0.04, 0.62, 0.9),
+    opacity 0.16s ease;
+}
+.tool-shelf.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0) scale(1);
+  transition:
+    transform 0.32s cubic-bezier(0.18, 0.92, 0.19, 1),
+    opacity 0.19s ease;
+}
+main.hide .tool-shelf,
+main.hide .garden-note {
+  display: none;
+}
+.rack {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  gap: 2px;
+}
+.rack button {
+  height: 32px;
+  font-size: 12px;
+  gap: 5px;
+  padding: 0 9px;
+}
+.rack button svg {
+  flex-shrink: 0;
+}
+.tool-shelf.botanical {
+  border-radius: 24px;
+}
+.botanical .rack {
+  padding: 5px;
+  gap: 1px;
+}
+.botanical button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 53px;
+  height: 60px;
+  padding: 1px 2px 4px;
+  gap: 0;
+  border-radius: 17px;
+  font-size: 10px;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.specimen {
+  display: block;
+  width: 40px;
+  height: 40px;
+  background-image: url("./plants.png");
+  background-repeat: no-repeat;
+  background-size: 900% 100%;
+  filter: drop-shadow(0 1px 1px #18352e35);
+}
+.botanical button svg {
+  margin: 11px 0;
+}
+.botanical button[aria-label="Corte zen"] .plant-title {
+  white-space: nowrap;
+  font-size: 9.5px;
+  letter-spacing: -0.24px;
+}
+.botanical button[aria-pressed="true"] {
+  background: #dcece3;
+  color: #0c4d48;
+  box-shadow: inset 0 0 0 1px #00605a44;
+}
+.botanical button:hover .specimen,
+.botanical button:focus-visible .specimen {
+  transform: translateY(-3px) scale(1.09);
+}
+.botanical button .specimen {
+  transition: transform 0.24s cubic-bezier(0.15, 0.83, 0.3, 1);
+}
+.selected-plant {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.garden-hint {
+  display: block;
+  line-height: 1.5;
+  margin-top: 12px;
+}
+.garden-note {
+  display: none;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 150px;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 17px;
+  background: #102e2be8;
+  color: white;
+  font-size: 11.5px;
+}
+.wet-note {
+  display: none;
+}
+canvas[data-plot="invalid"] ~ .garden-note {
+  display: block;
+}
+canvas[data-plot="invalid"] ~ .garden-note .wet-note {
+  display: inline;
+}
+canvas[data-plot="invalid"] ~ .garden-note .plant-note {
+  display: none;
+}
+canvas[data-tool="7"] {
+  cursor: crosshair;
+}
+canvas[data-plot="invalid"] {
+  cursor: not-allowed;
+}
+main article,
+main nav,
+main aside,
+main footer {
+  transition: opacity 0.23s ease;
+}
+canvas[data-edit] ~ :is(nav, aside, article, .peek, footer, .tool-shelf) {
+  opacity: 0.53;
+}
+canvas[data-edit] ~ article.parameters {
+  opacity: 0.18;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid #197b78;
+  outline-offset: 2px;
+}
+@media (min-width: 781px) and (max-width: 1160px) {
+  main footer,
+  main .peek {
+    bottom: 22px;
+  }
+  main nav button {
+    padding: 0 7px;
+    gap: 4px;
+  }
+}
+/* Allow space for both the ten garden samples and the fully expanded Reveal. */
+@media (min-width: 781px) and (max-width: 946px) {
+  main[data-shelf] .peek {
+    bottom: 148px;
+  }
+}
+@media (min-width: 781px) and (max-width: 1030px) {
+  main footer {
+    top: 74px;
+    bottom: auto;
+    right: 22px;
+  }
+  main:has(article) footer {
+    visibility: hidden;
+  }
+}
+@media (min-width: 781px) and (max-width: 1150px) {
+  main[data-shelf] article {
+    max-height: calc(100% - 225px);
+  }
+}
+@media (max-width: 780px) {
+  main nav {
+    gap: 1px;
+    bottom: 12px;
+  }
+  main nav button {
+    flex-direction: column;
+    height: 40px;
+    gap: 1px;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+  main .tool-shelf {
+    bottom: 67px;
+  }
+  main[data-shelf] .peek {
+    bottom: 141px;
+  }
+  main[data-shelf] article.parameters {
+    max-height: calc(100% - 250px);
+    top: auto;
+    bottom: 145px;
+  }
+  main[data-shelf] article:not(.parameters) {
+    max-height: calc(100% - 252px);
+  }
+  .botanical button {
+    width: clamp(27px, 9vw, 49px);
+  }
+}
+@media (max-width: 590px) {
+  .rack button {
+    display: flex;
+    flex-direction: column;
+    width: clamp(45px, 15vw, 80px);
+    height: 44px;
+    padding: 0;
+    font-size: 10px;
+    gap: 2px;
+  }
+  .botanical .rack {
+    padding: 4px;
+    gap: 0;
+  }
+  .botanical .rack button {
+    width: clamp(28px, 9vw, 49px);
+    padding: 0;
+    height: 40px;
+    border-radius: 13px;
+  }
+  .botanical .rack .specimen {
+    width: clamp(27px, 8.85vw, 38px);
+    height: clamp(27px, 8.85vw, 38px);
+  }
+  .botanical em {
+    margin: 0 1px;
+  }
+  .plant-title {
+    display: none;
+  }
+  .garden-note {
+    display: block;
+    bottom: 123px;
+  }
+  main:has(article.parameters) .garden-note:has(.plant-note) {
+    display: none;
+  }
+  main[data-shelf] .peek {
+    bottom: 127px;
+  }
+  main[data-shelf] article.parameters {
+    bottom: 125px;
+    max-height: calc(100% - 240px);
+  }
+}
+@media (max-width: 390px) {
+  main nav button {
+    font-size: 10px;
+    gap: 2px;
+    padding: 0 6px;
+    min-width: 34px;
+  }
+  main nav em {
+    margin-inline: 0;
+  }
+  main nav button:nth-last-child(-n + 2) {
+    width: 28px;
+    min-width: 28px;
+  }
+  .rack button {
+    font-size: 9.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main .tool-shelf,
+  main .rack button,
+  main nav button,
+  main .botanical button .specimen {
+    transition: none;
+  }
+}
+
+@media (max-width: 780px) {
+  main .peek.expanded {
+    z-index: 3;
+  }
+  main[data-shelf] article.parameters small.garden-hint {
+    display: block;
+  }
+  main nav .hand span,
+  main nav .hand {
+    font-size: 10px;
+  }
+}
+@media (max-width: 480px) {
+  canvas[data-plot="invalid"] ~ .garden-note {
+    white-space: normal;
+    width: calc(100vw - 33px);
+    text-align: center;
+    bottom: 172px;
+  }
+}
+
+@media (max-width: 590px) {
+  .botanical .rack:has([aria-label="Ninfee"]) button {
+    width: clamp(26px, 8.2vw, 49px);
+  }
+  .botanical .rack:has([aria-label="Ninfee"]) .specimen {
+    width: clamp(25px, 8.1vw, 38px);
+  }
+}
+
+@media (max-width: 780px) {
+  .tool-shelf .ground-tools button {
+    flex-direction: column;
+    padding: 0;
+    height: 44px;
+    gap: 3px;
+    width: clamp(39px, 12.85vw, 74px);
+    font-size: 10px;
+  }
+}
+@media (max-width: 360px) {
+  .tool-shelf .ground-tools button {
+    font-size: 9.5px;
+  }
+  .tool-shelf .ground-tools {
+    gap: 1px;
+  }
+}
+@media (min-width: 781px) and (max-width: 1140px) {
+  main[data-shelf="soil"] .peek {
+    bottom: 134px;
+  }
+  .tool-shelf .ground-tools button {
+    padding: 0 7px;
+  }
+}
+/* Compact garden tools have the same slots as the larger samples.
+   On phones wrap into two rows, keeping the adjustment button reachable. */
+.botanical button svg.garden-sample,
+.selected-plant svg.garden-sample {
+  background: none;
+  margin: 0;
+}
+@media (min-width: 781px) and (max-width: 1150px) {
+  main[data-shelf="garden"] .peek {
+    bottom: 148px;
+  }
+}
+@media (min-width: 591px) and (max-width: 780px) {
+  main[data-shelf="garden"] .botanical .rack button {
+    width: clamp(39px, 6.94vw, 49px);
+  }
+}
+@media (max-width: 590px) {
+  main[data-shelf="garden"] .botanical .rack button {
+    width: 6.83vw;
+  }
+  main[data-shelf="garden"] .botanical .rack .specimen {
+    width: min(6.6vw, 37px);
+    height: min(6.6vw, 37px);
+  }
+}
+@media (max-width: 483px) {
+  main[data-shelf="garden"] .botanical .rack {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    padding: 5px;
+  }
+  main[data-shelf="garden"] .botanical .rack em {
+    display: none;
+  }
+  main[data-shelf="garden"] .botanical .rack button {
+    width: clamp(39px, 12.63vw, 54px);
+    height: 40px;
+  }
+  main[data-shelf="garden"] .botanical .rack .specimen {
+    width: 36px;
+    height: 36px;
+  }
+  main[data-shelf="garden"] .peek {
+    bottom: 169px;
+  }
+  main[data-shelf="garden"] .garden-note {
+    bottom: 174px;
+    max-width: calc(100% - 109px);
+    left: calc(50% + 45px);
+    text-wrap: balance;
+  }
+  main[data-shelf="garden"] article.parameters {
+    bottom: 165px;
+    max-height: calc(100% - 276px);
+  }
+  main[data-shelf="garden"] article:not(.parameters) {
+    max-height: calc(100% - 299px);
+  }
+}

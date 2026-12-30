@@ -1,0 +1,621 @@
+import { floatingSites } from "./watergarden.mjs";
+import { plantRibbons } from "./eelgrass.mjs";
+import { gardenGates } from "./stone-street.mjs";
+import { buildDistrict } from "./architecture.mjs";
+import { gardenShade } from "./shade-trees.mjs";
+import { courtPacket } from "./courtyard.mjs";
+import { pathObstacles } from "./ways.mjs";
+import { connections } from "./crossing.mjs";
+import { growMeadow, sedgeDetail } from "./undergrowth.mjs";
+import { bankPopulation, bankBuffers } from "./riparian.mjs";
+import { treeStart, wildTrees, growTrees } from "./arboretum.mjs";
+import { Object3D, Color } from "three";
+import { pebbleIndex, coast } from "./pebble-index.mjs";
+import { contactField, poolColours, streetGlow } from "./contact.mjs";
+import { outcrops } from "./crag.mjs";
+import { gardenLayout, growPalm } from "./garden.mjs";
+import { torrentBank } from "./torrent-bank.mjs";
+import { meshHeight } from "./ground-ray.mjs";
+import { formReef, reefPart, ledgeSlot } from "./reef-sites.mjs";
+const { cos, sin, PI, hypot, min, max } = Math;
+
+// Interpolate the two triangles of each 40 cm square. Objects planted on
+// modified terrain need exactly the height sent to the renderer.
+export function gridSampler(grid) {
+  return meshHeight((i) => grid[i]);
+}
+
+export function populate({
+  s,
+  grid,
+  extents,
+  known,
+  bedRevision = 0,
+  cascade,
+  banks = cascade,
+}) {
+  const boulders = [],
+    terrain = new Float32Array(grid.length);
+  const surfaceAt = gridSampler(grid);
+  const lots = pathObstacles(s);
+  const stage =
+    cascade && s.springs?.length
+      ? meshHeight((i) => cascade[i * 4])
+      : undefined;
+  const torrent = stage ? torrentBank(s, grid, banks) : null;
+  const blocked = torrent
+    ? (x, z, r = 0) => lots(x, z, r) || torrent.wet(x, z, r)
+    : lots;
+  const garden = gardenLayout(s, surfaceAt, blocked);
+  const foot = contactField();
+  const shadeFoot = foot.put;
+  const spill = s.houses?.length ? contactField(256) : null;
+  const district = buildDistrict(
+    s.houses,
+    s.level,
+    surfaceAt,
+    shadeFoot,
+    known,
+    spill?.put,
+    stage,
+    new Set(gardenGates(s.houses ?? [], s.paths ?? []).map(({ h }) => h.id)),
+  );
+  const ways = connections(
+    s,
+    surfaceAt,
+    shadeFoot,
+    bedRevision,
+    known?.ways,
+    stage,
+  );
+  ways.courtyard = courtPacket(
+    garden.courts,
+    s.paths ?? [],
+    known?.court,
+    shadeFoot,
+  );
+  // The actual piles, not the deck footprint, obstruct moving water.
+  for (const [x, z, D, height] of ways.piers ?? []) {
+    const diameter = Math.max(0.405, D);
+    if (s.type === 4) boulders.push([x, z, diameter, height]);
+    const u = (x + 32) * 2.5,
+      v = (z + 32) * 2.5,
+      r = 2.5 * (0.25 + 0.54 * D);
+    for (
+      let j = max(0, Math.floor(v - r));
+      j <= min(160, Math.ceil(v + r));
+      j++
+    )
+      for (
+        let i = max(0, Math.floor(u - r));
+        i <= min(160, Math.ceil(u + r));
+        i++
+      ) {
+        const idx = i + 161 * j;
+        terrain[idx] = max(
+          terrain[idx],
+          min(0.88, D * 2.7) * (1 - ((i - u) ** 2 + (j - v) ** 2) / (r * r)),
+        );
+      }
+  }
+  const alluvial = s.bed === 4;
+  const tropics = s.type < 2;
+  const growth = (s.growth ?? 74) / 100;
+  function scatter(i) {
+    // Scramble the first two LCG outputs so the shrubs don't fall on a lattice.
+    let h = Math.imul(i + 491 * s.seed, 0x45d9f3b);
+    h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+    return (h ^ (h >>> 16)) >>> 0;
+  }
+
+  let seed = s.seed;
+  const rand = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const groups = extents.map(() => []),
+    m = new Object3D();
+  function exposed(x, z) {
+    return (
+      hypot(
+        surfaceAt(x - 0.35, z) - surfaceAt(x + 0.35, z),
+        surfaceAt(x, z - 0.35) - surfaceAt(x, z + 0.35),
+      ) > 0.61
+    );
+  }
+  function add(i, c, x, y, z, w, h, d, az = 0, tilt = 0, bankRole = null) {
+    if (
+      (s.houses?.length || s.paths?.length) &&
+      // Palms are admitted as a whole at the root before growPalm.
+      // Testing individual fronds here amputates the crown above a path.
+      i !== 10 &&
+      i !== 12 &&
+      i < treeStart &&
+      y + 0.68 * h > s.level - 0.08 &&
+      lots(x, z, i >= 15 ? w * 0.41 : 0.19 * w)
+    ) {
+      if (i < 15) rand();
+      return;
+    }
+    const isRock =
+      i === 0 || (i >= 3 && i <= 5) || (i >= 15 && i <= 20) || i === ledgeSlot;
+    if (torrent && isRock && !bankRole) {
+      // Keep the entire inclined block clear of the stream, including
+      // split stones and fragments with offset centres at the mouth.
+      const reach = max(0.82, 0.87 * max(w, d) + 0.47 * h);
+      if (torrent.wet(x, z, reach + 0.1)) {
+        if (i < 15) rand();
+        return;
+      }
+    }
+    if (
+      s.type === 4 &&
+      isRock &&
+      w > 0.33 &&
+      y + 0.53 * h > s.level - 0.54 * w &&
+      y - 0.5 * h < s.level + 0.03
+    )
+      boulders.push([x, z, Math.sqrt(w * d), y + 0.51 * h - s.level]);
+    if (i === 13 || i === 14)
+      shadeFoot(x, z, 0.085 + w * 0.44, i === 13 ? 0.67 : 0.48);
+    if (i === 9 || i === 11) shadeFoot(x, z, 0.06 + 0.42 * w, 0.77);
+    if (i === 1) shadeFoot(x, z, 0.06 + w * 0.27, 0.52);
+    if (i === 12) shadeFoot(x, z, 0.63, 0.98);
+    if (reefPart(i) && !isRock) shadeFoot(x, z, w * 0.94, 0.48);
+    if (coast(s) && i >= 3 && i <= 5 && Math.abs(y - s.level) < 0.92 + 0.5 * h)
+      shadeFoot(x, z, 0.009 + w * 0.77, 0.79, 0.009 + d * 0.63, az);
+    else if (isRock)
+      shadeFoot(
+        x,
+        z,
+        0.036 + w * 0.91,
+        0.986,
+        0.036 + d * (i === 0 ? 0.89 : 0.77),
+        az,
+      );
+    if (
+      isRock &&
+      (!(alluvial || tropics) || w > 0.33) &&
+      y + 0.65 * h > s.level - (alluvial ? 0.16 : 0.4) &&
+      y - 0.55 * h < s.level + 0.55
+    ) {
+      const cx = (x + 32) * 2.5,
+        cz = (z + 32) * 2.5,
+        radius = 2.5 * ((alluvial ? 0.19 : 0.46) + 0.56 * Math.max(w, d));
+      for (
+        let v = Math.max(0, Math.floor(cz - radius));
+        v <= Math.min(160, cz + radius);
+        v++
+      )
+        for (
+          let u = Math.max(0, Math.floor(cx - radius));
+          u <= Math.min(160, cx + radius);
+          u++
+        ) {
+          const idx = u + 161 * v;
+          terrain[idx] = Math.max(
+            terrain[idx],
+            1 - ((u - cx) ** 2 + (v - cz) ** 2) / (radius * radius),
+          );
+        }
+    }
+    m.position.set(x, y, z);
+    m.scale.set(w, h, d);
+    m.rotation.set(0, az, tilt, "YXZ");
+    m.updateMatrix();
+    groups[i].push([
+      m.matrix.clone(),
+      new Color(c).multiplyScalar(
+        i >= 15 || bankRole
+          ? 0.85 + 0.25 * (0.5 + 0.5 * sin(27.4 * x + z * 13.85))
+          : 0.69 + rand() * 0.55,
+      ),
+      bankRole === "moss",
+    ]);
+    return true;
+  }
+  if (s.bed !== 5)
+    for (let i = 0; i < 1350; i++) {
+      seed =
+        alluvial || !tropics ? scatter(i) : (s.seed * 1557 + i * 34139) >>> 0;
+      let x = rand() * 61 - 30.5,
+        z = rand() * 61 - 30.5,
+        y = surfaceAt(x, z),
+        d = s.level - y,
+        b = rand() ** 3 * 1.65 + 0.16;
+      if (alluvial && (y < 1.46 || y < s.level + 0.81)) continue;
+      if (
+        alluvial &&
+        sin(0.39 * x + 0.21 * z) + cos(0.42 * z) + rand() * 0.85 < 0.1
+      )
+        continue;
+      if (i % 100 >= s.density && d > 0) continue;
+      if (d > 0 && sin(0.31 * x - 0.15 * z) + cos(z * 0.27) < -0.65) continue;
+      if (d > 1.45 && s.bed === 0 && sin(0.47 * x) + cos(0.53 * z) > 0.45) {
+        b = min(d * 0.62, 0.81 + b * 0.75);
+        formReef(add, s, rand, i, x, y, z, b, d, scatter(i), surfaceAt);
+      } else if (
+        d > 0.15 &&
+        (s.bed === 4 || s.bed === 3 || s.bed === 2 || i % 4 === 0)
+      ) {
+        const gravel = s.bed === 3 || s.bed === 4;
+        let scale = gravel ? 0.93 + 0.29 * sin(x * 0.53 + z * 0.41) : 1.23;
+        for (let j = 0; j < (gravel ? 5 : 1); j++) {
+          let u = x + rand() * 1.25,
+            v = z + rand() * 1.25,
+            size = b * scale * (j === 0 ? 1 : 0.1 + rand() * 0.45);
+          add(
+            gravel && rand() * 100 < s.round ? 3 + ((i + j) % 3) : 0,
+            [0x7d8072, 0x9d8b72, 0x525d57, 0x514f48, 0xbeb9a3][(j + i) % 5],
+            u,
+            surfaceAt(u, v),
+            v,
+            size,
+            size * (gravel ? 0.51 : 0.83),
+            size * 0.87,
+            rand() * 6,
+            rand() * 0.46,
+          );
+        }
+      }
+      // Preserve the rank of the shoreline rock in older lake scenes
+      // when the former six-leaf placeholder would have consumed the stream.
+      if (d > 0.3 && d < 0.48 && s.bed === 3 && i % 3 === 0)
+        for (let k = 0; k < 18; k++) rand();
+      if (
+        !alluvial &&
+        !tropics &&
+        Math.abs(d) < 0.48 &&
+        sin(x * 0.6 + z * 0.5) > 0.15
+      )
+        add(0, 0x97876d, x, y, z, b * 1.3, b * 0.89, b, i, rand() * 0.6);
+    }
+  if (alluvial) {
+    // Stable pebble beds irrespective of water level. Sample the edited mesh
+    // itself so small stones rest on the ground even on steep slopes.
+    const colors = [
+      0x988b78, 0xc0ad98, 0x696964, 0x605a50, 0xafa79a, 0x867c6d, 0xc5beae,
+    ];
+    for (let i = 0; i < 6200; i++) {
+      seed = scatter(i + 14000);
+      const x = rand() * 62 - 31,
+        z = rand() * 62 - 31,
+        y = surfaceAt(x, z);
+      const patch =
+        sin(0.62 * x + 0.23 * z) +
+        cos(0.68 * z - 0.27 * x) +
+        0.46 * sin(x * 1.8 - z);
+      if (y > 1.3 + 0.28 * patch || rand() * 100 >= s.density) continue;
+      if (y < -1.65 && (y < -5 || i % 4)) continue;
+      const coarse = rand() ** 3;
+      const diameter =
+        (y < -1.65 ? 0.87 : 0.21) + coarse * (patch > 0.82 ? 1.26 : 0.56);
+      const number = y < -1.65 ? 1 : patch < -0.56 ? 2 : 7;
+      for (let l = 0; l < number; l++) {
+        const a = rand() * 6.283,
+          r = rand() * 0.84;
+        const u = x + r * cos(a),
+          v = z + r * sin(a),
+          h = surfaceAt(u, v);
+        const size = l ? 0.085 + rand() ** 2 * 0.34 : diameter;
+        if (h > 1.75) continue;
+        const c = colors[Math.floor(rand() * colors.length)];
+        add(
+          rand() * 100 < s.round ? 3 + ((i + l) % 3) : 0,
+          c,
+          u,
+          h + size * 0.046,
+          v,
+          size,
+          size * (0.37 + 0.27 * rand()),
+          size * (0.78 + 0.38 * rand()),
+          a,
+          (rand() - 0.5) * 0.49,
+        );
+      }
+    }
+  }
+  if (tropics) {
+    // Ground cover comes in patches, with solitary windward tufts. The
+    // underwater reef and the tide must not reroll the plantation.
+    if (s.bed !== 5)
+      for (let i = 0; i < 2420; i++) {
+        seed = scatter(i + 4237);
+        const x = rand() * 61 - 30.5,
+          z = rand() * 61 - 30.5;
+        const y = surfaceAt(x, z),
+          rise = y - s.level;
+        const group =
+          0.48 * sin(0.59 * x + 0.28 * z) +
+          0.61 * cos(0.81 * z - 0.33 * x) +
+          0.27 * sin(2 * x + z);
+        if (
+          rise > 0.58 + 0.2 * group &&
+          growth > 0 &&
+          rand() < growth * (0.69 + 0.38 * group)
+        ) {
+          const spread = 0.46 + rand() * 0.77;
+          const vigour = 0.28 + 0.64 * rand() + 0.17 * group;
+          const plants = 2 + Math.floor(rand() * 7);
+          for (let j = 0; j < plants; j++) {
+            const a = j * 2.4 + rand() * 0.3,
+              r = spread * rand();
+            const u = x + r * cos(a),
+              v = z + r * sin(a),
+              h = surfaceAt(u, v);
+            if (h < s.level + 0.46 || exposed(u, v)) continue;
+            const size = 0.12 + vigour * (0.46 + 0.76 * rand());
+            const w = size * (0.81 + 0.89 * rand());
+            const kind =
+              h - s.level > 1.53 && (i + j * 7) % 7 === 0
+                ? 11
+                : group + 0.27 * sin(i * 1.37) > 0.27
+                  ? 13
+                  : 14;
+            const colors =
+              kind === 14
+                ? [0x939c48, 0xb5b368, 0xad984e, 0x768234, 0x7f8833]
+                : [0x689143, 0x8e9d45, 0x557431, 0x416640, 0x75852c];
+            if (garden.bare(u, v)) {
+              // Keep the same random stream for the rest of the patch.
+              rand();
+              rand();
+              rand();
+              continue;
+            }
+            add(
+              kind,
+              colors[(i + j) % 5],
+              u,
+              h + (kind === 11 ? -0.01 : kind === 13 ? 0.019 : 0.079) * size,
+              v,
+              w,
+              size,
+              0.88 * w,
+              a + rand(),
+              rand() * 0.23,
+            );
+          }
+        }
+        // Wind rows of coral rubble, with satellites grounded on either
+        // side of the waterline and real contact shadows at the foot.
+        if (Math.abs(rise + 0.04) > 0.72 || group < 0.48 || i % 3 === 0)
+          continue;
+        seed = scatter(i + 19951);
+        const r0 = 0.22 + 0.72 * rand() ** 3;
+        for (let l = 0; l < 6; l++) {
+          const a = rand() * 2 * PI,
+            r = l ? 0.12 + rand() * 0.96 : 0;
+          const u = x + r * cos(a),
+            v = z + r * sin(a),
+            w = l ? 0.069 + 0.225 * rand() ** 2 : r0;
+          const h = surfaceAt(u, v);
+          add(
+            3 + ((i + l) % 3),
+            [0xb19c85, 0xb7af97, 0x696b60, 0xe5d1b3, 0x817366][(i + 2 * l) % 5],
+            u,
+            h - 0.018 * w,
+            v,
+            w * (1 + 0.29 * rand()),
+            w * (0.44 + rand() * 0.47),
+            w,
+            a,
+            0.41 * (rand() - 0.5),
+          );
+        }
+      }
+    if (!s.treeKind)
+      for (let i = 0; i < s.islands * 9; i++) {
+        const side = i < 9 ? 0 : 1,
+          j = i % 9;
+        seed = scatter(320 + i);
+        const a = j * 2.4 + side * 0.82;
+        const x = (side ? 13 : -14) + cos(a) * (1.56 + rand() * 4.1);
+        const z = (side ? -11 : -7) + sin(a) * (1.1 + rand() * 3.03);
+        const y = surfaceAt(x, z);
+        if (
+          garden.reserved(x, z) ||
+          lots(x, z, 0.22 * (s.treeSize ?? 100) * 0.01) ||
+          y < s.level + 0.62 ||
+          exposed(x, z) ||
+          (j + rand()) / 9 >= growth
+        )
+          continue;
+        // A single tapered trunk bends back towards the vertical. Its lean,
+        // height and scar colour vary independently of the shape of the crown.
+        const scale = (s.treeSize ?? 100) * 0.01;
+        const H = (3.54 + rand() * 4.19) * scale;
+        const az = -a + 0.95 * (rand() - 0.5),
+          w = (0.81 + rand() * 0.48) * scale;
+        growPalm(x, y, z, i, H, az, w, scale, rand, add, shadeFoot);
+      }
+  }
+  const allTrees = wildTrees(s, surfaceAt);
+  const trees = allTrees.filter(
+    (t) =>
+      !garden.reserved(t.x, t.z) &&
+      (!torrent || !torrent.wet(t.x, t.z, t.size * 0.84)) &&
+      !lots(t.x, t.z, min(0.9, 0.26 * t.wide)),
+  );
+  const shade = gardenShade(
+    s,
+    ways.courtyard?.sites,
+    allTrees,
+    trees,
+    garden,
+    surfaceAt,
+    blocked,
+    extents,
+  );
+  trees.push(...shade);
+  growTrees(trees, add, shadeFoot);
+  // Removed sedges were on dry land. Preserve their places in the
+  // near/far progression, without allocating a matrix or drawing one.
+  const croppedSedges = [];
+  const skipTint = (kind) => {
+    if (kind === 9) croppedSedges.push(groups[kind].length);
+    rand();
+    return false;
+  };
+  growMeadow(
+    s,
+    surfaceAt,
+    allTrees,
+    garden.crop(add, skipTint),
+    garden.meadowBed,
+  );
+  const planted = garden.emit(add, shadeFoot, skipTint);
+  let blocks = outcrops(s, surfaceAt, add);
+  if (torrent) {
+    // outcrops counts candidates, excluding shoreline gravel. Report
+    // retained blocks when some candidates were vetoed by the stream.
+    blocks = groups.slice(15, 21).reduce((n, g) => n + g.length, 0);
+    torrent.scatter(surfaceAt, garden.bare, add);
+  }
+  plantRibbons(s, surfaceAt, add, foot.data);
+  const { pads, flowers } = floatingSites(s, surfaceAt, foot.data, garden);
+  // Diffuse ground darkening is independent of the time of day.
+  for (let i = 0; i < pads.length; i += 11) {
+    const d = s.level - pads[i + 7];
+    shadeFoot(
+      pads[i],
+      pads[i + 1],
+      pads[i + 2] * (2.2 + Math.min(1, d)),
+      0.15 / (1 + 0.53 * d),
+    );
+  }
+  for (const [m] of groups[2])
+    shadeFoot(m.elements[12], m.elements[14], 0.17, 0.57);
+  // Avoid feeding sub-decimetre ground litter back into spawning, boat
+  // navigation or the river solver. Its contact still reaches the soil.
+  const bank = bankPopulation(
+    s,
+    grid,
+    surfaceAt,
+    // A spring may cross a plot without a building. Disable the
+    // clearing-only shortcut in those plots when checking shoots.
+    torrent ? (x, z) => garden.bare(x, z) : garden.bare,
+    groups,
+    shadeFoot,
+    lots,
+  );
+  // Geometry is immutable. Packet contains only the matrices, colours,
+  // footprint field and wakes which depend on this particular ground.
+  const packets = groups.map((g, i) => {
+    if (!g.length) return null;
+    const matrices = new Float32Array(g.length * 16);
+    const colors = new Float32Array(g.length * 3);
+    const bounds = extents[i];
+    let dry = 0,
+      submerged = g.length;
+    const thresholds =
+      i === 9 && croppedSedges.length ? new Uint8Array(g.length) : null;
+    let moss,
+      rank = 0,
+      hidden = 0;
+    for (const [a, c, tuft] of g) {
+      const e = a.elements;
+      const topY =
+        e[13] +
+        e[1] * (e[1] < 0 ? bounds[0] : bounds[3]) +
+        e[5] * (e[5] < 0 ? bounds[1] : bounds[4]) +
+        e[9] * (e[9] < 0 ? bounds[2] : bounds[5]);
+      const j = topY >= s.level - 0.001 ? dry++ : --submerged;
+      if (thresholds) {
+        while (hidden < croppedSedges.length && croppedSedges[hidden] <= rank)
+          hidden++;
+        // Submerged items are packed backwards after the dry group.
+        thresholds[j] = sedgeDetail(
+          j + (j < dry ? hidden : croppedSedges.length),
+        );
+        rank++;
+      }
+      a.toArray(matrices, j * 16);
+      c.toArray(colors, j * 3);
+      // j is the final dry-first index, including the reversed submerged end.
+      if (tuft) (moss ??= new Uint8Array(g.length))[j] = 1;
+    }
+    return {
+      matrices,
+      colors,
+      dry,
+      moss,
+      ...(thresholds ? { thresholds } : {}),
+    };
+  });
+  return {
+    pads,
+    bank,
+    ways,
+    flowers,
+    packets,
+    district,
+    boulders,
+    obstacles: terrain,
+    footprints: foot.data,
+    clasts: pebbleIndex(s, packets, bank),
+    exposure: torrent?.exposure,
+    glow: ways.hasAsphalt
+      ? streetGlow(ways.mesh?.fixtures, s.level)
+      : undefined,
+    spill: s.paths?.some((p) => p.paving === 3)
+      ? poolColours(spill?.data, district, ways, known, surfaceAt)
+      : spill?.data,
+    blocks,
+    treeCount: groups
+      .slice(treeStart)
+      .reduce((a, b) => a + b.length, groups[12].length),
+    planted,
+  };
+}
+
+export function populationBuffers({
+  tops,
+  ways,
+  bank,
+  pads,
+  flowers,
+  packets,
+  footprints,
+  clasts,
+  exposure,
+  obstacles,
+  district = [],
+  glow,
+  spill,
+}) {
+  const list = [
+    ...bankBuffers(bank),
+    footprints.buffer,
+    obstacles.buffer,
+    pads.buffer,
+    flowers.buffer,
+  ];
+  if (exposure) list.push(exposure.buffer);
+  if (clasts) list.push(clasts.buffer);
+  const court = ways?.courtyard?.mesh;
+  if (court)
+    list.push(court.vertices.buffer, court.indices.buffer, court.panes.buffer);
+  if (ways?.mask) list.push(ways.mask.buffer);
+  if (tops) list.push(tops.buffer);
+  if (ways?.mesh)
+    list.push(
+      ways.mesh.vertices.buffer,
+      ways.mesh.indices.buffer,
+      ways.mesh.panes.buffer,
+    );
+  if (ways?.mesh?.flux)
+    list.push(ways.mesh.flux.buffer, ways.mesh.incoming.buffer);
+  if (glow) list.push(glow.buffer);
+  if (spill) list.push(spill.buffer);
+  for (const p of packets)
+    if (p) {
+      list.push(p.matrices.buffer, p.colors.buffer);
+      if (p.moss) list.push(p.moss.buffer);
+      if (p.thresholds) list.push(p.thresholds.buffer);
+    }
+  for (const { mesh } of district)
+    if (mesh) {
+      list.push(mesh.vertices.buffer, mesh.indices.buffer, mesh.panes.buffer);
+      if (mesh.flux) list.push(mesh.flux.buffer, mesh.incoming.buffer);
+    }
+  return list;
+}

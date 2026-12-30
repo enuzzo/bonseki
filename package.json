@@ -1,0 +1,31 @@
+{
+  "name": "bonseki",
+  "version": "1.0.0",
+  "description": "Bonseki · Paesaggi in miniatura da esplorare e modellare",
+  "main": "index.js",
+  "scripts": {
+    "test": "node water.test.mjs && node cascades-test.mjs && node torrent-bank-test.mjs && node moss-test.mjs && node sediment-test.mjs && node pebble-test.mjs && node valves-test.mjs && node foam-film-test.mjs && node mineral-phase-test.mjs && node overfall-test.mjs && node current-test.mjs && node channel-test.mjs && node eddy-test.mjs && node optics-test.mjs && node refraction-test.mjs && node strand-test.mjs && node contact-test.mjs && node landform-test.mjs && node population-test.mjs && node arboretum-test.mjs && node sprout-test.mjs && node pine-test.mjs && node meadow-test.mjs && node riparian-test.mjs && node dune-test.mjs && node ground-ray-test.mjs && node garden-test.mjs && node lot-test.mjs && node fish-test.mjs && node eelgrass-test.mjs && node watergarden-test.mjs && node road-test.mjs && node neighbourhood-test.mjs && node serving-test.mjs && node tea-street-test.mjs && node court-test.mjs && node wood-test.mjs && node project-test.mjs && node daylight-test.mjs && node lightfield-test.mjs && node reef-test.mjs && node soundings-test.mjs && node navigation-test.mjs && node governor-test.mjs && node gpu-clock-test.mjs && node acoustics-test.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "sito": "node sito.mjs",
+    "test:sito": "ISOLA_GPU_LIMIT=88 node sito-test.mjs",
+    "test:tratti": "node visita/tratti-test.mjs",
+    "verifica": "node verifica.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource/fraunces": "^6.0.1",
+    "lucide-react": "^1.96.0",
+    "playwright": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.180.0",
+    "vite": "^7.3.8"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}

@@ -1,0 +1,295 @@
+* {
+  box-sizing: border-box;
+  user-select: none;
+}
+body {
+  margin: 0;
+  background: #c9eff1;
+  color: #084f4e;
+  font: 600 16px system-ui;
+  overflow: hidden;
+}
+canvas {
+  width: 100%;
+  height: 100dvh;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+header,
+aside,
+nav,
+section,
+output {
+  position: fixed;
+  display: flex;
+  align-items: center;
+}
+header {
+  left: 2.5%;
+  top: 1.2%;
+  font: 900 clamp(36px, 5vw, 77px) Fraunces;
+  letter-spacing: -0.05em;
+  pointer-events: none;
+}
+header svg {
+  width: 1.15em;
+  margin-left: 0.14em;
+}
+aside,
+nav,
+section button,
+output {
+  background: #fff;
+  border-radius: 32px;
+  box-shadow:
+    0 6px 16px #10484933,
+    0 2px 4px #10484912;
+}
+aside {
+  right: 2%;
+  top: 2.5%;
+  padding: 14px 0;
+}
+label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+}
+label + label {
+  border-left: 1px solid #c8d6d6;
+}
+select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+nav,
+output {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 2.7%;
+  padding: 8px;
+}
+button {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 21px;
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  padding: 10px;
+  width: min(7vw, 100px);
+}
+button:hover,
+label:hover {
+  color: #15a499;
+}
+button:disabled {
+  opacity: 0.55;
+}
+button[aria-pressed="true"] {
+  background: #085753;
+  color: white;
+}
+nav svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.8;
+}
+section {
+  bottom: 4%;
+  inset-inline: 2%;
+  gap: 10px;
+  pointer-events: none;
+}
+section button {
+  width: 56px;
+  height: 52px;
+  border-radius: 19px;
+  pointer-events: auto;
+}
+section button:nth-child(3) {
+  margin-left: auto;
+}
+output {
+  bottom: 17%;
+  padding: 12px 20px;
+  white-space: nowrap;
+}
+@media (max-width: 980px) {
+  section {
+    bottom: 108px;
+  }
+  section button {
+    width: 40px;
+    height: 40px;
+    padding: 5px;
+    border-radius: 14px;
+  }
+  nav button {
+    width: 11.5vw;
+    font-size: 12px;
+  }
+  nav {
+    bottom: 10px;
+  }
+  label {
+    padding: 0 9px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  output {
+    bottom: 160px;
+  }
+}
+@media (max-width: 620px) {
+  header {
+    top: 8px;
+  }
+  aside {
+    top: 58px;
+    right: 50%;
+    transform: translateX(50%);
+    padding: 11px 0;
+  }
+  label {
+    font-size: 12px;
+    gap: 3px;
+  }
+  label svg {
+    width: 16px;
+    height: 17px;
+  }
+  nav {
+    padding: 4px;
+  }
+  nav button {
+    padding: 9px 0;
+    font-size: 9px;
+    width: 12vw;
+    border-radius: 16px;
+  }
+  nav svg {
+    width: 23px;
+    height: 23px;
+  }
+  section {
+    bottom: 85px;
+  }
+}
+@media (max-height: 520px) {
+  aside {
+    top: 6px;
+    padding: 6px;
+  }
+  nav {
+    padding: 3px;
+    bottom: 4px;
+  }
+  nav button {
+    padding: 4px;
+    font-size: 10px;
+    width: 7vw;
+  }
+  nav svg {
+    width: 20px;
+    height: 20px;
+  }
+  section {
+    bottom: 65px;
+  }
+}
+section button:last-child {
+  order: -1;
+}
+section button:nth-child(3) {
+  margin-left: auto;
+}
+@media (min-width: 981px) and (max-width: 1320px) {
+  section button {
+    width: 37px;
+    height: 40px;
+    padding: 5px;
+    border-radius: 14px;
+  }
+  section {
+    gap: 5px;
+  }
+  nav button {
+    font-size: 13px;
+  }
+}
+#mode {
+  position: fixed;
+  left: 2.5%;
+  top: calc(1.2% + clamp(49px, 6.6vw, 101px));
+  font-size: 13px;
+  color: inherit;
+}
+#mode a {
+  color: inherit;
+  text-decoration: none;
+  margin-right: 12px;
+}
+#fps {
+  font-variant-numeric: tabular-nums;
+}
+body:has(header[style*="white"]) #mode {
+  color: white;
+}
+@media (max-width: 620px) {
+  #mode {
+    top: 22px;
+    left: auto;
+    right: 3%;
+  }
+}
+#waterProfile {
+  position: fixed;
+  inset: auto;
+  top: calc(1.2% + clamp(80px, 9vw, 140px));
+  left: 2.5%;
+  width: auto;
+  opacity: 1;
+  border: 1px solid #ffffff44;
+  background: #162c37;
+  color: white;
+  font: 600 14px system-ui;
+  border-radius: 20px;
+  padding: 8px 14px;
+}
+@media (max-width: 620px) {
+  #waterProfile {
+    top: 110px;
+  }
+}
+
+aside{padding:4px;gap:2px}
+
+canvas[data-pan="ready"] { cursor: grab; }
+canvas[data-pan="drag"] { cursor: grabbing; }
+body:has(canvas[data-pan]) nav button.hand { background:#085753; color:white; }
+body:has(canvas[data-pan]) nav button[aria-pressed="true"]:not(.hand) { background:none; color:inherit; }
+@media (max-width:1160px) and (min-width:981px) {
+  section {bottom:108px}
+}
+@media (max-width:980px) {
+  nav button {width:10.45vw}
+}
+@media (max-width:440px) {
+  nav button {font-size:8px}
+}
+@media (max-width:380px) {
+  nav button {font-size:0; gap:0}
+}

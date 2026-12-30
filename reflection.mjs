@@ -1,0 +1,93 @@
+import { waterIndex } from "./refraction.mjs";
+
+// A fixed (vertical) analyser in the camera frame, exposure compensated.
+// rs and rp are field amplitudes. Square them before mixing irradiances.
+export const reflectionLaw = `
+uniform vec4 lensRange;
+vec2 airToWater(vec3 n,vec3 v,vec3 up,float filterStrength) {
+  const float index=${waterIndex};
+  float ci=clamp(dot(n,v),0.,1.);
+  float ct=sqrt(1.-(1.-ci*ci)/(index*index));
+  float rs=(ci-index*ct)/(ci+index*ct);
+  float rp=(ct-index*ci)/(ct+index*ci);
+  float unpolarized=.5*(rs*rs+rp*rp);
+  float selected=unpolarized;
+  if(filterStrength>.0) {
+    vec3 s=cross(n,v);
+    vec3 axis=up-v*dot(v,up);
+    float alignment=dot(axis,s);
+    float share=clamp(alignment*alignment/max(1e-8,dot(s,s)*dot(axis,axis)),0.,1.);
+    selected=mix(selected,mix(rp*rp,rs*rs,share),filterStrength);
+  }
+  return vec2(selected,selected/max(unpolarized,1e-5));
+}
+// Perspective divide of the *reflected direction*. A tilted surface moves
+// the image horizontally and vertically, including when the set turns.
+vec2 mirrorDirection(vec3 ray,mat3 view,vec2 filmScale) {
+  vec3 r=view*(ray*vec3(1.,-1.,1.));
+  return .5+.5*filmScale*vec2(r.x,-r.y)/max(.18,-r.z);
+}
+float mirrorLever(float zSurface, float sampleDepth) {
+  float inverseZ=(lensRange.y-lensRange.z*sampleDepth)/lensRange.w;
+  return clamp(1.-zSurface*inverseZ,0.,1.);
+}
+`;
+
+export const projectedMirror = `
+uniform sampler2D reflectedDepth;
+uniform mat4 projectionMatrix;
+vec4 banks(vec3 ray) {
+  // At the contact line there is no lever arm. A distant roof takes the
+  // same angular deflection as a post, but travels much farther in pixels.
+  vec2 start=.5+.5*mirroredClip.xy/max(.1,mirroredClip.z);
+  vec2 dir=mirrorDirection(ray,mat3(viewMatrix),
+          vec2(projectionMatrix[0][0],projectionMatrix[1][1]))-start;
+  float sky=4.8/(4.8+abs(cameraPosition.y-sea));
+  float z0=textureLod(reflectedDepth,start,0.).x;
+  float first=z0>=.999999?sky:mirrorLever(mirroredClip.z,z0);
+  vec2 guess=start+dir*first;
+  float z1=textureLod(reflectedDepth,guess,0.).x;
+  float second=z1>=.999999?first:mirrorLever(mirroredClip.z,z1);
+  // One correction, bounded at depth discontinuities.
+  float lever=first+clamp(second-first,-.12,.12);
+  // A crest a few cm above mean sea level can shift the lookup
+  // across a complete stone at macro scale. A seed from a gap between
+  // two distant leaves then jumps over the near side of the stone.
+  // Search for the first crossing of the displaced ray instead.
+  float drift=length(dir*res);
+  float nearWater=(1.-smoothstep(3.,7.,mirroredClip.z))*beach;
+  float solve=nearWater*smoothstep(3.,14.,drift);
+  if(solve>.0) {
+    float lo=.0, hi=1.;
+    for(int i=1;i<=5;i++) {
+      float t=float(i)/6.;
+      float z=textureLod(reflectedDepth,start+t*dir,0.).x;
+      if(z<.999999 && mirrorLever(mirroredClip.z,z)<=t) {hi=t;break;}
+      lo=t;
+    }
+    for(int i=0;i<3;i++) {
+      float t=.5*(lo+hi);
+      float z=textureLod(reflectedDepth,start+t*dir,0.).x;
+      if(z<.999999 && mirrorLever(mirroredClip.z,z)<=t) hi=t;
+      else lo=t;
+    }
+    float z=textureLod(reflectedDepth,start+hi*dir,0.).x;
+    float t=z>=.999999?1.:clamp(mirrorLever(mirroredClip.z,z),lo,hi);
+    lever=mix(lever,t,solve);
+  }
+  vec2 lookup=start+dir*lever;
+  vec2 outside=abs(lookup-.5);
+  float visible=1.-smoothstep(.48,.5,max(outside.x,outside.y));
+  // Do not differentiate the depth step along silhouettes. It would
+  // turn the contour of every leaf into a falsely defocused halo.
+  vec2 dx=dFdx(start)+lever*dFdx(dir);
+  vec2 dy=dFdy(start)+lever*dFdy(dir);
+  // A finite angular cone around the reflected ray. At the footprint
+  // of the stone this is zero. A distant trunk subtends only a few
+  // arc minutes, so the same ripples collect light from its sides.
+  float spread=nearWater*min(1.,amp*2.7)*lever*(.008+.015*solve);
+  dx*=sqrt(1.+spread*spread/max(.000000001,dot(dx,dx)));
+  dy*=sqrt(1.+spread*spread/max(.000000001,dot(dy,dy)));
+  return textureGrad(reflectedLand,lookup,dx,dy)*visible;
+}
+`;
