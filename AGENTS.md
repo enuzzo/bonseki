@@ -1,0 +1,64 @@
+# Bonseki
+
+Miniature landscapes generated in the browser, to explore and to reshape. For anyone who opens the
+[public visit](https://enuzzo.github.io/bonseki/). It has succeeded when a scene passes for a photograph of a physical
+miniature, from the whole plate down to a pebble, and still moves at 60 fps while the camera turns.
+
+## Foundations first, then magical places
+
+enuzzo asked to start from primitives (water, earth, stones, plants, houses, roads) so that they become the constitution on
+which magical corners of the world are built. The eight places of today are trials of those primitives, not the
+destination, and he finds them few and not varied enough. So improve the primitive, in its folder under `src/`, instead of
+patching one place; and judge a primitive by the new places it makes possible.
+
+## Mandate
+
+enuzzo, 2026-12-30: whoever leads this project may review, refactor or rewrite everything. Code, assets, technology and
+earlier decisions are drafts, open to question. The one dogma is to keep raising the ambition. Order of work: a tidy
+repository first, then the art.
+
+- Photorealism and fluidity come before download size. Ready-made textures and extra weight are welcome when they look
+  better or save work per frame.
+- Close-ups are the weakest point today. For camera, close-range detail and textures, start from the studies in the
+  sibling repository `../ignota` (its `AGENTS.md`, `docs/` and `src/render/`), where that work is furthest ahead.
+- People in the scenes are the last refinement.
+
+## Things the code does not say
+
+- This repository is public and GitHub Pages serves `docs/` from `main`: a push to `main` is a release.
+- Study material, names of reference authors, private notes and the pre-publication history never enter it. `.gitignore`
+  therefore ignores everything that is not listed, and `npm run verifica` has its own list: a new kind of file needs
+  a line in both.
+- The payload (references, renders, judged comparisons, working notes) is outside git. `PAYLOAD_DIR` in `.env` says
+  where; its `index.html` is the way in and `INVENTARIO.json` lists every file with its SHA-256. It weighs over 10 GB and may be
+  online-only: read single files, never walk or download all of it.
+- The working notes are in `$PAYLOAD_DIR/quaderno/`. They were written before the sources moved into folders, so they name
+  files without a path: `git ls-files | grep <name>` finds them.
+- `isola` is the prototype's name. It survives in storage keys and in the `.isola.json` format: people have saved
+  projects, so old files must keep opening.
+- `docs/` is generated. Change the sources and run `npm run sito`.
+- `src/legacy/` is the first editor. Only the development server opens it, at `/`; the current app is at `/?acqua`.
+- `src/ultra/` is third-party code with its own licence in `public/ultra/`.
+
+## Proving a change
+
+- `npm test`: every model test, about 10 seconds. `npm test -- reef fish` runs only the names that match.
+- `npm run verifica`, after staging: rebuilds the site and compares it with `docs/` byte for byte. A pure refactor must leave
+  it green without running `npm run sito`.
+- `tests/browser/` opens a real Chrome through `tests/support/browser-test.mjs`, which owns and removes its profile. One at
+  a time: they share the GPU. Some expect the development server on port 5186 (`grep -l 5186 tests/browser/*`).
+- A change to the look is judged on frames from the engine, same pose and light, before and after, in motion too. State
+  device, size and quality with every frame time, with p95 and not only the average.
+
+## What needs a yes
+
+enuzzo decides on: pushing, because it publishes; paid services and purchases; deleting anything from the payload or from
+saved projects; making private material public. Local commits, one per coherent verified change, are welcome. A choice
+about how something looks is put to him as pictures on a page, not in words.
+
+## To be decided
+
+- Where the working notes live: they have no version history today.
+- Whether the payload stays where it is, and what happens to its exact duplicates (more than half of its weight).
+
+Last visit: 2026-12-30

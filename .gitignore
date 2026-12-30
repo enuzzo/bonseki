@@ -1,34 +1,36 @@
-# Public repository. Include only source, runtime assets and the Pages build.
+# Public repository. Everything is ignored unless it is listed here, so study
+# material and private notes cannot slip into a commit.
 /*
 !/.gitignore
+!/.env.example
+!/AGENTS.md
 !/README.md
 !/index.html
 !/package.json
 !/package-lock.json
-!/*.js
-!/*.jsx
-!/*.mjs
-!/*.css
-!/rock.py
-!/houses.png
-!/plants.png
-!/supporto/
-/supporto/*
-!/supporto/*.mjs
-!/visita/
-/visita/*
-!/visita/*.mjs
-!/visita/*.jsx
-!/visita/*.css
-!/visita/ingresso.html
-!/ultra/
-/ultra/*
-!/ultra/engine/
-!/ultra/water/
-/ultra/engine/*
-/ultra/water/*
-!/ultra/engine/*.js
-!/ultra/water/*.js
+
+# Source: code by extension, plus the few files named one by one.
+!/src/
+/src/**
+!/src/**/
+!/src/**/*.js
+!/src/**/*.mjs
+!/src/**/*.jsx
+!/src/**/*.css
+!/src/visit/ingresso.html
+!/src/app/houses.png
+!/src/app/plants.png
+!/tests/
+/tests/**
+!/tests/**/
+!/tests/**/*.mjs
+!/tools/
+/tools/*
+!/tools/*.mjs
+!/tools/*.js
+!/tools/rock.py
+
+# Runtime assets.
 !/public/
 /public/*
 !/public/Vita-Ignota-LICENSE.txt
@@ -40,6 +42,8 @@
 /public/ultra/*
 !/public/ultra/LICENSE
 !/public/ultra/THIRD_PARTY_NOTICES.md
+
+# The Pages build, written only by `npm run sito`.
 !/docs/
 /docs/*
 !/docs/.nojekyll
@@ -60,12 +64,10 @@
 /docs/ultra/*
 !/docs/ultra/LICENSE
 !/docs/ultra/THIRD_PARTY_NOTICES.md
+
 .env
 .env.*
+!/.env.example
 .DS_Store
 *.log
 *.map
-/album-test.mjs
-/camera-open-test.mjs
-/names-view-test.mjs
-/moss-view-test.mjs

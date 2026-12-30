@@ -19,7 +19,6 @@ Servono Node.js 24 e un browser con WebGL 2.
 ```sh
 npm ci
 npm test
-npm run test:tratti
 npm run build
 npm run dev -- --host 127.0.0.1 --port 5186
 ```
@@ -28,6 +27,8 @@ npm run dev -- --host 127.0.0.1 --port 5186
 - [Punta Corallo](http://127.0.0.1:5186/?acqua&luogo=corallo) apre la costa.
 - [Il laboratorio](http://127.0.0.1:5186/?acqua) apre il progetto locale.
 - La radice del server di sviluppo mantiene accessibile l’editor originale.
+
+I sorgenti stanno in `src/`, divisi per soggetto. `tests/unit/` prova i modelli senza browser, `tests/browser/` apre Chrome, `tools/` contiene la costruzione del sito e gli strumenti. Prima di modificare, leggi [AGENTS.md](AGENTS.md).
 
 ## Riprodurre la visita pubblica
 
