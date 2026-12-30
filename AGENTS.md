@@ -46,7 +46,8 @@ repository first, then the art.
   where; its `index.html` is the way in and `INVENTARIO.json` lists every file with its SHA-256. It weighs over 10 GB and may be
   online-only: read single files, never walk or download all of it.
 - The working notes are in `$PAYLOAD_DIR/quaderno/`. They were written before the sources moved into folders, so they name
-  files without a path: `git ls-files | grep <name>` finds them.
+  files without a path: `git ls-files | grep <name>` finds them. They stay in Dropbox, with no second repository
+  (enuzzo, 2026-12-31): edit them from one Mac at a time.
 - `isola` is the prototype's name. It survives in storage keys and in the `.isola.json` format: people have saved
   projects, so old files must keep opening.
 - `docs/` is generated. Change the sources and run `npm run sito`.
@@ -71,7 +72,6 @@ about how something looks is put to him as pictures on a page, not in words.
 
 ## To be decided
 
-- Where the working notes live: they have no version history today.
 - Whether the payload stays where it is, and what happens to its exact duplicates (more than half of its weight).
 
 Last visit: 2026-12-30
