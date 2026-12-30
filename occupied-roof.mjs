@@ -1,4 +1,5 @@
 import { MAT } from "./joinery.mjs";
+import { photoBoard } from "./camera-sign.mjs";
 import { prizeShop, shopSign, bladeSign } from "./editions.mjs";
 import { maple } from "./potted-maple.mjs";
 import { roofTable } from "./tea.mjs";
@@ -566,11 +567,22 @@ function gardenRoof(g, h, k, level) {
   if (signboard) {
     const W = min(w - 0.553, 3.349);
     g.at(0.043 * s * w, y, Z - 0.26, 0, () => {
-      panel(g, 0, 1.162, 0, W, 0.872, badge, true);
+      // Corner stores use the bracket on the side wall. Keep the
+      // other trade figures and the name clear of the 1.08 m guardrail.
+      const camera = t === 5 && !(h.corner && h.floors > 1) && W >= 2.12;
+      const lift = camera ? 0.46 : 0;
+      if (camera) photoBoard(g, 1.162 + lift, W, 0.872, badge);
+      else panel(g, 0, 1.162, 0, W, 0.872, badge, true);
       for (const i of [-1, 1]) {
         const x = i * 0.401 * W;
-        g.box(x, 0.444, 0, 0.073, 0.911, 0.084, metal, iron);
-        g.rod([x, 0.016, -0.696], [x, 1.184, -0.065], 0.054, metal, iron);
+        g.box(x, 0.444 + lift / 2, 0, 0.073, 0.911 + lift, 0.084, metal, iron);
+        g.rod(
+          [x, 0.016, -0.696],
+          [x, 1.184 + lift, -0.065],
+          0.054,
+          metal,
+          iron,
+        );
         g.isolated(0, () => {
           for (const z of [-0.701, 0]) {
             g.box(x, 0.013, z, 0.142, 0.03, 0.164, metal, zinc);
@@ -590,7 +602,7 @@ function gardenRoof(g, h, k, level) {
           }
         });
       }
-      g.source(0, 1.032, -0.518, colour, 2.82, 3.886);
+      g.source(0, 1.032 + lift, -0.518, colour, 2.82, 3.886);
       const ink = prizeShop(t, v) ? 0xffc857 : colour;
       for (let j = 0; j < 9; j++)
         g.pad(
@@ -600,8 +612,8 @@ function gardenRoof(g, h, k, level) {
           0.312,
           0.18,
           0,
-          1.597,
-          0.726,
+          1.597 + lift,
+          0.726 + lift,
           j % 2 ? 0.176 : 0.101,
           ink,
         );

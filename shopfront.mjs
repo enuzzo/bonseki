@@ -1,4 +1,5 @@
 import { accents } from "./mise.mjs";
+import { wallCamera } from "./camera-sign.mjs";
 import { MAT } from "./joinery.mjs";
 import {
   arcadeWindow,
@@ -273,48 +274,58 @@ function signwork(g, h, k, t, meal) {
       }
       if (elevated && (v % 2 === 0 || t === 5)) {
         const x = h.corner * 0.097 * h.d;
-        panel(g, x, 3.75, 0.28, 0.981, 0.991, icon);
-        // Two independent brackets and a conduit rather than an opaque
-        // slab that would fill the 23 cm gap to the wall in a side view.
-        g.isolated(2, () => {
-          for (const s of [-1, 1]) {
-            g.box(
-              x,
-              3.75 + s * 0.467,
-              0.28,
-              1.012,
-              0.037,
-              0.136,
-              metal,
-              0x806f60,
-            );
-            const u = x + 0.347 * s;
-            g.box(u, 3.75, -0.03, 0.095, 0.84, 0.105, metal, iron);
-            for (const v of [-1, 1]) {
+        if (t === 5) wallCamera(g, x);
+        else {
+          panel(g, x, 3.75, 0.28, 0.981, 0.991, icon);
+          // Two independent brackets and a conduit rather than an opaque
+          // slab that would fill the 23 cm gap to the wall in a side view.
+          g.isolated(2, () => {
+            for (const s of [-1, 1]) {
               g.box(
-                u,
-                3.75 + v * 0.32,
-                0.113,
-                0.054,
-                0.047,
-                0.236,
+                x,
+                3.75 + s * 0.467,
+                0.28,
+                1.012,
+                0.037,
+                0.136,
                 metal,
-                black,
+                0x806f60,
               );
-              g.rod(
-                [x + 0.456 * s, 3.75 + v * 0.393, 0.33],
-                [x + 0.456 * s, 3.75 + v * 0.393, 0.35],
-                0.036,
-                metal,
-                brass,
-                6,
-              );
+              const u = x + 0.347 * s;
+              g.box(u, 3.75, -0.03, 0.095, 0.84, 0.105, metal, iron);
+              for (const v of [-1, 1]) {
+                g.box(
+                  u,
+                  3.75 + v * 0.32,
+                  0.113,
+                  0.054,
+                  0.047,
+                  0.236,
+                  metal,
+                  black,
+                );
+                g.rod(
+                  [x + 0.456 * s, 3.75 + v * 0.393, 0.33],
+                  [x + 0.456 * s, 3.75 + v * 0.393, 0.35],
+                  0.036,
+                  metal,
+                  brass,
+                  6,
+                );
+              }
+              g.rod([u, 3.592, 0.019], [u, 3.429, 0.216], 0.03, metal, iron);
             }
-            g.rod([u, 3.592, 0.019], [u, 3.429, 0.216], 0.03, metal, iron);
-          }
-          g.rod([x, 3.737, 0.223], [x, 3.631, 0.114], 0.031, metal, black, 6);
-          g.rod([x, 3.631, 0.114], [x, 3.675, -0.022], 0.031, metal, black, 6);
-        });
+            g.rod([x, 3.737, 0.223], [x, 3.631, 0.114], 0.031, metal, black, 6);
+            g.rod(
+              [x, 3.631, 0.114],
+              [x, 3.675, -0.022],
+              0.031,
+              metal,
+              black,
+              6,
+            );
+          });
+        }
         g.panelLight(x, 3.75, 0.335, iconLight, 4.63, 3.41, 0.981, 0.991);
       }
     });

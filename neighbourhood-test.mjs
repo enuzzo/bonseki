@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { joinery, MAT } from "./joinery.mjs";
+import { wallCamera, photoBoard } from "./camera-sign.mjs";
 import { maple } from "./potted-maple.mjs";
 import { roofTable } from "./tea.mjs";
 import {
@@ -904,6 +905,33 @@ for (const s of [-1, 1])
     assert.equal(arcadeWindow({ ...room, shop: 1 }), 0);
     assert.equal(arcadeWindow({ ...room, corner: 0 }), 0);
   }
+
+// The camera replaces a plaque and its supports. The position and random
+// stream of merchandise further down the wall must be independent of it.
+for (const [draws, make, low, high, zMax] of [
+  [3, (g) => wallCamera(g, 0), 3.29, 4.27, 0.66],
+  [1, (g) => photoBoard(g, 1.622, 3.349, 0.872, 5), 1.08, 2.2, 0.42],
+  [1, (g) => photoBoard(g, 1.622, 2.12, 0.872, 5), 1.08, 2.2, 0.42],
+]) {
+  const g = joinery(351, true),
+    before = joinery(351, true);
+  make(g);
+  for (let n = 0; n < draws; n++) before.random();
+  assert.equal(g.random(), before.random());
+  const { vertices, indices, panes } = g.finish();
+  assert(vertices.every(Number.isFinite));
+  assert.equal(panes.length, 0);
+  assert(indices.length / 3 < 2200);
+  let glass = 0;
+  for (let j = 0; j < vertices.length; j += 13) {
+    const [, y, z, nx, ny, nz] = vertices.subarray(j, j + 6);
+    assert(y > low && y < high && z < zMax);
+    assert(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-5);
+    if (vertices[j + 11] === MAT.pearl && nz > 0.7 && Math.abs(nx) > 0.25)
+      glass++;
+  }
+  assert(glass > 32);
+}
 
 // Pads are attached to a local frame, including nested, rotated pieces.
 // Adding the ring, the seat or an impression must preserve the layout.
