@@ -1,11 +1,386 @@
 <!doctype html>
 <html lang="it">
 <meta name="robots" content="noindex,nofollow">
-<script type="module" crossorigin src="/bonseki/assets/index-kwEBS2j2.js"></script>
+<script type="module" crossorigin src="/bonseki/assets/index-CRt-hp48.js"></script>
 
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width, initial-scale=1"
   /><link rel="icon" href="data:," /><title>Bonseki</title>
-  <div id="root"></div>
+  <style>#ingresso {
+  --pale: #f5f3e8;
+  --deep: #dce5db;
+  --ink: #143f3c;
+  --land: #4a746b;
+  --street: #a35332;
+  --roof: #133f40;
+  --detail: #806436;
+  --plant: #40674d;
+  --seal: #b9452e;
+  --space: clamp(18px, 3.2vmin, 46px);
+  position: fixed;
+  inset: 0;
+  z-index: 2147483645;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ink);
+  font:
+    normal 500 15px/1.3 system-ui,
+    sans-serif;
+  text-align: left;
+}
+#ingresso.notte {
+  color-scheme: dark;
+  --pale: #182839;
+  --deep: #0a1422;
+  --ink: #f6e8cd;
+  --land: #71a7b0;
+  --street: #e6889f;
+  --roof: #ffd89d;
+  --detail: #84d9e3;
+  --plant: #93af8a;
+  --seal: #e36954;
+}
+#ingresso::before,
+#ingresso .tavola {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#ingresso::before {
+  content: "";
+  background: radial-gradient(ellipse at 42% 34%, var(--pale), var(--deep) 91%);
+  transition: opacity 0.42s ease-in;
+}
+#ingresso .tavola {
+  overflow: visible;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke: var(--land);
+  transition: opacity 0.38s ease-out;
+}
+#ingresso .strade {
+  stroke: var(--street);
+}
+#ingresso .case {
+  stroke: var(--roof);
+}
+#ingresso .particolari {
+  stroke: var(--detail);
+}
+#ingresso .alberi {
+  stroke: var(--plant);
+}
+#ingresso .tavola path {
+  stroke-width: 1.15;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1 1;
+  animation: bs-traccia 0.54s cubic-bezier(0.36, 0.14, 0.36, 1)
+    var(--bs-attesa, 0ms) both;
+}
+#ingresso .particolari path,
+#ingresso .alberi path {
+  stroke-width: 0.83;
+}
+#ingresso .timbro {
+  position: absolute;
+  top: max(var(--space), env(safe-area-inset-top));
+  left: max(var(--space), env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: opacity 0.19s ease-out;
+}
+#ingresso .sigillo {
+  width: 36px;
+  height: 39px;
+  flex: none;
+  color: var(--seal);
+  transform: rotate(-3deg);
+}
+#ingresso .timbro strong {
+  display: block;
+  font:
+    800 clamp(23px, 3.8vmin, 35px)/1 "Fraunces",
+    Georgia,
+    serif;
+  letter-spacing: -0.05em;
+}
+#ingresso .firma {
+  max-width: min(76vw, 480px);
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 5px var(--pale);
+}
+#ingresso .titolo {
+  display: block;
+  padding-top: 5px;
+  font-size: clamp(12px, 1.65vmin, 15px);
+}
+#ingresso .stato {
+  position: absolute;
+  bottom: max(var(--space), env(safe-area-inset-bottom));
+  left: max(var(--space), env(safe-area-inset-left));
+  right: max(var(--space), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  text-shadow:
+    0 0 5px var(--pale),
+    0 0 12px var(--pale);
+  transition: opacity 0.15s;
+}
+#ingresso .stato::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 39px;
+  height: 2px;
+  background: var(--seal);
+  animation: bs-respiro 2.4s ease-in-out infinite;
+  transform-origin: left;
+}
+#ingresso .stato a {
+  font: inherit;
+  font-weight: 650;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-block: 12px;
+}
+#ingresso .stato a[hidden] {
+  display: none;
+}
+#ingresso.errore .stato::before {
+  animation: none;
+}
+#ingresso.svela {
+  pointer-events: none;
+}
+#ingresso .tavola {
+  mask-image: radial-gradient(
+    ellipse 206px 63px at 63px calc(100% - var(--space)),
+    #0001 10%,
+    #000 100%
+  );
+}
+#ingresso.luce .case,
+#ingresso.luce .strade {
+  filter: saturate(1.35);
+}
+@supports (mask-position: 100% 0) {
+  #ingresso.svela::before {
+    mask-image: linear-gradient(90deg, transparent 38%, #000 62%);
+    mask-size: 300% 100%;
+    animation: bs-svela 0.54s ease-in-out both;
+  }
+}
+@keyframes bs-svela {
+  0% {
+    mask-position: 100% 0;
+    opacity: 1;
+  }
+  100% {
+    mask-position: 0 0;
+    opacity: 0;
+  }
+}
+#ingresso.svela::before,
+#ingresso.svela .tavola,
+#ingresso.svela .timbro,
+#ingresso.svela .stato {
+  opacity: 0;
+}
+@keyframes bs-traccia {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes bs-respiro {
+  0%,
+  100% {
+    transform: scaleX(0.37);
+    opacity: 0.48;
+  }
+  50% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+@media (max-width: 560px) {
+  #ingresso .tavola path {
+    stroke-width: 0.84;
+  }
+  #ingresso .particolari path,
+  #ingresso .alberi path {
+    stroke-width: 0.64;
+  }
+  #ingresso .sigillo {
+    width: 29px;
+    height: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ingresso *,
+  #ingresso::before,
+  #ingresso .stato::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+</style><div id="ingresso" role="status" aria-live="polite">
+  <svg
+    class="tavola"
+    aria-hidden="true"
+    viewBox="0 0 1000 776"
+    preserveAspectRatio="xMidYMid meet"
+  ></svg>
+  <div class="timbro">
+    <svg class="sigillo" viewBox="0 0 36 39" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M4 1 32 .4Q35 .6 35 4L34.7 34Q35 38 31 38L4 38.6Q1.5 38 1 35L.7 4Q.7 1.4 4 1Z"
+      />
+      <g fill="var(--pale)">
+        <path
+          d="M4 23 8 15 11 14 17 20 23 9 26 10 32 22 24 21 18 23 11 21Z M4 27Q10 24 17 26T32 25L31 28Q24 31 17 29T4 30Z M8 32Q12 30 18 32T29 31Q25 36 17 34T8 34Z"
+        />
+        <circle cx="11" cy="8" r="2.7" />
+      </g>
+    </svg>
+    <div class="firma">
+      <strong>Bonseki</strong><span class="titolo"></span>
+    </div>
+  </div>
+  <div class="stato">
+    <span>Apro il diorama</span><a hidden href="">Riprova</a>
+  </div>
+</div>
+<div id="root"></div><script>(function ingresso(places) {
+  const panel = document.getElementById("ingresso");
+  const root = document.getElementById("root");
+  const sheet = panel.querySelector(".tavola");
+  const title = panel.querySelector(".titolo");
+  const message = panel.querySelector(".stato span");
+  const retry = panel.querySelector(".stato a");
+  const query = new URLSearchParams(location.search);
+  const own = ["progetto", "scatto"].some((k) => query.has(k));
+  const key = query.get("luogo") ?? (query.has("acqua") ? "" : "corallo");
+  const place = !own && places.find((p) => p.id === key);
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  root.inert = true;
+  if (!place) panel.dataset.locale = "";
+  if (place) {
+    title.textContent = place.name;
+    panel.classList.toggle("notte", place.night);
+  }
+  retry.href = location.href;
+  const late = setTimeout(() => {
+    message.textContent = "Il diorama sta impiegando più tempo del solito.";
+    retry.hidden = false;
+  }, 18000);
+  let finishing = false;
+  function stop() {
+    controller.abort();
+    clearTimeout(late);
+    root.inert = false;
+  }
+  function finish(now = false) {
+    if (finishing) return;
+    finishing = true;
+    stop();
+    if (now || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      panel.remove();
+      return;
+    }
+    requestAnimationFrame(() => {
+      panel.classList.add("svela");
+      setTimeout(() => panel.remove(), 555);
+    });
+  }
+  function fail() {
+    stop();
+    panel.classList.add("errore");
+    message.textContent = "Non riesco ad aprire il diorama.";
+    retry.hidden = false;
+  }
+  function trace({ layers }) {
+    if (finishing || !sheet.isConnected || sheet.childElementCount) return;
+    const element = (tag) =>
+      document.createElementNS("http://www.w3.org/2000/svg", tag);
+    const start = {
+      terra: 0,
+      strade: 135,
+      case: 220,
+      particolari: 515,
+      alberi: 630,
+    };
+    for (const { name, paths } of layers) {
+      const group = element("g");
+      group.setAttribute("class", name);
+      paths.forEach((d, i) => {
+        const path = element("path");
+        path.setAttribute("d", d);
+        path.setAttribute("pathLength", "1");
+        path.style.setProperty(
+          "--bs-attesa",
+          Math.round(
+            start[name] + (i / paths.length) * (name === "case" ? 595 : 430),
+          ) + "ms",
+        );
+        group.appendChild(path);
+      });
+      sheet.appendChild(group);
+    }
+  }
+  // An absent drawing never prevents the WebGL scene from opening.
+  if (place)
+    fetch(place.src, { priority: "high", signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) trace(data);
+      })
+      .catch(() => {});
+  window.addEventListener(
+    "bonseki-libro",
+    (e) => {
+      title.textContent = e.detail.name;
+      panel.classList.toggle("notte", e.detail.night);
+      if (retry.hidden) message.textContent = "Costruisco la scena";
+    },
+    options,
+  );
+  window.addEventListener("bonseki-tratti", (e) => trace(e.detail), options);
+  window.addEventListener(
+    "bonseki-sviluppo",
+    () => {
+      if (retry.hidden) message.textContent = "Preparo la luce";
+      panel.classList.add("luce");
+    },
+    options,
+  );
+  window.addEventListener("isola-ready", () => finish(), options);
+  window.addEventListener("bonseki-avviso", () => finish(true), options);
+  window.addEventListener("bonseki-errore", fail, options);
+  window.addEventListener("vite:preloadError", fail, options);
+  window.addEventListener(
+    "error",
+    (e) => {
+      if (e.target?.matches?.("script[type=module]")) fail();
+    },
+    { ...options, capture: true },
+  );
+})([{"id":"ciliegi","name":"Il ponte dei ciliegi","night":false,"src":"luoghi/ciliegi-2f368bfbdde0.json"},{"id":"borgo","name":"Borgo sul fiume","night":false,"src":"luoghi/borgo-ee1f012b5ecc.json"},{"id":"vetro","name":"La casa sul lago","night":false,"src":"luoghi/vetro-41aefe853a68.json"},{"id":"corallo","name":"Punta Corallo","night":false,"src":"luoghi/corallo-1eb70b1979b5.json"},{"id":"forra","name":"La forra","night":false,"src":"luoghi/forra-5b0614e2ef76.json"},{"id":"lume","name":"Scoglio del lume","night":true,"src":"luoghi/lume-719a015f2cff.json"},{"id":"tokyo","name":"Tokyo · Giardini sul canale","night":false,"src":"luoghi/tokyo-66ee36ee43ec.json"},{"id":"neon","name":"Tokyo · Vicoli al neon","night":true,"src":"luoghi/neon-9a04c6275c91.json"}])</script>
 </html>
