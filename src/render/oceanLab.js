@@ -1081,8 +1081,7 @@ export function oceanLab(
   const shoreTex = nodeTexture(),
     travelTex = fieldTexture(travelSize(ground));
   let basinMap = null,
-    audibleFalls = [],
-    canopySize = 0;
+    audibleFalls = [];
   const waterY = (i) => s.level + (basinMap?.[4 * i] ?? 0);
   const laid = () => ground;
   const localLevel = liveHeight(waterY, laid);
@@ -1392,7 +1391,6 @@ export function oceanLab(
     }
     basinMap = basin?.map ?? null;
     audibleFalls = basin?.falls ?? [];
-    canopySize = treeCount;
     chute.set(audibleFalls, basinMap, (i) => positions.getY(i) - s.level);
     if (basin) {
       const tex = (un.cascades.value ??= nodeTexture());
@@ -2010,7 +2008,13 @@ export function oceanLab(
         height,
         localLevel,
         falls: audibleFalls,
-        trees: canopySize,
+        crowns: function* () {
+          for (let i = treeStart; i < forest.length; i++) {
+            const a = forest[i]?.instanceMatrix.array;
+            for (let k = 0; k < 16 * (forest[i]?.count ?? 0); k += 16)
+              yield [a[k + 12], a[k + 13], a[k + 14]];
+          }
+        },
       };
     },
     tool: 0,
@@ -2828,6 +2832,7 @@ export function oceanLab(
   if (import.meta.env.DEV) {
     let clock = 0;
     window.__alpeggio = {
+      api,
       uniforms: un,
       sun,
       sky,

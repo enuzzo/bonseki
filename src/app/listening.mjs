@@ -1,5 +1,6 @@
-import { survey, soundModel } from "../sound/acoustics.mjs";
-import { soundscape } from "../sound/soundscape.mjs";
+import { survey } from "../sound/score.mjs";
+import { desk } from "../sound/desk.mjs";
+import recordings from "../sound/takes.mp3";
 
 // A one-use handoff between two places explicitly selected in the same
 // tab. No preference on a fresh visit, in a project file or in undo.
@@ -10,7 +11,21 @@ export function listening(api, indicate, warn) {
     sites,
     timer,
     expiry,
+    file,
+    hull,
     wanted = false;
+  // Where the boat is, and how fast it goes over the water.
+  function boat() {
+    if (!api.state.boatMode) return (hull = undefined);
+    const [x, z] = api.location(),
+      t = performance.now() / 1000;
+    if (hull && t - hull.t > 0.01) {
+      const pace = Math.hypot(x - hull.x, z - hull.z) / (t - hull.t);
+      // A boat put down elsewhere has not sailed there.
+      hull.speed += ((pace < 12 ? pace : 0) - hull.speed) * 0.3;
+    }
+    return (hull = { x, z, t, speed: hull?.speed ?? 0 });
+  }
   function silence() {
     clearInterval(timer);
     clearTimeout(expiry);
@@ -41,20 +56,26 @@ export function listening(api, indicate, warn) {
     if (!wanted || document.hidden || !ctx || ctx.state !== "running") return;
     const field = api.soundField();
     if (sites?.revision !== field.revision) sites = survey(api.state, field);
-    engine.advance(
-      soundModel(api.state, api.pose(), sites),
-      ctx.currentTime + 0.27,
-    );
+    engine.advance(api.state, api.pose(), sites, { boat: boat() });
   }
   function change() {
     silence();
     if (!wanted || !ctx || document.hidden) return;
     if (ctx.state === "running") {
       try {
-        engine ??= soundscape(ctx, api.state.seed);
+        file ??= fetch(recordings).then((r) => {
+          if (!r.ok) throw Error("No recordings");
+          return r.arrayBuffer();
+        });
+        // Decoding empties the buffer it is given.
+        engine ??= desk(
+          ctx,
+          api.state.seed,
+          file.then((b) => b.slice(0)),
+        );
         update();
         engine.volume(true);
-        timer = setInterval(update, 135);
+        timer = setInterval(update, 90);
         indicate(true);
       } catch {
         fail();

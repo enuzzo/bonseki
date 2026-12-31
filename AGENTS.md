@@ -23,6 +23,12 @@ falling down the canal walls, petals on the water, the blue of some railings.
 A place opens on its most decorated point, at its best (enuzzo, 2026-12-31). Photographs studied for a place are archived
 with their credits in its folder in the payload, never only on one Mac.
 
+## Two specialists
+
+Photography and sound each have a guide and an agent of their own (enuzzo, 2026-12-31): `guides/CAMERA.md` with
+`bonseki-camera`, `guides/SOUND.md` with `bonseki-sound` (`.claude/agents/`). Read the guide before touching the subject,
+study before inventing, and finish by writing there what you learned.
+
 ## The picture we are after
 
 enuzzo, 2026-12-30: looking at a scene should feel like looking at real life, suspended halfway between a hyper-realistic
@@ -66,6 +72,9 @@ repository first, then the art.
 - Close-ups are the weakest point today. For camera, close-range detail and textures, start from the studies in the
   sibling repository `../ignota` (its `AGENTS.md`, `docs/` and `src/render/`), where that work is furthest ahead.
 - People in the scenes are the last refinement.
+- One place, one geology (enuzzo, 2026-12-31): a cliff, its blocks and the rubble at its foot are the same rock, cut by the
+  same joints, taken from a real site. No stone grows out of another, and fallen ones lie at the bottom. The study, with a
+  real site for every place, is in `$PAYLOAD_DIR/rocce/`.
 - Pictures are made by Codex, not faked in code (enuzzo, 2026-12-31): room interiors, signs, prints, mockups, any graphic
   asset. Never a hand-drawn SVG or a procedural stand-in where a photorealistic picture can go. Whoever leads directs:
   ask for the asset in layers (background plate, cut-outs with real alpha), give the exact camera as a render of our own

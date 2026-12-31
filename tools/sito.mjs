@@ -38,7 +38,7 @@ export function releaseName(name) {
     name === "licenze.txt" ||
     // Photographs too, or a retired place would block the next build.
     /^luoghi\/[a-z]+(?:\.jpg|-[a-f0-9]{12}\.json)$/.test(name) ||
-    /^assets\/[a-zA-Z0-9._-]+-[a-zA-Z0-9_-]{8}\.(?:js|css|png|webp|woff2)$/.test(
+    /^assets\/[a-zA-Z0-9._-]+-[a-zA-Z0-9_-]{8}\.(?:js|css|mp3|png|webp|woff2)$/.test(
       name,
     )
   );

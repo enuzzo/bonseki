@@ -10,7 +10,7 @@ export function noise(seed) {
   };
 }
 
-const { sin, exp, PI, log, max, abs, min } = Math;
+const { sin, exp, PI, max, abs, min } = Math;
 const tau = 2 * PI;
 export function gesture(context, kind, variant) {
   const rand = noise(
@@ -23,11 +23,9 @@ export function gesture(context, kind, variant) {
     awning: 0.16,
     ripple: 0.37,
     shingle: 0.29,
-    wood: 0.44,
+    creak: 1.15,
     bowl: 0.51,
-    finch: 0.67,
     gull: 0.92,
-    cricket: 0.75,
   }[kind];
   const buffer = context.createBuffer(1, Math.ceil(hz * length), hz);
   const channel = buffer.getChannelData(0);
@@ -68,52 +66,45 @@ export function gesture(context, kind, variant) {
       );
     }
     if (!stones) mode(0.012, 152 * pitch, 0.033, 0.42, 0.26, 0.23, 0.012);
-  } else if (kind === "wood" || kind === "bowl") {
-    const wood = kind === "wood";
-    const f = (wood ? 163 : 1260) * pitch;
+  } else if (kind === "bowl") {
+    const f = 1260 * pitch;
     for (let j = 0; j < 2; j++) {
       const start = j * (0.035 + rand() * 0.11),
         g = j ? 0.18 + 0.4 * rand() : 1;
       mode(start, f, 0.039, g, 0.002, 0.04);
       mode(start + 0.001, f * 2.39, 0.025, g * 0.51, 0, 0.056);
       mode(start, f * 3.86, 0.008, g * 0.27, 0, 0.39);
-      if (wood) mode(start + 0.005, f * 0.67, 0.049, g * 0.55, -0.16, 0.19);
+    }
+  } else if (kind === "creak") {
+    // Two planks that hold and give. Each release is a tiny blow on the same
+    // wood; how fast they follow each other is the voice of the creak.
+    const long = length * (0.6 + 0.35 * rand()),
+      slow = 34 + 38 * rand(),
+      fast = slow * (1.35 + 0.9 * rand()),
+      f = 310 * pitch,
+      bend = 0.35 + 0.3 * rand();
+    for (let t = 0.01; t < long;) {
+      const u = t / long,
+        hold = sin(PI * u ** bend) ** 1.4 * (0.7 + 0.3 * rand());
+      mode(t, f, 0.011, 0.6 * hold, 0, 0.16);
+      mode(t, f * 2.17, 0.007, 0.5 * hold, 0, 0.2);
+      mode(t, f * 4.6, 0.003, 0.24 * hold, 0, 0.5);
+      t += (0.94 + 0.12 * rand()) / (slow + (fast - slow) * sin(PI * u) ** 2);
     }
   } else {
-    // Natural calls. Noise in the pitch and amplitude, no note grid.
-    const bird = kind === "finch",
-      sea = kind === "gull";
-    const n = bird ? 2 + (variant % 3) : sea ? 1 : 6 + (variant % 5);
-    const base = (bird ? 3180 : sea ? 882 : 5160) * pitch;
-    let start = 0.005;
-    for (let j = 0; j < n; j++) {
-      const duration = bird
-        ? 0.048 + 0.048 * rand()
-        : sea
-          ? 0.38 + 0.31 * rand()
-          : 0.026 + 0.01 * rand();
-      const f = base * (1 + rand() * (bird ? 0.28 : 0.03));
-      let phase = 0,
-        jitter = 0;
-      for (let i = 0; i < hz * duration; i++) {
-        const t = i / hz,
-          u = t / duration;
-        const k = Math.round(start * hz) + i;
-        if (k >= channel.length) break;
-        jitter = 0.93 * jitter + 0.07 * (rand() - 0.5);
-        const slide = sea
-          ? 0.32 * sin(u * 4.4) - 0.08 * u
-          : bird
-            ? 0.17 * sin(u * 5.2) + 0.066 * sin(105 * t)
-            : 0.013 * sin(t * 155);
-        phase += (tau * f * (1 + slide + 0.13 * jitter)) / hz;
-        const v =
-          sin(phase) +
-          (sea ? 0.37 : 0.062) * sin(phase * 2.019) +
-          0.13 * (rand() - 0.5);
-        channel[k] += v * sin(PI * u) ** 1.62 * exp(-0.51 * u);
-      }
-      start += duration + (bird ? 0.024 + 0.06 * rand() : 0.019);
+    // A gull. Noise in the pitch and amplitude, no note grid.
+    const duration = 0.38 + 0.31 * rand(),
+      f = 882 * pitch * (1 + rand() * 0.03),
+      from = Math.round(0.005 * hz);
+    let phase = 0,
+      jitter = 0;
+    for (let i = 0; i < hz * duration && from + i < channel.length; i++) {
+      const u = i / hz / duration;
+      jitter = 0.93 * jitter + 0.07 * (rand() - 0.5);
+      phase +=
+        (tau * f * (1 + 0.32 * sin(u * 4.4) - 0.08 * u + 0.13 * jitter)) / hz;
+      const v = sin(phase) + 0.37 * sin(phase * 2.019) + 0.13 * (rand() - 0.5);
+      channel[from + i] += v * sin(PI * u) ** 1.62 * exp(-0.51 * u);
     }
   }
   let peak = 0;
@@ -123,40 +114,4 @@ export function gesture(context, kind, variant) {
   }
   for (let i = 0; i < channel.length; i++) channel[i] /= peak || 1;
   return buffer;
-}
-
-// The wait until a particular event is measured in units of its rate.
-// A gust changes the wait. Changing the camera does not restart the pattern.
-export function grains(ctx, seed) {
-  const buffers = new Map(),
-    clock = new Map();
-  return function emit(kind, start, dt, rate, level, side, scatter, play) {
-    if (rate <= 0 || level <= 0.00005) return;
-    if (!clock.has(kind)) {
-      const rand = noise(
-        (seed | 0) ^
-          Math.imul(kind.charCodeAt(1) + kind.charCodeAt(0) * 256, 61099),
-      );
-      clock.set(kind, { rand, left: -log(1 - rand()), last: -1 });
-    }
-    const timer = clock.get(kind),
-      { rand } = timer;
-    const total = dt * rate;
-    while (timer.left < total) {
-      const offset = timer.left / rate;
-      const pick = (timer.last + 1 + Math.floor(rand() * 6)) % 7;
-      timer.last = pick;
-      const key = kind + pick;
-      if (!buffers.has(key)) buffers.set(key, gesture(ctx, kind, pick));
-      play(
-        buffers.get(key),
-        start + offset,
-        (0.5 + 0.5 * rand()) * level,
-        min(0.97, max(-0.97, side + (rand() - 0.5) * scatter)),
-        0.9 + rand() * 0.2,
-      );
-      timer.left += 0.07 - log(1 - rand());
-    }
-    timer.left -= total;
-  };
 }

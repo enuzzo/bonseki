@@ -23,6 +23,7 @@
 !/src/buildings/rooms/*.webp
 !/src/render/skies/*.webp
 !/src/render/surfaces/*.webp
+!/src/sound/takes.mp3
 !/src/buildings/rooms/cards.json
 !/tests/
 /tests/**
@@ -36,7 +37,20 @@
 !/tools/rooms.py
 !/tools/skies.py
 !/tools/surfaces.py
+!/tools/takes.py
 !/tools/rooms_layers.py
+
+# What the two specialists know, and who they are.
+!/guides/
+/guides/*
+!/guides/CAMERA.md
+!/guides/SOUND.md
+!/.claude/
+/.claude/*
+!/.claude/agents/
+/.claude/agents/*
+!/.claude/agents/bonseki-camera.md
+!/.claude/agents/bonseki-sound.md
 
 # Runtime assets.
 !/public/
@@ -67,6 +81,7 @@
 !/docs/assets/*.woff2
 !/docs/assets/*.png
 !/docs/assets/*.webp
+!/docs/assets/*.mp3
 /docs/luoghi/*
 !/docs/luoghi/*.jpg
 !/docs/luoghi/*.json
