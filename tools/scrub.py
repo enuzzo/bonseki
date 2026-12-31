@@ -1,6 +1,6 @@
 """Leaves for src/plants/scrub.js from the sheet of branches Codex made.
 
-    python tools/scrub.py <fronde.png>
+    python tools/scrub.py <fronde.png> [branches | ivy]
 
 The sheet holds eight branches in two rows of four, on a transparent ground.
 Each becomes one layer; its colour runs on under the transparent part, or every
@@ -18,6 +18,7 @@ from PIL import Image, ImageFilter
 W, H = 320, 640
 out = Path(__file__).resolve().parent.parent / "src/plants/scrub"
 out.mkdir(exist_ok=True)
+name = sys.argv[2] if len(sys.argv) > 2 else "branches"
 im = Image.open(sys.argv[1]).convert("RGBA")
 w, h = im.width / 4, im.height / 2
 layers = []
@@ -53,7 +54,7 @@ with tempfile.TemporaryDirectory() as tmp:
     png = Path(tmp) / "branches.png"
     sheet.save(png)
     subprocess.run(
-        ["cwebp", "-quiet", "-exact", "-q", "86", "-alpha_q", "90", "-m", "6", str(png), "-o", str(out / "branches.webp")],
+        ["cwebp", "-quiet", "-exact", "-q", "86", "-alpha_q", "90", "-m", "6", str(png), "-o", str(out / f"{name}.webp")],
         check=True,
     )
-print((out / "branches.webp").stat().st_size // 1024, "kB")
+print((out / f"{name}.webp").stat().st_size // 1024, "kB")

@@ -21,7 +21,7 @@ import { crushed } from "../land/striation";
 import { litPlane } from "./lit-plane";
 import { lampLit, lampUniforms, setLamps } from "./lamps.js";
 import { rockFace } from "./rock-face.js";
-import { scrub } from "../plants/scrub.js";
+import { foliage } from "../plants/scrub.js";
 import { showProps } from "../props/props.js";
 import { swimmers } from "../life/waterlife";
 import { annualFall } from "../plants/petals";
@@ -1310,9 +1310,11 @@ export function oceanLab(
   const face = rockFace(scene, un, bed, dress, () => {
     dirty = true;
   });
-  const thicket = scrub(scene, un, dress, () => {
+  const redraw = () => {
     dirty = true;
-  });
+  };
+  const thicket = foliage(scene, un, dress, redraw, "scrub");
+  const ivy = foliage(scene, un, dress, redraw, "ivy");
   const belongings = showProps(scene, un, dress, () => {
     dirty = true;
   });
@@ -1435,11 +1437,13 @@ export function oceanLab(
     boulders: stones,
     cliff,
     scrub: plants,
+    ivy: strands,
     props: things,
     lamps,
   }) {
     face.set(cliff);
     canvas.dataset.scrub = String(thicket.set(plants));
+    canvas.dataset.ivy = String(ivy.set(strands));
     canvas.dataset.props = String(belongings.set(things));
     canvas.dataset.lamps = String(setLamps(un, lamps));
     canvas.dataset.rock = String((cliff?.mesh?.index.length ?? 0) / 3);

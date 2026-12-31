@@ -77,6 +77,8 @@ export const MAT = {
   soffit: 69,
   glow: 70,
   step: 72,
+  boarded: 74,
+  boardwalk: 75,
 };
 const { cos, sin, hypot, PI } = Math;
 const cross = (a, b) => [

@@ -21,6 +21,7 @@ import { cliff } from "./cliff.mjs";
 import { clad } from "./cladding.mjs";
 import { rockOf } from "./lithology.mjs";
 import { growScrub } from "../plants/scrub.mjs";
+import { hangingIvy } from "../streets/embankment.mjs";
 import { setOut } from "../props/props.mjs";
 import { gardenLayout, growPalm } from "../plants/garden.mjs";
 import { torrentBank } from "../water/torrent-bank.mjs";
@@ -545,6 +546,7 @@ export function populate({
     overReach(s.houses, blocked),
     shadeFoot,
   );
+  const ivy = hangingIvy(s, surfaceAt);
   const { props, lamps } = setOut(s, district, surfaceAt, shadeFoot);
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {
@@ -631,6 +633,7 @@ export function populate({
     flowers,
     packets,
     scrub,
+    ivy,
     props,
     lamps,
     district,
@@ -664,6 +667,7 @@ export function populationBuffers({
   flowers,
   packets,
   scrub,
+  ivy,
   props,
   lamps,
   footprints,
@@ -684,6 +688,7 @@ export function populationBuffers({
   ];
   if (exposure) list.push(exposure.buffer);
   if (scrub) list.push(scrub.buffer);
+  if (ivy) list.push(ivy.buffer);
   if (props) list.push(props.buffer);
   if (lamps) list.push(lamps.buffer);
   if (rock)

@@ -5,16 +5,15 @@ import { plate } from "../land/plate.mjs";
 import { MAT } from "../buildings/joinery.mjs";
 import { beside, canal } from "../land/canal.mjs";
 import { chain, roadArea } from "./ways.mjs";
+import { hashCell } from "../land/landform.mjs";
 import { festoon } from "./bonbori.mjs";
 import { culvert, headwall, wallAt } from "./culvert.mjs";
-const { max, min, abs, ceil, floor, round, sin, cos, atan2, hypot, PI } = Math;
+const { max, min, abs, ceil, floor, round, sin, atan2, hypot } = Math;
 
 const blocks = [0xaeaba0, 0x9f9a8e, 0xb9b3a6, 0x928f86, 0xa89f8a, 0xc0bbaf];
 // Uprights and handrail: cobalt on one bank, as on the bridges of the Meguro,
 // dark bronze on the other.
 const rails = { [-1]: [0x1d4486, 0x2a5fb0], 1: [0x47342f, 0x7a3a30] };
-// Emerald, against all that pink.
-const leaves = [0x0f6b42, 0x1b8a55, 0x0b5236, 0x2b9c62, 0x147a50];
 
 // Offset towards the water is positive.
 const place = (p, side, w, y) => [
@@ -22,6 +21,18 @@ const place = (p, side, w, y) => [
   y,
   p.z + side * p.dx * w,
 ];
+
+// The line of one wall, and how high the street behind it is.
+const bank = (side, plane) =>
+  chain(
+    { points: beside(side * canal.half, plane), width: 0.4, paving: 3 },
+    undefined,
+    plane,
+  );
+const crest = (q, side, bed) => {
+  const [x, , z] = place(q[round(q.length / 2)], side, -1.2, 0);
+  return bed(x, z);
+};
 
 function masonry(g, q, side, top, sea) {
   const height = top - (sea + canal.bed) + 0.25,
@@ -167,63 +178,63 @@ function fence(g, run, side, top, foot) {
   for (const [a, b] of strand) festoon(g, a, b, 5);
 }
 
-// A curtain of ivy: vines drop from the coping and thin out as they fall.
-function ivy(g, q, side, top, sea) {
-  const length = q.at(-1).at;
-  const station = (at) => q[max(0, min(q.length - 1, round(at / q[1].at)))];
-  g.isolated(0, () => {
-    for (let at = 1.5; at < length - 1.5; at += 1.1 + 3.9 * g.random() ** 2) {
-      const width = 0.8 + 2.3 * g.random(),
-        fall = (0.42 + 0.58 * g.random()) * (top - sea - 0.35);
-      const vines = ceil(width * 9);
-      for (let v = 0; v < vines; v++) {
-        const across = (v + g.random()) / vines - 0.5;
-        const drop =
-          fall * (1 - 1.7 * across * across) * (0.55 + 0.45 * g.random());
-        const phase = 6.28 * g.random();
-        for (let d = -0.12; d < drop; d += 0.066 + 0.036 * g.random()) {
-          const t = max(0, d / drop);
-          if (g.random() < 0.3 * t * t) continue;
-          const p = station(at + across * width + 0.05 * sin(d * 5 + phase));
-          const out =
-            0.13 + 0.021 * (d / 0.352) + (d < 0.1 ? 0.03 : 0.05 * g.random());
-          const [x, y, z] = place(
-            p,
-            side,
-            d < 0 ? out - 0.3 * g.random() : out,
-            top + 0.085 - max(0, d),
-          );
-          const s = (0.07 + 0.055 * g.random()) * (1.1 - 0.4 * t);
-          const roll = (g.random() - 0.5) * 1.5,
-            lift = d < 0 ? 0.9 : 0.25 + 0.5 * g.random();
-          g.at(
+// Curtains of ivy over the coping, in the rows of scrub.mjs: strands that start
+// higher lie over the ones below, and the sides are shorter than the middle.
+export function hangingIvy(s, bed) {
+  if (s.landform !== 5) return null;
+  const plane = plate(s),
+    out = [];
+  for (const side of [-1, 1]) {
+    const q = bank(side, plane),
+      top = crest(q, side, bed),
+      length = q.at(-1).at;
+    if (top < s.level + 0.6) continue;
+    let k = 0;
+    const r = () => (hashCell(++k, side + 2, s.seed + 71) % 4096) / 4096,
+      station = (at) => q[max(0, min(q.length - 1, round(at / q[1].at)))];
+    for (let at = 1.2; at < length - 1.2; at += 1 + 3.4 * r() ** 2) {
+      const width = 0.9 + 2.6 * r(),
+        fall = (0.45 + 0.55 * r()) * (top - s.level - 0.3),
+        // One plant to a curtain, with a stranger here and there.
+        own = floor(4 * r()),
+        columns = ceil(width / 0.19);
+      for (let c = 0; c < columns; c++) {
+        const across = (c + r()) / columns - 0.5,
+          drop = fall * (1 - 1.9 * across * across) * (0.6 + 0.4 * r());
+        for (let d = 0; d < drop;) {
+          const last = d > 0.62 * drop,
+            tall = min(1.15, max(0.34, (0.62 + 0.5 * r()) * (last ? 0.8 : 1))),
+            wide = (0.36 + 0.16 * r()) * (last ? 0.8 : 1),
+            p = station(at + across * width + 0.09 * (r() - 0.5)),
+            [x, y, z] = place(
+              p,
+              side,
+              (d ? 0.1 : 0.05) + 0.03 * r() + 0.02 * d,
+              top + (d ? 0.02 : 0.1) - d,
+            ),
+            kind =
+              last && r() < 0.5
+                ? 4 + floor(2 * r())
+                : r() < 0.8
+                  ? own
+                  : floor(8 * r());
+          out.push(
             x,
             y,
             z,
-            atan2(-side * p.dz, side * p.dx) + (g.random() - 0.5) * 1.1,
-            () => {
-              const e = (a, b) => [
-                a * s * cos(roll) - b * s * sin(roll),
-                (a * s * sin(roll) + b * s * cos(roll)) * (1 - 0.5 * lift),
-                -b * s * lift,
-              ];
-              const c = leaves[floor(g.random() * leaves.length)],
-                shade = 0.5 + 0.62 * g.random();
-              g.face(
-                e(0, 0.5),
-                e(-0.8, 0.25),
-                e(0, -1.1),
-                e(0.8, 0.25),
-                MAT.pinna,
-                c,
-                { shade },
-              );
-            },
+            atan2(-side * p.dz, side * p.dx) + 0.5 * (r() - 0.5),
+            wide,
+            tall,
+            0,
+            0,
+            min(7, kind) + 0.05 + 0.9 * r(),
           );
+          d += tall * (0.42 + 0.2 * r());
         }
       }
     }
-  });
+  }
+  return out.length ? new Float32Array(out) : null;
 }
 
 // A floodlight on the coping, aimed up into the branches over the water.
@@ -242,18 +253,11 @@ export function embankment(g, s, bed, foot) {
   const crossing = roadArea(s.paths ?? [], plane);
   for (const side of [-1, 1]) {
     // From the face of the wall, "side" points back into the street.
-    const q = chain(
-      { points: beside(side * canal.half, plane), width: 0.4, paving: 3 },
-      undefined,
-      plane,
-    );
-    const top = bed(
-      ...(([x, , z]) => [x, z])(place(q[round(q.length / 2)], side, -1.2, 0)),
-    );
+    const q = bank(side, plane),
+      top = crest(q, side, bed);
     if (top < s.level + 0.6) continue;
     g.isolated(0, () => {
       masonry(g, q, side, top, s.level);
-      ivy(g, q, side, top, s.level);
       const pace = round(1.46 / q[1].at);
       let run = [];
       for (let i = round(pace / 2); i < q.length; i += pace) {

@@ -4,6 +4,7 @@ import * as T from "three";
 import { plateGLSL, plateInto } from "../land/plate.mjs";
 import { scales, pineNormal } from "../plants/pine-bark";
 import { shoots } from "../plants/shoots";
+import { skin } from "../render/surfaces";
 
 // One gust field in world space. Apply its displacement back in local
 // coordinates so the same motion reaches the film, the mirror and shadows.
@@ -28,7 +29,7 @@ function air(material, uniforms, mode) {
         "#include <begin_vertex>",
         `#include <begin_vertex>
       ${tree ? "spray=step(0.,bud)*(phenology.x==4. && season<1.5 ? 2.:1.);" : ""}
-      ${mode === "tree" ? "if (phenology.x==5.) spray=-phenology.y;" : ""}
+      ${mode === "tree" ? "if (phenology.x==5.) spray=-phenology.y; else if(phenology.x==4.&&bud<0.) spray=-.25;" : ""}
       ${weight}
       vec3 site = instanceMatrix[3].xyz;
       vec3 branch=(instanceMatrix*vec4(transformed,1.)).xyz;
@@ -91,6 +92,8 @@ function air(material, uniforms, mode) {
       );
     }
     if (tree && !material.isMeshDepthMaterial) {
+      shader.uniforms.skins = uniforms.skins ?? { value: null };
+      shader.uniforms.skinned = uniforms.skinned ?? { value: 0 };
       shader.uniforms.streetGlow = uniforms.streetGlow;
       shader.uniforms.streetDay = uniforms.day;
       shader.uniforms.streetRooms = uniforms.litRooms;
@@ -137,7 +140,7 @@ function air(material, uniforms, mode) {
 
       shader.fragmentShader =
         "varying float spray;\n" +
-        (mode === "tree" ? scales : "") +
+        (mode === "tree" ? skin + scales : "") +
         shader.fragmentShader
           .replace(
             "#include <map_fragment>",
@@ -153,6 +156,20 @@ function air(material, uniforms, mode) {
             plate=bark.a;
           }
           `
+              : ""
+          }
+          float barkRise=0.;
+          ${
+            mode === "tree"
+              ? `
+          bool cherry=spray>-.5&&spray<-.1&&skinned>.5;
+          if(cherry){
+            // Scanned from a real one: satin rings of pores, torn lengthwise.
+            vec4 seen=skinRound(budAt,inverseTransformDirection(normalize(vNormal),viewMatrix),11);
+            diffuseColor.rgb=seen.rgb*vec3(.8,.74,.7);
+            barkRise=seen.a;
+          }
+          if(!cherry)`
               : ""
           }
           if(spray<.5 && vMapUv.x>.875) {
@@ -186,7 +203,7 @@ function air(material, uniforms, mode) {
             "#include <normal_fragment_begin>",
             `#include <normal_fragment_begin>
           if(spray>.5)normal=normalize(vNormal);
-          ${mode === "tree" ? pineNormal : ""}`,
+          ${mode === "tree" ? pineNormal + "\nif(cherry)normal=bumped(-vViewPosition,normal,vec2(dFdx(barkRise),dFdy(barkRise)));" : ""}`,
           )
           .replace(
             "#include <opaque_fragment>",

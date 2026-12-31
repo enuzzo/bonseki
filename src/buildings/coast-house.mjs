@@ -7,11 +7,20 @@ import { MAT } from "./joinery.mjs";
 import { dimensionsOf } from "../streets/lot.mjs";
 import { rooms, scatter } from "./rooms.mjs";
 const { PI, min, max, round, hypot } = Math;
-const { concrete, wood, metal, stone, glass, clear, steel, deck } = MAT;
+const {
+  boarded: concrete,
+  wood,
+  metal,
+  stone,
+  glass,
+  clear,
+  steel,
+  deck,
+} = MAT;
 const { flagstone, soffit, glow } = MAT;
 
-const cast = 0xbdb5a6,
-  pale = 0xcfc7b6,
+const cast = 0xa89d8b,
+  pale = 0xbbb09d,
   dark = 0x23211f,
   cedar = 0xa5683d,
   ipe = 0x7d5b45,

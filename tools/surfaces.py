@@ -1,10 +1,11 @@
-"""Turn nine photographs of surfaces into the two sheets the engine reads.
+"""Turn photographs and scans of surfaces into the two sheets the engine reads.
 
-python tools/surfaces.py <folder with the photographs> [<out>]
+python tools/surfaces.py <folder with the photographs and scans> [<out>]
 
 Each photograph becomes a square that repeats without a seam, holding only how
 every point differs from its surroundings: colour as a ratio, one is the middle,
 and relief guessed from fine light and shade. The engine keeps its own colours.
+A scan (Poly Haven, CC0) repeats already and brings its measured relief.
 """
 
 import subprocess
@@ -17,6 +18,7 @@ from PIL import Image
 
 # In the order of src/render/surfaces.js.
 NAMES = "intonaco legno pietra terracotta asfalto cemento roccia metallo terreno".split()
+SCANS = "wood_textured_concrete wood_planks_grey sakura_bark".split()
 SIDE = 1024
 BAND = 0.2  # how much of the picture is spent on closing it
 
@@ -73,10 +75,26 @@ def sheet(path):
     return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (relief * 255).round().astype("u1")
 
 
+def scanned(folder, name):
+    c = Image.open(folder / f"{name}-diffuse.jpg").convert("RGB").resize((SIDE, SIDE), Image.LANCZOS)
+    lit = np.log((np.asarray(c, float) / 255) ** 2.2 + 0.004)
+    # Only the broadest shade goes: streaks and stains are what a scan is for.
+    lit -= soften(lit, SIDE / 5)
+    ratio = np.exp(np.clip(lit, -1.6, 0.69))
+    ratio /= ratio.mean((0, 1))
+    h = Image.open(folder / f"{name}-displacement.jpg").convert("F").resize((SIDE, SIDE), Image.LANCZOS)
+    h = np.asarray(h, float)[..., None]
+    h = (h - soften(h, SIDE / 14))[..., 0]
+    relief = 0.5 + 0.5 * np.tanh(h / (3 * h.std()))
+    print(f"{name}: contrast {(lit @ [0.3, 0.55, 0.15]).std():.2f}")
+    return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (relief * 255).round().astype("u1")
+
+
 def main(folder, out="src/render/surfaces"):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     pairs = [sheet(Path(folder) / f"{n}.png") for n in NAMES]
+    pairs += [scanned(Path(folder), n) for n in SCANS]
     with tempfile.TemporaryDirectory() as tmp:
         for name, i, q in (("colour", 0, 82), ("relief", 1, 80)):
             png = Path(tmp) / f"{name}.png"

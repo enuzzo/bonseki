@@ -11,8 +11,9 @@ const RISE = 0.17,
   // How thick a slab is, and how far down a flank still stands on the ground.
   SLAB = 0.26,
   NEAR = 1;
-const cast = 0xbdb5a6,
-  pale = 0xcfc7b6,
+const cast = 0xa89d8b,
+  grey = 0x9a8f80,
+  pale = 0xbbb09d,
   dark = 0x23211f,
   amber = 0xffa14e;
 
@@ -108,7 +109,7 @@ function build(stair, ground, seed) {
   const g = joinery(seed),
     list = pieces(stair),
     lit = stair.lit !== 0;
-  const { concrete, metal, glow, step, steel } = MAT;
+  const { boarded: concrete, metal, glow, step, steel, boardwalk } = MAT;
   // A wall down to the ground, in boards; it stands on what it finds.
   // a and b are places along the flight, side which of its two flanks.
   const drop = (p, a, b) => {
@@ -204,16 +205,8 @@ function build(stair, ground, seed) {
           [half, y0 + 0.004, wide],
           [half, y0 + 0.004, -wide],
           [-half, y0 + 0.004, -wide],
-          step,
-          pale,
-          {
-            mapAt: [
-              [0, -0.2],
-              [2 * half, -0.2],
-              [2 * half, -0.3],
-              [0, -0.3],
-            ],
-          },
+          boardwalk,
+          grey,
         );
         const flat = () => y0 - 0.17 - SLAB;
         g.face(

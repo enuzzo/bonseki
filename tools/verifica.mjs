@@ -41,7 +41,7 @@ const paths = [
   /^src\/[a-z]+\/[\w-]+(?:\.worker)?\.(?:mjs|js|jsx|css)$/i,
   /^src\/visit\/ingresso\.html$/,
   /^src\/buildings\/rooms\/(?:shell|things|masks|relight)\.webp$/,
-  /^src\/plants\/scrub\/branches\.webp$/,
+  /^src\/plants\/scrub\/(?:branches|ivy)\.webp$/,
   /^src\/render\/skies\/[a-z]+\.webp$/,
   /^src\/render\/surfaces\/(?:colour|relief)\.webp$/,
   /^src\/land\/scans\/granite(?:\.bin|-(?:colour|detail)\.webp)$/,

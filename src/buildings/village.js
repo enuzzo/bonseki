@@ -258,6 +258,14 @@ if(kind==43. || kind==44.){
     value*=.812+.33*variation+.169*pat.r;
     value*=1.-groove*.35;
   }
+}else if(kind==74.){
+  // Cast between boards: rain has washed it in long streaks from the top down.
+  vec2 fall=facet.y>max(facet.x,facet.z)?houseP.xz*.4:vec2(houseP.x+houseP.z,houseP.y*.06);
+  float run=texture2D(patina,fall*.11+key).g-.5,film=texture2D(patina,fall*.37+.4).r-.5;
+  value*=.98+.36*run+.12*film+.16*darkPat.r;
+  diffuseColor.rgb*=mix(vec3(1.),vec3(1.1,.98,.83),clamp(.35+1.7*film+.8*darkPat.g,0.,1.));
+}else if(kind==75.){
+  value*=.95+.2*darkPat.r;
 }else if(kind==20.){
   // Normalised slab UVs for the weathered rim, world metres for inclusions.
   vec2 edge=min(p,1.-p);
@@ -322,6 +330,13 @@ else if(kind==3.||kind==8.||kind==11.||kind==42.||kind==44.)wears=3;
 else if(kind==65.)wears=4;
 else if(kind==10.||kind==26.||kind==32.)wears=5;
 else if(kind==7.||kind==34.)wears=7;
+else if(kind==72.){wears=5;worn=.8;}
+else if(kind==74.){
+  wears=9;
+  // The boards lay flat, one on the other.
+  if(facet.y<max(facet.x,facet.z))cut=vec2(houseP.y,facet.x>facet.z?houseP.z:houseP.x);
+}
+else if(kind==75.){wears=10;cut=faceUV.xy+key*vec2(0.,7.31);}
 vec2 lean=vec2(0.);
 if(wears>=0){
   vec4 seen=skinOf(cut,wears,darkPat.x+.5,lean);

@@ -1,9 +1,12 @@
-// Low scrub made of photographed branches (scrub.mjs says where, tools/scrub.py
-// made the sheet). A plant is a dome of branches that leave the ground at one
-// point; it is lit as a dome, not card by card, and light passes through it.
+// Leaves made of photographed branches (tools/scrub.py makes the sheets). Low
+// scrub, placed by scrub.mjs: a plant is a dome of branches that leave the ground
+// at one point; it is lit as a dome, not card by card, and light passes through
+// it. Ivy, placed by embankment.mjs: strands that hang over the edge of a wall.
 import * as T from "three";
-import sheetURL from "./scrub/branches.webp";
+import branchesURL from "./scrub/branches.webp";
+import ivyURL from "./scrub/ivy.webp";
 import { winter, seasons } from "../weather/winter";
+import { plateGLSL, plateInto } from "../land/plate.mjs";
 import { STRIDE } from "./scrub.mjs";
 
 const LAYERS = 8;
@@ -82,6 +85,79 @@ function dome() {
   return g;
 }
 
+// One strand: it comes over the coping, bows out and hangs, with a narrower one
+// turned aside on either hand to give it a body.
+function strand() {
+  const P = [],
+    N = [],
+    U = [],
+    I = [];
+  for (const [turn, wide, from, long, out] of [
+    [0, 0.5, 0, 1, 0],
+    [0.75, 0.34, 0.16, 0.8, 0.05],
+    [-0.8, 0.36, 0.3, 0.66, 0.07],
+  ]) {
+    const c = Math.cos(turn),
+      s = Math.sin(turn),
+      base = P.length / 3;
+    for (let j = 0; j < 6; j++) {
+      const t = j / 5,
+        y = -from - long * t,
+        z = out + 0.13 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.95 * t));
+      for (const e of [-1, 1]) {
+        P.push(e * wide * c, y, z + e * wide * s * 0.5);
+        const m = [0.75 * e * c + 0.5 * s, 0.32, 0.9],
+          q = 1 / Math.hypot(...m);
+        N.push(m[0] * q, m[1] * q, m[2] * q);
+        U.push(0.5 + 0.5 * e, t);
+      }
+      if (j) {
+        const v = base + 2 * j;
+        I.push(v - 2, v, v + 1, v - 2, v + 1, v - 1);
+      }
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(P, 3));
+  g.setAttribute("normal", new T.Float32BufferAttribute(N, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(U, 2));
+  g.setIndex(I);
+  return g;
+}
+
+const looks = {
+  scrub: {
+    url: branchesURL,
+    shape: dome,
+    colour: `vec3 dry=vec3(dot(frond.rgb,vec3(.3,.55,.15)))*vec3(1.35,1.02,.62);
+        float patchy=texture2D(noiseMap,leafP.xz*.043).r;
+        // A photograph lit in a studio is paler than a hill in the sun.
+        vec3 leafColour=mix(frond.rgb,dry,clamp(.2+.35*leafTone+.5*(patchy-.5),0.,.6))*(.62+.3*leafTone);
+        // Inside the dome the branches shade one another.
+        float inner=mix(.2,1.,smoothstep(.12,.95,leafDeep));`,
+  },
+  ivy: {
+    url: ivyURL,
+    // What the lanterns of a street send into the air, as the blossom takes it.
+    needs: `uniform highp sampler3D streetGlow; uniform float streetDay,streetRooms,streetPaper,streetSea;\n`,
+    lamps: `if(streetDay<.81&&textureSize(streetGlow,0).z>1){
+          float cells=.5*float(textureSize(streetGlow,0).z),h=leafP.y-streetSea;
+          vec3 at=vec3(plateUV(leafP.xz),.5*clamp(h,.5,cells-.5)/cells);
+          vec3 flux=texture(streetGlow,at).rgb;
+          vec3 from=(texture(streetGlow,at+vec3(0.,0.,.5)).rgb*255.-128.)/127.;
+          vec3 way=inverseTransformDirection(normal,viewMatrix);
+          float dusk=streetRooms*streetPaper*(1.-smoothstep(.05,.81,streetDay))*(1.-smoothstep(cells-1.5,cells,h));
+          reflectedLight.indirectDiffuse+=diffuseColor.rgb*(flux*.6+dot(flux,vec3(.16,.22,.1)))
+            *(.3+.7*max(0.,dot(way,from)))*(.5+.9*sqrt(max(flux.r,max(flux.g,flux.b))))*dusk;
+        }`,
+    shape: strand,
+    colour: `float patchy=texture2D(noiseMap,leafP.xz*.09+leafP.y*.05).r;
+        vec3 leafColour=frond.rgb*(.62+.34*leafTone)*mix(vec3(.6,.97,.86),vec3(.92,1.,.7),smoothstep(.45,.85,patchy));
+        // Under the leaves that come over the edge it is darker.
+        float inner=mix(.5,1.,smoothstep(.05,.5,leafDeep));`,
+  },
+};
+
 const head = `attribute float kind; varying vec2 leafAt; flat varying float leafKind,leafTone; varying float leafDeep; varying vec3 leafP;\n`;
 const body = `#include <begin_vertex>
   leafAt=uv; leafKind=floor(kind); leafTone=fract(kind); leafDeep=clamp(length(position*vec3(1.,.9,1.)),0.,1.);
@@ -96,18 +172,19 @@ vec4 leafRead(){
   return c;
 }\n`;
 
-export function scrub(scene, un, dress, repaint) {
+export function foliage(scene, un, dress, repaint, name) {
+  const look = looks[name];
   const branches = { value: stack(new Uint8Array(4 * LAYERS), 1, 1) };
   let asked = false,
     mesh = null;
   async function fetchSheet() {
     asked = true;
     const im = new Image();
-    im.src = sheetURL;
+    im.src = look.url;
     try {
       await im.decode();
     } catch (e) {
-      console.warn("Fronde della macchia non caricate", e);
+      console.warn("Fronde non caricate", name, e);
       return;
     }
     const w = im.naturalWidth,
@@ -130,16 +207,25 @@ export function scrub(scene, un, dress, repaint) {
     roughness: 0.82,
     side: T.DoubleSide,
   });
-  leaf.customProgramCacheKey = () => "scrub";
+  leaf.customProgramCacheKey = () => name;
   leaf.onBeforeCompile = (s) => {
     seasons(s.uniforms, un);
     s.uniforms.branches = branches;
     s.uniforms.noiseMap = un.noiseMap;
+    if (look.needs) {
+      s.uniforms.streetGlow = un.streetGlow;
+      s.uniforms.streetDay = un.day;
+      s.uniforms.streetRooms = un.litRooms;
+      s.uniforms.streetPaper = un.lanterns;
+      s.uniforms.streetSea = un.sea;
+      plateInto(s.uniforms, un);
+    }
     s.vertexShader =
       head + s.vertexShader.replace("#include <begin_vertex>", body);
     s.fragmentShader =
       winter +
       cut +
+      (look.needs ? plateGLSL + look.needs : "") +
       "varying float leafDeep; varying vec3 leafP; uniform sampler2D noiseMap;\n" +
       s.fragmentShader
         .replace(
@@ -147,12 +233,7 @@ export function scrub(scene, un, dress, repaint) {
           `#include <color_fragment>
         vec4 frond=leafRead();
         if(frond.a<.42) discard;
-        vec3 dry=vec3(dot(frond.rgb,vec3(.3,.55,.15)))*vec3(1.35,1.02,.62);
-        float patchy=texture2D(noiseMap,leafP.xz*.043).r;
-        // A photograph lit in a studio is paler than a hill in the sun.
-        vec3 leafColour=mix(frond.rgb,dry,clamp(.2+.35*leafTone+.5*(patchy-.5),0.,.6))*(.62+.3*leafTone);
-        // Inside the dome the branches shade one another.
-        float inner=mix(.2,1.,smoothstep(.12,.95,leafDeep));
+        ${look.colour}
         diffuseColor.rgb=leafColour*inner;
         if(snow>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.95),snow*smoothstep(.5,.95,leafDeep)*.8);`,
         )
@@ -169,7 +250,8 @@ export function scrub(scene, un, dress, repaint) {
           vec3 from=directionalLights[0].direction;
           float rear=max(0.,dot(-normalize(vViewPosition),from));
           reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vec3(1.,.93,.55)*(.05+.3*rear*rear*rear)*smoothstep(.45,1.,leafDeep);
-        #endif`,
+        #endif
+        ${look.lamps ?? ""}`,
         );
   };
   dress(leaf);
@@ -177,7 +259,7 @@ export function scrub(scene, un, dress, repaint) {
     depthPacking: T.RGBADepthPacking,
     side: T.DoubleSide,
   });
-  depth.customProgramCacheKey = () => "scrub-depth";
+  depth.customProgramCacheKey = () => name + "-depth";
   depth.onBeforeCompile = (s) => {
     s.uniforms.branches = branches;
     s.vertexShader =
@@ -190,7 +272,7 @@ export function scrub(scene, un, dress, repaint) {
       );
   };
 
-  const shape = dome();
+  const shape = look.shape();
   return {
     set(plants) {
       if (mesh) {
