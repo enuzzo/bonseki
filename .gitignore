@@ -20,6 +20,8 @@
 !/src/visit/ingresso.html
 !/src/app/houses.png
 !/src/app/plants.png
+!/src/buildings/rooms/*.webp
+!/src/buildings/rooms/cards.json
 !/tests/
 /tests/**
 !/tests/**/
@@ -29,6 +31,8 @@
 !/tools/*.mjs
 !/tools/*.js
 !/tools/rock.py
+!/tools/rooms.py
+!/tools/rooms_layers.py
 
 # Runtime assets.
 !/public/
@@ -58,6 +62,7 @@
 !/docs/assets/*.js
 !/docs/assets/*.woff2
 !/docs/assets/*.png
+!/docs/assets/*.webp
 /docs/luoghi/*
 !/docs/luoghi/*.jpg
 !/docs/luoghi/*.json

@@ -40,6 +40,10 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   there. The towers were modelled from knowledge, without a photo study: a New York place needs one first.
 - Each building draws only the pieces a camera can resolve (`src/buildings/grades.mjs`, `src/render/farDetail.js`).
   Streets, plants and stones are not simplified with distance yet.
+- Behind every pane there is a photographed room (`src/buildings/rooms.js`), sixteen of them in four layers. To add or
+  change one: model it in `tools/rooms.py`, have Codex photograph it, empty it, cut out its furniture and paint its object
+  map, then `tools/rooms_layers.py`. Pictures and prompts are in `$PAYLOAD_DIR/stanze/`.
+- A place can keep two sets of light, for day and for night: `other` in its state (`src/app/daybreak.mjs`).
 - Each place is shot on its own film: `film` in its state, looks in `src/render/film.mjs`.
 - A place can be small. Fifty metres of one quiet street, done completely, are worth more than a district. The first such
   goal is parked in `$PAYLOAD_DIR/traguardi/strada-neve/`: a street at night in the snow, for when the primitives are ready.
@@ -55,6 +59,11 @@ repository first, then the art.
 - Close-ups are the weakest point today. For camera, close-range detail and textures, start from the studies in the
   sibling repository `../ignota` (its `AGENTS.md`, `docs/` and `src/render/`), where that work is furthest ahead.
 - People in the scenes are the last refinement.
+- Pictures are made by Codex, not faked in code (enuzzo, 2026-12-31): room interiors, signs, prints, mockups, any graphic
+  asset. Never a hand-drawn SVG or a procedural stand-in where a photorealistic picture can go. Whoever leads directs:
+  ask for the asset in layers (background plate, cut-outs with real alpha), give the exact camera as a render of our own
+  3D layout, and attach a board that shows where the asset will be used and how the engine reads it. Skill
+  `netmilk-camera-oscura`; the prompts are archived with the results in the payload.
 - GPT (Codex) may be used for anything that helps, above all sound, which it can listen to and time against the picture,
   and sketchbooks of reference images for an asset.
 

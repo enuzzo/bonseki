@@ -8,6 +8,7 @@
 // panes are single.
 import { MAT } from "./joinery.mjs";
 import { dimensionsOf } from "../streets/lot.mjs";
+import { rooms, scatter } from "./rooms.mjs";
 const { PI, max, min, round, floor, cos, sin } = Math;
 
 // Shaft, base, spandrel, trim, and the skins of the first two. One row for
@@ -27,17 +28,16 @@ const metals = [
   [0x25282b, 0x1a1d20],
   [0x5f7f80, 0x32494c],
 ];
-const shades = [0xe8dcc4, 0xd9cdb4, 0xc9d1cf, 0xe3d6c2];
 const awnings = [0x35523f, 0x7c2f2b, 0x2d3d58, 0x8a6b35];
 
 export function skyscraper(g, h) {
   const dims = dimensionsOf(h);
+  g.house = 1 + (h.id ?? 0) + 31 * (h.variant ?? 0);
   [setback, curtain, cornice][h.variant % 3](g, h, dims);
 }
 
-// Below .234 the room is dark, above .5 the blind is down.
-const evening = (g) =>
-  g.random() < 0.52 ? 0.22 * g.random() : 0.3 + 0.7 * g.random();
+// Below .234 nobody is in, above .85 the curtains are drawn.
+const evening = (a, b) => (a < 0.46 ? 0.2 * b : 0.3 + 0.7 * b);
 const pick = (g, list) => list[floor(g.random() * list.length)];
 
 // Calls back once for each side: x runs along it, z = 0 is its face.
@@ -54,16 +54,43 @@ function around(g, W, D, fn) {
     );
   }
 }
-function pane(g, x, y, z, W, H) {
+function pane(g, x, y, z, W, H, room) {
   g.face(
     [x - W / 2, y - H / 2, z],
     [x + W / 2, y - H / 2, z],
     [x + W / 2, y + H / 2, z],
     [x - W / 2, y + H / 2, z],
     MAT.glass,
-    pick(g, shades),
-    { id: evening(g) },
+    0xffffff,
+    { id: room.seed, room },
   );
+}
+// The rooms of one side of one floor: for each opening, which room is behind
+// it and where. An office floor tends to be all at work or all gone home.
+function behind(g, key, n, bay, use, sill) {
+  const out = [];
+  const crew = scatter(g.house, key, 91);
+  rooms(
+    n,
+    bay,
+    use,
+    (k, j) => scatter(g.house, key, k, j),
+    (first, span, { layer, width, seed }) => {
+      const a = scatter(g.house, key, first, 5);
+      const lit =
+        use === "office" && a > 0.3 ? evening(crew, seed) : evening(a, seed);
+      for (let i = 0; i < span; i++)
+        out[first + i] = {
+          x: (i + 0.5 - span / 2) * bay,
+          y: sill,
+          width,
+          layer,
+          seed: lit,
+        };
+    },
+    use === "office" ? 5.4 : 4.3,
+  );
+  return out;
 }
 
 // Floors `from`..`to` of a masonry tier: a core, piers, recessed windows with
@@ -73,7 +100,7 @@ function tier(g, W, D, from, to, level, s) {
     H = (to - from) * level,
     deep = s.deep ?? 0.34;
   g.box(0, y0 + H / 2, 0, W - 2 * deep, H, D - 2 * deep, s.skin, s.spandrel);
-  around(g, W, D, (along) => {
+  around(g, W, D, (along, side) => {
     const bays = max(2, round((along - 0.8) / s.bay)),
       bay = (along - 0.8) / bays,
       open = bay - s.pier;
@@ -134,9 +161,10 @@ function tier(g, W, D, from, to, level, s) {
         MAT.metal,
         0x3d403f,
       );
+      const inside = behind(g, 10 * f + side, bays, bay, s.use, 0.9);
       for (let i = 0; i < bays; i++) {
         const x = -along / 2 + 0.4 + (i + 0.5) * bay;
-        pane(g, x, y + 0.97 + tall / 2, -deep + 0.03, open, tall);
+        pane(g, x, y + 0.97 + tall / 2, -deep + 0.03, open, tall, inside[i]);
         if (s.cooler && g.random() < s.cooler)
           g.box(x, y + 1.2, -deep + 0.3, 0.62, 0.42, 0.56, MAT.metal, 0xb4b5b0);
       }
@@ -218,8 +246,18 @@ function street(g, W, D, H, s, h) {
           [x - open / 2 + (j + 1) * w, 0.44 + glass, -deep + 0.05],
           [x - open / 2 + j * w, 0.44 + glass, -deep + 0.05],
           MAT.glass,
-          0xf2dcb4,
-          { id: 0.38 + 0.1 * g.random() },
+          0xffffff,
+          {
+            id: 0.5,
+            room: {
+              x: (j + 0.5 - n / 2) * w,
+              y: 0.3,
+              width: max(4.6, bay),
+              layer:
+                i === lobby ? 11 : scatter(g.house, side, i) < 0.5 ? 14 : 15,
+              seed: 0.36 + 0.3 * scatter(g.house, side, i, 2),
+            },
+          },
         );
         if (j)
           g.box(
@@ -333,6 +371,7 @@ function setback(g, h, { level, walls, peak }) {
     skin,
     base,
     panel: MAT.metal,
+    use: h.variant % 2 ? "office" : "home",
     bay: 1.75,
     pier: 0.55,
     group: 3,
@@ -423,8 +462,17 @@ function curtain(g, h, { level, walls, peak }) {
         [x + a / 2, lobby - 0.4, 0],
         [x - a / 2, lobby - 0.4, 0],
         MAT.glass,
-        0xf2dcb4,
-        { id: 0.4 + 0.06 * g.random() },
+        0xffffff,
+        {
+          id: 0.5,
+          room: {
+            x: ((i % 3) + 0.5 - 1.5) * a,
+            y: 0.05,
+            width: 3 * a,
+            layer: floor(i / 3) % 2 ? 11 : 10,
+            seed: 0.6,
+          },
+        },
       );
       g.box(x - a / 2, lobby / 2, 0.04, 0.08, lobby, 0.1, MAT.metal, metal);
     }
@@ -446,12 +494,13 @@ function curtain(g, h, { level, walls, peak }) {
   });
   const H = (top - 2) * level;
   g.box(0, lobby + H / 2, 0, W - 0.3, H, D - 0.3, MAT.metal, dark);
-  around(g, W, D, (along) => {
+  around(g, W, D, (along, side) => {
     const n = max(3, round(along / 1.5)),
       a = along / n;
     for (let f = 2; f < top; f++) {
       const y = f * level;
       g.box(0, y + 0.45, -0.09, along - 0.05, 0.9, 0.12, MAT.metal, dark);
+      const inside = behind(g, 10 * f + side, n, a, "office", 0.85);
       for (let i = 0; i < n; i++)
         pane(
           g,
@@ -460,6 +509,7 @@ function curtain(g, h, { level, walls, peak }) {
           -0.1,
           a - 0.03,
           level - 0.92,
+          inside[i],
         );
     }
     for (let i = 0; i <= n; i++)
@@ -530,6 +580,7 @@ function cornice(g, h, { level, walls, peak }) {
     trim,
     skin,
     base,
+    use: "home",
     bay: 2.35,
     pier: 0.95,
     group: 99,

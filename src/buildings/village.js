@@ -12,6 +12,7 @@ import { thinOut } from "../render/farDetail.js";
 import * as T from "three";
 import { throughWater } from "../water/refraction.mjs";
 import { beacons } from "./beacon";
+import { roomVertex, roomView } from "./rooms.js";
 
 // A single program for masonry, metalwork, wet clay tiles, a lit screen
 // or glass in front of a recessed room. The timber grain follows each beam.
@@ -79,55 +80,34 @@ float board(vec2 p,float seed,out float silver,out vec3 fibre){
   silver=clamp(.17+.37*seed+.81*sap.r+.54*fibre.b+.09*knot,0.,1.);
   return (.973+.32*sap.b+.167*fibre.g+growth*aa-.61*knot-.67*cut*ageing);
 }
-vec3 glassView(vec3 n,vec2 uv,float seed,bool paper,vec3 incident,vec3 spill) {
- vec3 eye=normalize(cameraPosition-houseP);
- vec3 ray=reflect(-eye,n);
+// A paper screen, lit from the room or from the street.
+vec3 paperView(vec3 n,vec2 uv,float seed,vec3 incident,vec3 spill) {
  vec3 horiz=normalize(vec3(n.z,0.,-n.x)+vec3(.00001));
- vec2 par=vec2(dot(ray,horiz),ray.y)/max(.08,abs(dot(eye,n)));
- vec2 wall=uv+par*.32;
  float sill=smoothstep(.0,.018,min(uv.x,1.-uv.x))*smoothstep(.0,.016,min(uv.y,1.-uv.y));
- float farWall=smoothstep(.0,.03,min(wall.x,1.-wall.x))*smoothstep(.0,.03,min(wall.y,1.-wall.y));
- float sky=smoothstep(-.05,.42,ray.y);
- vec3 reflected=mix(vec3(.067,.097,.084)*(.2+.8*daylight),heavens*.76+.17*daylight,sky);
- reflected+=vec3(.74,.59,.32)*pow(max(0.,dot(ray,keySun)),110.)*daylight*beam*(1.-overcast);
- float room=(.18+.82*smoothstep(.234,.363,seed))*litRooms;
- float blind=smoothstep(.49,.54,seed);
- float drape=(.67+.33*cos(uv.x*61.))*(1.-smoothstep(.06,.091,abs(uv.x-.148)));
  float warm=1.-smoothstep(.05,.81,daylight);
- float top=1.-smoothstep(.45,1.,uv.y);
- float bulb=smoothstep(.001,.111,.16-length((wall-vec2(.35+.41*seed,.74))*vec2(.66,1.3)))*step(.71,seed);
- float floorLit=1.-smoothstep(.09,.27,wall.y);
- float inner=(.44+.56*farWall)*(.54+.46*top+.67*bulb+.33*floorLit+blind*drape);
- vec3 interior=mix(vec3(.033,.039,.037),vec3(.093,.066,.046),seed)*inner;
- vec3 light=vec3(1.,.452,.142)*room*warm;
- if(paper){
-   // Exterior illumination and transmission from the room are separate.
-   // The position and size of the soft source vary between rooms.
-   vec2 paperP=vec2(dot(houseP,horiz),houseP.y);
-   vec3 fibre=texture2D(patina,paperP*.52).rgb-.5;
-   vec2 fleck=texture2D(patina,paperP*.056).rg-.5;
-   float grain=.985+dot(fibre,vec3(.105,.066,.082))+.052*fleck.y;
-   float cover=.37+.57*(1.-smoothstep(.13,1.13,uv.y));
-   cover*=.83+.17*smoothstep(.0,.13,min(uv.x,1.-uv.x));
-   vec3 bounce=vec3(.035,.026,.014)*daylight*(1.-uv.y);
-   vec3 reflectedPaper=(cover*incident*vec3(.79,.71,.548)+bounce)*(.80+.19*seed);
-   vec2 source=vec2(.22+.58*fract(7.43*seed),.38+.36*fract(2.62*seed));
-   vec2 shift=(uv-source)*vec2(.95,1.11);
-   float glow=1./(1.+(5.+10.*seed)*dot(shift,shift));
-   // Broad shadows of furniture just behind the screen, softened in the
-   // paper. Never move a screen-space light with the eye.
-   float floorShadow=.59+.41*smoothstep(.04,.44,uv.y+.088*sin(6.7*uv.x+18.*seed));
-   float slit=1.-.24*(1.-smoothstep(.03,.22,abs(uv.x-.91*seed)));
-   vec3 amber=mix(vec3(1.,.345,.088),vec3(1.,.627,.264),fract(seed*4.156));
-   vec3 through=litRooms*warm*amber*(.023+.94*smoothstep(.18,.48,seed))
-            *(.20+1.12*glow+.12*seed)*floorShadow*slit;
-   return grain*(.74+.26*sill)*(reflectedPaper+through+spill*.34);
- }
- float fres=.052+.68*pow(1.-clamp(dot(n,eye),0.,1.),4.);
- float eave=1.-smoothstep(.55,1.07,uv.y);
- float amount=clamp(fres+(.11+.105*seed)*eave,0.,1.);
- return (.51+.49*sill)*(mix(interior*(.04+daylight)+light*inner,reflected,amount)+spill*.042);
+ // Exterior illumination and transmission from the room are separate.
+ // The position and size of the soft source vary between rooms.
+ vec2 paperP=vec2(dot(houseP,horiz),houseP.y);
+ vec3 fibre=texture2D(patina,paperP*.52).rgb-.5;
+ vec2 fleck=texture2D(patina,paperP*.056).rg-.5;
+ float grain=.985+dot(fibre,vec3(.105,.066,.082))+.052*fleck.y;
+ float cover=.37+.57*(1.-smoothstep(.13,1.13,uv.y));
+ cover*=.83+.17*smoothstep(.0,.13,min(uv.x,1.-uv.x));
+ vec3 bounce=vec3(.035,.026,.014)*daylight*(1.-uv.y);
+ vec3 reflectedPaper=(cover*incident*vec3(.79,.71,.548)+bounce)*(.80+.19*seed);
+ vec2 source=vec2(.22+.58*fract(7.43*seed),.38+.36*fract(2.62*seed));
+ vec2 shift=(uv-source)*vec2(.95,1.11);
+ float glow=1./(1.+(5.+10.*seed)*dot(shift,shift));
+ // Broad shadows of furniture just behind the screen, softened in the
+ // paper. Never move a screen-space light with the eye.
+ float floorShadow=.59+.41*smoothstep(.04,.44,uv.y+.088*sin(6.7*uv.x+18.*seed));
+ float slit=1.-.24*(1.-smoothstep(.03,.22,abs(uv.x-.91*seed)));
+ vec3 amber=mix(vec3(1.,.345,.088),vec3(1.,.627,.264),fract(seed*4.156));
+ vec3 through=litRooms*warm*amber*(.023+.94*smoothstep(.18,.48,seed))
+          *(.20+1.12*glow+.12*seed)*floorShadow*slit;
+ return grain*(.74+.26*sill)*(reflectedPaper+through+spill*.34);
 }
+${roomView}
 `;
 const pigment = `
 #include <color_fragment>
@@ -135,9 +115,14 @@ float kind=floor(faceUV.z+.5), key=faceUV.w;
 bool wetCap=kind==66., outdoorCase=kind==67.;
 if(wetCap||outdoorCase)kind=7.;
 vec2 p=faceUV.xy;
-vec3 pat=texture2D(patina,(houseP.xy+houseP.zz*vec2(.65,-.76))*.078).rgb-.5;
+// The grain runs in the plane of the wall. One oblique cut for all of them
+// drew it into diagonal streaks on every wall that faces sideways.
+vec3 facet=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));
+vec3 grainP=facet.x>max(facet.y,facet.z)?houseP.zyx:houseP;
+vec3 pat=texture2D(patina,(grainP.xy+grainP.zz*vec2(.65,-.76))*.078).rgb-.5;
 vec3 darkPat=texture2D(patina,(houseP.xz+houseP.yy*vec2(.89,-1.147))*.011).rgb-.5;
 float w=length(fwidth(houseP));
+if(kind==5.)diffuseColor.rgb=vec3(.8);
 float value=.955+.079*((kind==21.||kind==24.||key>1.)?.5:key)+dot(pat,vec3(.113,.084,.093))+.122*darkPat.y;
 float groove=0.;
 float shine=1.;
@@ -333,7 +318,7 @@ const storefront = `
  vec2 pixels=min(abs(boxFace),abs(1.-boxFace))/max(vec2(.0001),interval);
  float cornerWidth=1.-smoothstep(.007,.028,w);
  float lip=(1.-smoothstep(.01,.65+1.01*cornerWidth,min(pixels.x,pixels.y)))*(1.-smoothstep(.143,.42,max(interval.x,interval.y)));
- vec3 micro=texture2D(patina,.447*(houseP.xy+houseP.zz*vec2(-.68,.74))).rgb-.5;
+ vec3 micro=texture2D(patina,.447*(grainP.xy+grainP.zz*vec2(-.68,.74))).rgb-.5;
  if(kind==21.||kind==24.){
     vec2 cell=vec2(mod(floor(key+.5),8.),floor((key+.5)/8.));
     vec2 uv=cell+(vec2(16.5)+clamp(faceUV.xy,0.,1.)*159.)/192.;
@@ -491,7 +476,7 @@ const storefront = `
       float ink=texture2D(lettersMap,at/vec2(8.,${kanbanRows}.)).r;
       outgoingLight*=.019+.981*smoothstep(.11,.84,ink);
     }
- }else{
+ }else if(kind!=5.){
     vec3 surface=diffuseColor.rgb;
     bool alloy=kind==7.;
     bool polished=alloy||kind==26.||kind==3.||kind==4.||kind==16.;
@@ -727,7 +712,7 @@ const storefront = `
  }
  // Recover some colour in the brightest enamel before the 8-bit cache.
  vec3 shoulder=max(outgoingLight-vec3(.65),vec3(.0));
- outgoingLight=outgoingLight-shoulder+shoulder*.35/(shoulder+.35);
+ if(kind!=5.)outgoingLight=outgoingLight-shoulder+shoulder*.35/(shoulder+.35);
 `;
 export function facade(un, commercial = false, dryCourt = false) {
   const mat = new T.MeshPhongMaterial({
@@ -764,15 +749,21 @@ export function facade(un, commercial = false, dryCourt = false) {
       roomPools: un.spillMap ?? { value: null },
       groundWays: un.trackMap ?? { value: null },
       graniteNearby: un.graniteNearby ?? { value: 0 },
+      roomShell: un.roomShell ?? { value: null },
+      roomThings: un.roomThings ?? { value: null },
+      roomMasks: un.roomMasks ?? { value: null },
+      roomRelight: un.roomRelight ?? { value: null },
+      roomCards: un.roomCards ?? { value: null },
     });
     sh.vertexShader =
+      roomVertex.head +
       "attribute vec4 profile,bulbA,bulbB; varying vec4 faceUV,toLampA,toLampB;varying vec3 houseP;\n" +
       sh.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
       faceUV=profile;houseP=(modelMatrix*vec4(position,1.)).xyz;
       toLampA=vec4(mat3(modelMatrix)*(bulbA.xyz-position),bulbA.w);
-      toLampB=vec4(mat3(modelMatrix)*(bulbB.xyz-position),bulbB.w);`,
+      toLampB=vec4(mat3(modelMatrix)*(bulbB.xyz-position),bulbB.w);${roomVertex.body}`,
       );
     sh.fragmentShader =
       winter +
@@ -796,7 +787,7 @@ export function facade(un, commercial = false, dryCourt = false) {
       }
       if(kind==5.||kind==6.) {
         vec3 incident=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.01));
-        outgoingLight=glassView(n,faceUV.xy,key,kind==6.,incident,spill);
+        outgoingLight=kind==5.?roomView(n,faceUV.xy,incident,spill):paperView(n,faceUV.xy,key,incident,spill);
       }else if(kind==7.&&toLampA.w>1.){
         vec3 eye=normalize(cameraPosition-houseP);
         float gleam=pow(max(0.,1.-abs(dot(n,eye))),3.);
@@ -873,7 +864,7 @@ export function facade(un, commercial = false, dryCourt = false) {
                          *gate*(1.-.58*support);
            outgoingLight*=mix(1.,paper+.162*ring-.241*rib,sky);
         }else if(kind==1.||kind==14.||kind==0.||kind==18.||kind==2.||kind==20.||kind==7.||kind==44.){
-          vec3 flake=texture2D(patina,(houseP.xy+houseP.zz*vec2(-.5,.87))*.704).rgb-.5;
+          vec3 flake=texture2D(patina,(grainP.xy+grainP.zz*vec2(-.5,.87))*.704).rgb-.5;
           float pores=smoothstep(.221,.47,flake.x+.225*pat.g);
           float timber=0.;
           if(kind==1.||kind==14.){
@@ -1070,7 +1061,7 @@ export function attachWindows(obj, mesh, glass) {
   geo.computeBoundingSphere();
   obj.add(new T.Mesh(geo, glass));
 }
-export function settlement(scene, un, canvas, view) {
+export function settlement(scene, un, canvas, view, furnish) {
   let visible = 0;
   function record(_r, _s, camera) {
     if (camera === view) visible++;
@@ -1233,6 +1224,7 @@ export function settlement(scene, un, canvas, view) {
         obj.material = skin(mesh);
       }
       if (mesh) {
+        if (h.style === 5 || h.style === 4) furnish?.();
         attachWindows(obj, mesh, glass);
         prime(obj);
         obj.drift = null;

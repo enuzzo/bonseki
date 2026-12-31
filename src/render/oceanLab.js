@@ -26,6 +26,7 @@ import { precipitation, rainPower } from "../weather/rainfall";
 import { snowSurvey } from "../weather/winter";
 import { houseTool } from "../app/house-tool";
 import { settlement } from "../buildings/village";
+import { interiors } from "../buildings/rooms.js";
 import { noPlant } from "../streets/lot.mjs";
 import { hitGround, liveHeight } from "./ground-ray.mjs";
 import { plantTool } from "../app/plant-tool";
@@ -667,7 +668,12 @@ export function oceanLab(
   for (const mesh of [top, ...sides.children, copy, ring]) mesh.layers.set(1);
   let blocked = pathObstacles(initial),
     shelter = noPlant(initial.houses);
-  const village = settlement(scene, un, canvas, camera);
+  // The furnished rooms are fetched when the first pane of glass needs them.
+  const rooms = interiors(() => {
+    dirty = true;
+  });
+  Object.assign(un, rooms.uniforms);
+  const village = settlement(scene, un, canvas, camera, rooms.load);
   const vessel = launch(
     scene,
     un,
@@ -2660,6 +2666,7 @@ export function oceanLab(
       !planting.active &&
       !builder.active &&
       !pending &&
+      !rooms.pending &&
       canvas.dataset.population === "ready" &&
       canvas.dataset.flow !== "pending" &&
       canvas.dataset.coast !== "pending";
@@ -2731,6 +2738,7 @@ export function oceanLab(
     if (
       !canvas.dataset.ready &&
       !pending &&
+      !rooms.pending &&
       canvas.dataset.population === "ready" &&
       canvas.dataset.flow !== "pending" &&
       canvas.dataset.coast !== "pending"

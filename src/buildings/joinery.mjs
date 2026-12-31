@@ -1,6 +1,9 @@
 import { Color } from "three";
+import { packed } from "./rooms.mjs";
+
 // Geometry in the builder's frame. Solids share an indexed draw. Thin clear
-// panes are composited after the opaque interior. Units for solid faces are metres, for glazing 0..1.
+// panes are composited after the opaque interior. Units for solid faces are
+// metres; a pane carries its place in the room behind it (rooms.mjs).
 export const MAT = {
   plaster: 0,
   wood: 1,
@@ -349,16 +352,25 @@ export function joinery(seed = 1, detail = false) {
       return;
     }
     const glass = m === MAT.glass || m === MAT.shoji || m === MAT.blind;
-    const width = options?.width ?? (glass ? 1 : hypot(...ab)),
-      height = options?.height ?? (glass ? 1 : hypot(...ad));
+    const paper = glass && m !== MAT.glass;
+    const width = options?.width ?? (paper ? 1 : hypot(...ab)),
+      height = options?.height ?? (paper ? 1 : hypot(...ad));
     const swap =
       (m === MAT.wood || m === MAT.marineTimber || m === MAT.varnish) &&
       height > width;
-    const V = options?.channels ?? colour(col);
-    const r = options?.id ?? random(),
-      light = options?.shade ?? 1;
-    const u0 = options?.u ?? 0,
-      v0 = options?.v ?? 0;
+    const r0 = options?.id ?? random();
+    // A pane carries its place in the room behind it instead of a tint.
+    const pane =
+      m === MAT.glass
+        ? packed(options?.room, hypot(...ab), hypot(...ad), r0)
+        : null;
+    const V = pane
+      ? { r: pane.x, g: pane.y, b: pane.size }
+      : (options?.channels ?? colour(col));
+    const r = pane ? pane.kind : r0,
+      light = pane ? 1 : (options?.shade ?? 1);
+    const u0 = pane?.x ?? options?.u ?? 0,
+      v0 = pane?.y ?? options?.v ?? 0;
     function vertex(pt, u, v, local, corner) {
       const st = options?.mapAt?.[corner];
       const smooth =

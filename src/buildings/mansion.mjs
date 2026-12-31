@@ -4,6 +4,7 @@
 // +Z. It fits any lot and any number of floors.
 import { MAT } from "./joinery.mjs";
 import { dimensionsOf } from "../streets/lot.mjs";
+import { ROOMS, USES, scatter } from "./rooms.mjs";
 const { min, max, round, floor, abs } = Math;
 
 // Wall, balcony parapet, trim: one row for each of the five finishes.
@@ -14,7 +15,8 @@ const suits = [
   [0x9a9d9e, 0xc9cccc, 0x4f5557, MAT.concrete],
   [0xc3c2b2, 0xe3e0d2, 0x74786c, MAT.concrete],
 ];
-const curtains = [0xe8dcc4, 0xd8c7a6, 0xc9d1cf, 0xe5cfc0, 0xb9c4b4];
+const ROOM_KITCHEN = ROOMS.indexOf("cucina"),
+  ROOM_HALL = ROOMS.indexOf("corridoio");
 const washing = [0xf2efe8, 0x8fa9c4, 0xd99a94, 0xf0e2b6, 0x5e7488, 0xe9e9ee];
 const iron = 0x3c4042,
   sash = 0x5a5f61;
@@ -37,15 +39,22 @@ export function mansion(g, h) {
     body = front - rear,
     mid = (front + rear) / 2;
   const stair = w > 6.4 ? 2.1 : 0;
-  const window = (x, y, z, W, H, id, tint) => {
+  // A flat behind each opening. The draw is separate from the builder's own.
+  const flat = (...key) => {
+    const list = USES.flat;
+    return list[
+      floor(scatter(h.id ?? 0, h.variant ?? 0, ...key) * list.length)
+    ];
+  };
+  const window = (x, y, z, W, H, id, room) => {
     g.face(
       [x - W / 2, y - H / 2, z],
       [x + W / 2, y - H / 2, z],
       [x + W / 2, y + H / 2, z],
       [x - W / 2, y + H / 2, z],
       MAT.glass,
-      tint,
-      { id },
+      0xffffff,
+      { id, room: { seed: id, ...room } },
     );
     for (const s of [-1, 1]) {
       box(x + (s * W) / 2, y, z + 0.02, 0.055, H + 0.05, 0.08, MAT.metal, sash);
@@ -113,7 +122,8 @@ export function mansion(g, h) {
       const x = -w / 2 + 0.18 + (i + 0.5) * bay,
         W = min(2.5, bay - 0.5),
         lit = evening(g),
-        tint = pick(curtains);
+        layer = flat(f, i);
+      g.random();
       for (const s of [-1, 1])
         window(
           x + (s * W) / 4,
@@ -122,7 +132,7 @@ export function mansion(g, h) {
           W / 2 - 0.02,
           2.06,
           lit,
-          tint,
+          { layer, x: (s * W) / 4, y: 0.06, width: max(3.4, bay) },
         );
       if (i)
         box(
@@ -211,7 +221,13 @@ export function mansion(g, h) {
         const y = f * level;
         const cols = d > 7 ? [-0.18, 0.16] : [0];
         for (const c of cols) {
-          window(c * d, y + 1.62, 0.03, 0.82, 0.92, evening(g), pick(curtains));
+          const lit = evening(g);
+          g.random();
+          window(c * d, y + 1.62, 0.03, 0.82, 0.92, lit, {
+            layer: flat(f, c, s),
+            y: 1.16,
+            width: 3.4,
+          });
           box(c * d, y + 1.13, 0.07, 0.96, 0.05, 0.12, MAT.concrete, parapet);
           if (g.random() < 0.4)
             box(
@@ -268,15 +284,14 @@ export function mansion(g, h) {
           MAT.metal,
           h.finish === 3 ? 0x3e5560 : 0x6b4a3a,
         );
-        window(
-          x + 0.65,
-          y + 1.5,
-          face + 0.03,
-          0.9,
-          0.96,
-          evening(g),
-          pick(curtains),
-        );
+        const kitchen = evening(g);
+        g.random();
+        window(x + 0.65, y + 1.5, face + 0.03, 0.9, 0.96, kitchen, {
+          layer: ROOM_KITCHEN,
+          y: 1.02,
+          x: 0.4,
+          width: 3.4,
+        });
         rod(
           [x, y + 2.42, face + 0.05],
           [x, y + 2.42, face + 0.13],
@@ -292,7 +307,11 @@ export function mansion(g, h) {
   // Ground floor: a glazed lobby under a canopy, letter boxes, a hedge.
   const door = side * w * 0.24,
     plinth = front + 0.05;
-  window(door, 1.22, plinth, 1.9, 2.3, 0.93, 0xf2dcb4);
+  window(door, 1.22, plinth, 1.9, 2.3, 0.6, {
+    layer: ROOM_HALL,
+    y: 0.05,
+    width: 4,
+  });
   box(
     door,
     2.52,
