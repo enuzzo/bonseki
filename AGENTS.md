@@ -100,6 +100,10 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   the atlas. Next step: textures that stay compressed on the graphics card (KTX2), nearest things first.
 - Buildings and streets set objects down through the builder (`src/buildings/joinery.mjs`): `g.object` for a thing,
   `g.span` for a cable, `g.bay` for a length that repeats along a line, such as a railing or a hedge.
+- What gives light carries an `emissive.png` in its set: `tools/props.py` turns it into a mark in the atlas, and `lamps` and
+  `glow` beside the set in `props.js` say how strong and of what colour. The light it throws on the street is separate
+  (`g.panelLight`, `g.source`). What stands at the walls and hangs from the fronts of the alleys is in
+  `src/shops/wall-things.mjs`; every character of a sign is read before it goes in.
 - An object called `name_a` wears `name_far_a`, when the set has one, beyond `NEAR` metres from the camera. Ask for the
   light version in the brief of whatever repeats a hundred times.
 - A cherry of the canal has the foot of an old tree (`src/plants/cherry-bole.mjs`) and stands in a bed of clipped azaleas

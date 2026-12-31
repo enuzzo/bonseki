@@ -18,7 +18,6 @@ import {
   leaf,
   ivy,
   flower,
-  planter,
   balconyCat,
   condenser,
   clockFace,
@@ -535,16 +534,15 @@ function gardenRoof(g, h, k, level) {
       v % 2 === 0,
     );
   else if (!signboard) {
-    for (let i = 0; i < 3; i++)
-      planter(
-        g,
-        s * (X - 0.523 - i * 0.513),
-        y,
-        Z - 0.389,
-        0.152,
-        0.488 + g.random() * 0.418,
-        i === 1,
-      );
+    g.object(
+      v % 2 ? "door_pots_a" : "door_pots_b",
+      s * (X - 1.02),
+      y,
+      Z - 0.389,
+      0,
+      1,
+      g.random(),
+    );
   }
   if (v % 3 === 1) {
     const x = -s * (X - 0.296),

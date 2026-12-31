@@ -5,7 +5,7 @@
 import { MAT } from "./joinery.mjs";
 import { dimensionsOf } from "../streets/lot.mjs";
 import { ROOMS, USES, scatter } from "./rooms.mjs";
-const { min, max, round, floor, abs } = Math;
+const { min, max, round, floor } = Math;
 
 // Wall, balcony parapet, trim: one row for each of the five finishes.
 const suits = [
@@ -148,14 +148,14 @@ export function mansion(g, h) {
       // Condenser on its feet, with a dark round grille.
       const ax = x + side * (bay / 2 - 0.5);
       if (g.random() < 0.8 && !solid | (g.random() < 0.6)) {
-        box(ax, y + 0.36, front + 0.42, 0.74, 0.56, 0.29, MAT.metal, 0xd8d6cd);
-        rod(
-          [ax - 0.12, y + 0.37, front + 0.56],
-          [ax - 0.12, y + 0.37, front + 0.572],
-          0.42,
-          MAT.castIron,
-          0x33363a,
-          12,
+        g.object(
+          scatter(h.id ?? 0, f, i, 23) < 0.4 ? "condenser_b" : "condenser_a",
+          ax,
+          y + 0.01,
+          front + 0.42,
+          0,
+          0.94,
+          scatter(h.id ?? 0, f, i, 24),
         );
       }
       if (g.random() < 0.34) {

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { joinery, MAT } from "../../src/buildings/joinery.mjs";
 import { wallCamera, photoBoard } from "../../src/shops/camera-sign.mjs";
@@ -19,6 +20,7 @@ import {
 } from "../../src/shops/mise.mjs";
 import { issue } from "../../src/shops/records.mjs";
 import { screen } from "../../src/shops/game-cabinets.mjs";
+import { kindOf, unpackSet } from "../../src/props/props.mjs";
 import { drinks, lantern, stool, panel } from "../../src/shops/shop-props.mjs";
 import {
   neonQuarter,
@@ -466,45 +468,37 @@ for (const seed of [
   signature.add(JSON.stringify(a.houses.map((h) => h.shop)));
 }
 assert.equal(signature.size, 66);
-// The glass is a real test plane. Neither the bottles nor the printed
-// surfaces may poke through it. The controls must be reachable outside.
+// What stands at the wall of a shop is modelled: every name is in a set, nothing
+// grows through the wall behind it, and a machine lights the pavement in front.
 for (const blue of [false, true]) {
-  for (const seed of [1, 55, 321]) {
-    const g = joinery(seed, true),
-      next = joinery(seed, true);
-    drinks(g, 0, 0, 0, blue);
-    for (let j = 0; j < 168; j++) next.random();
-    assert.equal(g.random(), next.random());
-    const m = g.finish(),
-      v = m.vertices;
-    assert.equal(m.paneStride, 7);
-    assert.equal(m.panes.length, 3 * 6 * m.paneStride);
-    const z = m.panes[2];
-    for (let j = 0; j < m.panes.length; j += 7) {
-      assert.equal(m.panes[j + 6], 1);
-      assert.equal(m.panes[j + 2], z);
-    }
-    let labels = 0,
-      prices = 0,
-      buttons = 0;
-    for (let j = 0; j < v.length; j += 13) {
-      const kind = v[j + 11],
-        key = v[j + 12];
-      if (kind === MAT.print && key >= 70 && key < 74) {
-        assert(v[j + 2] < z - 0.012);
-        labels++;
-      }
-      if (kind === MAT.print && key === 74) {
-        assert(v[j + 2] > z);
-        prices++;
-      }
-      if (kind === MAT.selector) {
-        assert(v[j + 2] > z);
-        buttons++;
-      }
-    }
-    assert.deepEqual([labels, prices, buttons], [24 * 16, 24 * 4, 24 * 4]);
-  }
+  const g = joinery(55, true);
+  drinks(g, 0, 0, 0.365, blue);
+  const m = g.finish();
+  assert.deepEqual(
+    m.objects.map(([name]) => name),
+    [blue ? "vending_white" : "vending_red"],
+  );
+  assert.ok(m.fixtures?.length > 0, "a machine without light");
+}
+{
+  const bin = readFileSync(
+      new URL("../../src/props/roadside.bin", import.meta.url),
+    ),
+    shapes = unpackSet(
+      bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length),
+    ),
+    back = (name, scale) => {
+      let far = 0;
+      const { position } = shapes[name];
+      for (let i = 2; i < position.length; i += 3)
+        far = Math.min(far, position[i]);
+      return far * scale;
+    };
+  for (const name of Object.keys(shapes)) assert.ok(kindOf.has(name), name);
+  for (const name of ["vending_white", "vending_red"])
+    assert.ok(0.365 + back(name, 0.93) > -0.02, `${name} stands in the wall`);
+  for (const name of ["condenser_wall", "gas_meter", "electric_meters"])
+    assert.ok(back(name, 1) > -0.03, `${name} goes into the wall`);
 }
 for (const index of [0, 5, 17, 60]) {
   const list = Array.from({ length: 24 }, (_, j) => issue(index, j));

@@ -9,8 +9,8 @@ import {
   prizeShop,
 } from "./editions.mjs";
 import { dimensionsOf } from "../streets/lot.mjs";
-const { min, max, floor, round, PI } = Math;
-const { wood, metal, concrete, deck, exposedGlass, print, tube } = MAT;
+const { min, max, round, PI } = Math;
+const { wood, metal, concrete, exposedGlass, print, tube } = MAT;
 import {
   black,
   iron,
@@ -18,7 +18,6 @@ import {
   white,
   choose,
   label,
-  planter,
   drinks,
   crate,
   board,
@@ -27,6 +26,8 @@ import {
   lantern,
   panel,
   chochin,
+  blade,
+  disc,
 } from "./shop-props.mjs";
 
 import { kitchen } from "./serving.mjs";
@@ -225,32 +226,48 @@ function signwork(g, h, k, t, meal) {
     px = side * (a - 0.371),
     height = elevated ? (v % 3 === 0 ? 2.06 : 1.518) : 0.659;
   const y = (elevated ? 3.185 + 0.058 * (v % 7) : 2.43) + height / 2;
-  for (const q of [-1, 1])
-    g.box(px, y + q * height * 0.289, 0.126, 0.094, 0.084, 0.783, metal, iron);
-  const blade = elevated ? bladeSign(h, v % 3 === 0) : { id: icon, glow: pop };
-  g.at(px, y, 0.462, PI * 0.5, () => {
-    panel(g, 0, 0, 0, 0.643, height, blade.id, true, true, trim);
-    g.box(-0.322, 0, 0, 0.024, height - 0.035, 0.045, tube, blade.glow);
-    g.panelLight(0, 0, 0, blade.glow, 4.25, 3.78, 0.643, height, true);
-    g.isolated(0, () => {
-      // Bent metal returns over both skins, with a pair of press studs
-      // at each clamp. These sit outside the printed area.
-      for (const q of [-1, 1]) {
-        const edge = q * height * 0.5;
-        g.box(0, edge, 0, 0.673, 0.031, 0.152, metal, 0x7d7a73);
-        g.box(0.305, q * height * 0.289, 0, 0.031, 0.127, 0.127, metal, iron);
-        for (const sign of [-1, 1])
-          g.rod(
-            [0.305, q * height * 0.289, 0.06 * sign],
-            [0.305, q * height * 0.289, 0.074 * sign],
-            0.026,
-            metal,
-            brass,
-            6,
-          );
-      }
+  const hung =
+    !prizes &&
+    (elevated ? blade(g, t, v % 3 === 0, px, y, height) : disc(g, t, px, y));
+  if (!hung) {
+    for (const q of [-1, 1])
+      g.box(
+        px,
+        y + q * height * 0.289,
+        0.126,
+        0.094,
+        0.084,
+        0.783,
+        metal,
+        iron,
+      );
+    const print = elevated
+      ? bladeSign(h, v % 3 === 0)
+      : { id: icon, glow: pop };
+    g.at(px, y, 0.462, PI * 0.5, () => {
+      panel(g, 0, 0, 0, 0.643, height, print.id, true, true, trim);
+      g.box(-0.322, 0, 0, 0.024, height - 0.035, 0.045, tube, print.glow);
+      g.panelLight(0, 0, 0, print.glow, 4.25, 3.78, 0.643, height, true);
+      g.isolated(0, () => {
+        // Bent metal returns over both skins, with a pair of press studs
+        // at each clamp. These sit outside the printed area.
+        for (const q of [-1, 1]) {
+          const edge = q * height * 0.5;
+          g.box(0, edge, 0, 0.673, 0.031, 0.152, metal, 0x7d7a73);
+          g.box(0.305, q * height * 0.289, 0, 0.031, 0.127, 0.127, metal, iron);
+          for (const sign of [-1, 1])
+            g.rod(
+              [0.305, q * height * 0.289, 0.06 * sign],
+              [0.305, q * height * 0.289, 0.074 * sign],
+              0.026,
+              metal,
+              brass,
+              6,
+            );
+        }
+      });
     });
-  });
+  }
   if (h.corner)
     g.at(h.corner * a, 0, -h.d * 0.5, (h.corner * PI) / 2, () => {
       const X = -h.corner * (h.d * 0.5 - Math.min(1.546, h.d * 0.35));
@@ -420,45 +437,44 @@ export function storefront(g, h, k, site) {
         const span = Math.min(1.206, a - 0.76);
         records(g, s * (a - 0.23 - span / 2), foot, 0.36, span, v);
         if (h.corner && v % 2 === 0)
-          planter(g, -s * x, foot, 0.394, 0.209, 0.71, true);
+          g.object(
+            "door_pots_b",
+            -s * (x - 0.12),
+            foot,
+            0.42,
+            0,
+            1,
+            g.random(),
+          );
         else drinks(g, -s * (a - 0.552), foot, 0.365, true);
       } else if (t === 6 || (t === 1 && v % 4 === 2)) {
         drinks(g, -s * (a - 0.568), foot, 0.369, t === 3 || v % 3 === 1);
       } else if (v % 2 || t === 4) {
-        planter(
-          g,
-          -s * x,
-          foot,
-          0.46,
-          0.206,
-          0.63 + g.random() * 0.438,
-          t === 2,
-        );
+        g.object("door_pots_a", -s * (x - 0.12), foot, 0.42, 0, 1, g.random());
       } else {
-        crate(g, -s * x, foot, 0.352, 0.565, 0xb63829);
+        crate(g, -s * x, foot, 0.4, "stack");
       }
       if (t !== 3 && (v % 2 || meal))
         board(g, s * x, foot, 0.557, t, -s * 0.246);
-      else if (t !== 3) planter(g, s * x, foot, 0.526, 0.18, 0.687, t === 5);
+      else if (t !== 3)
+        g.object(
+          "door_pots_b",
+          s * (x - 0.12),
+          foot,
+          0.44,
+          0,
+          0.94,
+          g.random(),
+        );
       if (h.w > 4.99 && meal) {
-        crate(g, -s * (x - 0.592), foot, 0.347, 0.466, 0xcb8628, false);
-        crate(g, -s * (x - 0.592), foot + 0.267, 0.347, 0.466, 0xb63829);
+        crate(g, -s * (x - 1.02), foot, 0.36, "yellow");
+        crate(g, -s * (x - 1.02), foot + 0.33, 0.35, "red");
       }
       if (h.corner)
         g.at(s * a, foot, -0.595 * h.d, PI * 0.5 * s, () => {
           if (t === 3 || v % 3 === 1) cycle(g, 0, 0, 0.404, 0.048);
           else if (v % 3 === 0) drinks(g, 0, 0, 0.369, t === 1);
-          else
-            for (let j = -1; j <= 1; j++)
-              planter(
-                g,
-                j * 0.562,
-                0,
-                0.314,
-                0.181,
-                0.548 + 0.155 * j,
-                j === 0,
-              );
+          else g.object("door_pots_a", 0, 0, 0.3, 0, 1.1, g.random());
         });
     }
   });
@@ -468,8 +484,9 @@ export function storefront(g, h, k, site) {
     g.at(a * s, 0, 0, (s * PI) / 2, () => {
       const z = 0.43 * s * h.d;
       g.box(z, level * 0.479, -0.036, 0.084, level * 0.918, 0.073, metal, iron);
-      g.box(z, 1.74, 0.052, 0.372, 0.498, 0.165, metal, 0x6d7569);
-      condenser(g, s * h.d * 0.246, 1.588, 0.084, 0.78);
+      g.object("electric_meters", z, 1.74, 0, 0, 0.9);
+      g.object("gas_meter", z - s * 0.72, 0.95, 0);
+      condenser(g, s * h.d * 0.246, 1.588, 0, 0.78, true);
       g.box(
         s * h.d * 0.346,
         1.368,

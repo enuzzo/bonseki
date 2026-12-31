@@ -14,6 +14,10 @@ import polesColour from "./poles-colour.webp";
 import polesRelief from "./poles-relief.webp";
 import railingsColour from "./railings-colour.webp";
 import railingsRelief from "./railings-relief.webp";
+import roadsideColour from "./roadside-colour.webp";
+import roadsideRelief from "./roadside-relief.webp";
+import signsColour from "./signs-colour.webp";
+import signsRelief from "./signs-relief.webp";
 import terraceColour from "./terrace-colour.webp";
 import terraceRelief from "./terrace-relief.webp";
 import gardenColour from "./garden-colour.webp";
@@ -51,6 +55,23 @@ const files = {
     colour: railingsColour,
     relief: railingsRelief,
     cut: true,
+  },
+  roadside: {
+    shapes: new URL("./roadside.bin", import.meta.url),
+    colour: roadsideColour,
+    relief: roadsideRelief,
+    cut: true,
+    // The window of a drinks machine: cool, and brighter than any lantern.
+    lamps: "1.1",
+    glow: ".93,.98,1.",
+  },
+  signs: {
+    shapes: new URL("./signs.bin", import.meta.url),
+    colour: signsColour,
+    relief: signsRelief,
+    // Acrylic in front of tubes: a little brighter between them.
+    lamps: "1.15",
+    glow: "1.,.95,.86",
   },
   terrace: {
     shapes: new URL("./terrace.bin", import.meta.url),

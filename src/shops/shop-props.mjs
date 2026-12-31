@@ -1,21 +1,15 @@
 import { MAT } from "../buildings/joinery.mjs";
+import {
+  blade,
+  board,
+  condenser,
+  crate,
+  cycle,
+  disc,
+  drinks,
+} from "./wall-things.mjs";
 const { min, max, floor, round, sin, cos, PI } = Math;
-const {
-  wood,
-  metal,
-  concrete,
-  stone,
-  deck,
-  lining,
-  clear,
-  plaster,
-  moss,
-  sign,
-  print,
-  paper,
-  tube,
-  filament,
-} = MAT;
+const { wood, metal, lining, moss, sign, print, paper } = MAT;
 const zinc = 0x969da4,
   black = 0x232125,
   iron = 0x3e4449,
@@ -297,48 +291,6 @@ function flower(g, x, y, z, r, cols) {
     g.face(D, C, B, A, moss, col);
   }
 }
-function planter(g, x, y, z, r = 0.22, h = 0.59, flowers = false) {
-  g.pad(x, y, z, 1.77 * r, 1.92 * r, 0.88, r * 1.81);
-  const pot = choose(g, [0x614836, 0x944531, 0x71646b, 0xd1b793, 0x396776]);
-  cylinder(g, x, y, z, 1.33 * r, r * 1.77, stone, pot, 10, 1.38);
-  cylinder(g, x, y + 1.67 * r, z, 1.99 * r, 0.21 * r, stone, pot, 10);
-  const level = y + 1.839 * r;
-  cylinder(g, x, level, z, r * 1.753, 0.016, stone, 0x322c25);
-  if (h > 0.77)
-    cylinder(g, x, level, z, 0.059, h * 0.68, wood, timber, 5, 0.36);
-  const palette = flowers ? [0x9379c2, 0xdf79a7, 0xb05568, 0x7d427f] : null;
-  const branches = h > 0.77 ? 5 : 3;
-  for (let j = 0; j < branches; j++) {
-    const t = j / branches,
-      a = j * 2.399;
-    const R = 0.686 * r * (1 - t),
-      u = R * cos(a),
-      v = R * sin(a);
-    const b = [x, level + (h > 0.77 ? 0.346 * h : 0), z];
-    const c = [x + u, level + h * (0.509 + 0.332 * t), z + v];
-    g.rod(b, c, 0.023, wood, 0x584121, 4, 0.34);
-    const n = h > 0.77 ? 9 : 7;
-    for (let i = 0; i < n; i++) {
-      const f = (i + 0.45) / n;
-      const X = x + u * f,
-        Y = b[1] + (c[1] - b[1]) * f,
-        Z = z + v * f;
-      const w = r * (0.641 + 0.456 * g.random()) * (1 - 0.44 * f);
-      leaf(
-        g,
-        X,
-        Y,
-        Z,
-        a + i * 2.4,
-        w,
-        r * (1.88 * f - 1.1),
-        0.3 * w,
-        choose(g, leaves),
-      );
-    }
-    if (flowers) flower(g, ...c, r * 0.58, palette);
-  }
-}
 // A shop cat, asleep on the ledge. Paws, curled tail and pointed ears
 // are separate so the silhouette survives a turn around the balcony.
 function balconyCat(g, x, y, z, face) {
@@ -397,193 +349,6 @@ function balconyCat(g, x, y, z, face) {
     }
   });
 }
-import { sodaCabinet as drinks } from "./vending.mjs";
-function crate(g, x, y, z, width, col, filled = true) {
-  g.pad(x, y, z, width, 0.439, 0.91);
-  const w = width / 2;
-  g.box(x, y + 0.027, z, width, 0.054, 0.4, wood, col);
-  for (const s of [-1, 1]) {
-    for (const t of [-1, 1])
-      g.box(
-        x + s * (w - 0.036),
-        y + 0.136,
-        z + t * 0.165,
-        0.048,
-        0.27,
-        0.046,
-        wood,
-        col,
-      );
-    for (let j = 0; j < 2; j++) {
-      g.box(
-        x,
-        y + 0.097 + j * 0.12,
-        z + s * 0.195,
-        width,
-        0.087,
-        0.022,
-        wood,
-        col,
-      );
-      g.box(
-        x + s * (w - 0.012),
-        y + 0.097 + j * 0.12,
-        z,
-        0.023,
-        0.088,
-        0.374,
-        wood,
-        col,
-      );
-    }
-  }
-  if (filled)
-    for (let i = 0; i < 5; i++) {
-      const h = 0.14 + 0.148 * g.random(),
-        v = choose(g);
-      g.box(
-        x + (i - 2) * width * 0.152,
-        y + 0.12 + h / 2,
-        z,
-        0.085,
-        h,
-        0.184,
-        lining,
-        v,
-      );
-    }
-}
-function board(g, x, y, z, type, angle = 0) {
-  g.at(x, y, z, angle, () => {
-    g.pad(0, 0, 0, 0.496, 0.418, 0.46);
-    for (const s of [-1, 1])
-      for (const i of [-1, 1])
-        g.pad(s * 0.234, 0, 0.18 * i, 0.121, 0.121, 0.78, 0.293);
-    for (const s of [-1, 1])
-      for (const i of [-1, 1])
-        g.rod(
-          [s * 0.234, 0, 0.18 * i],
-          [s * 0.234, 1.044, 0],
-          0.042,
-          wood,
-          timber,
-        );
-    g.box(0, 1.028, 0, 0.554, 0.061, 0.092, wood, timber);
-    for (const i of [-1, 1])
-      g.at(0, 0, 0, i === 1 ? 0 : PI, () => {
-        const plane = (l, r, b, t, m, c, id) =>
-          g.face(
-            [l, b, 0.214 - b * 0.169],
-            [r, b, 0.214 - b * 0.169],
-            [r, t, 0.214 - t * 0.169],
-            [l, t, 0.214 - t * 0.169],
-            m,
-            c,
-            { id, width: 1, height: 1 },
-          );
-        plane(-0.241, 0.241, 0.124, 0.984, wood, timber, 0);
-        g.face(
-          [-0.205, 0.16, 0.193],
-          [0.205, 0.16, 0.193],
-          [0.205, 0.947, 0.059],
-          [-0.205, 0.947, 0.059],
-          sign,
-          0xb99772,
-          { id: 40 + type, width: 1, height: 1 },
-        );
-      });
-  });
-}
-function condenser(g, x, y, z, w = 0.89) {
-  const h = w * 0.658;
-  g.box(x, y, z, w, h, 0.37, metal, 0xb6b8af);
-  label(g, x - w * 0.126, y, z + 0.19, h * 0.92, h * 0.92, 57, print);
-  for (let j = 0; j < 4; j++)
-    g.box(
-      x + w * 0.328,
-      y + (j - 1.5) * 0.063,
-      z + 0.188,
-      0.173,
-      0.027,
-      0.009,
-      metal,
-      0x485251,
-    );
-  for (const s of [-1, 1])
-    g.box(
-      x + w * 0.34 * s,
-      y - h / 2 - 0.033,
-      z,
-      w * 0.082,
-      0.075,
-      0.417,
-      metal,
-      iron,
-    );
-}
-function cycle(g, x, y, z, angle) {
-  g.at(x, y, z, angle, () => {
-    const c = choose(g),
-      h = 0.322;
-    const bar = (a, b, w = 0.031, col = c) =>
-      g.rod([a[0], a[1], 0], [b[0], b[1], 0], w, metal, col, 5);
-    for (const x0 of [-0.529, 0.529]) {
-      let last = [x0 + h, h];
-      for (let j = 1; j <= 16; j++) {
-        const a = (PI * j) / 8,
-          q = [x0 + h * cos(a), h + h * sin(a)];
-        bar(last, q, 0.038, black);
-        if (!(j % 2)) bar(q, [x0, h], 0.008, 0xa5a7a4);
-        last = q;
-      }
-      bar([x0, h], [-0.05, 0.31]);
-    }
-    const hub = [-0.05, 0.31],
-      seat = [-0.21, 0.82],
-      front = [0.34, 0.86];
-    bar([-0.529, h], seat);
-    bar(hub, seat);
-    bar(hub, front);
-    bar([-0.16, 0.681], front);
-    bar([0.529, h], [0.33, 0.977]);
-    g.box(-0.192, 0.845, 0, 0.255, 0.059, 0.14, metal, 0x412c26);
-    g.rod(
-      [0.326, 0.987, -0.208],
-      [0.326, 0.987, 0.208],
-      0.026,
-      metal,
-      0xb8bab9,
-    );
-    g.box(0.56, 0.73, 0, 0.34, 0.026, 0.29, metal, iron);
-    for (const s of [-1, 1]) {
-      for (let i = -1; i < 2; i++)
-        g.box(
-          0.56,
-          0.86 + i * 0.114,
-          s * 0.156,
-          0.36,
-          0.018,
-          0.019,
-          metal,
-          iron,
-        );
-      for (let j = -1; j < 2; j++)
-        g.box(
-          0.56 + 0.149 * j,
-          0.86,
-          s * 0.155,
-          0.018,
-          0.23,
-          0.02,
-          metal,
-          iron,
-        );
-      g.box(0.56 + s * 0.172, 0.967, 0, 0.02, 0.02, 0.312, metal, iron);
-      g.box(0.57 + s * 0.172, 0.856, 0, 0.02, 0.024, 0.312, metal, iron);
-    }
-    g.rod([-0.14, 0.289, 0], [-0.27, 0, 0.127], 0.02, metal, black);
-  });
-}
 // All positions below use the threshold as z=0 and the interior at z<0.
 // Face hanging from a rod. Pivoted hands share the same local origin.
 function clockFace(g, x, y, z, r) {
@@ -601,6 +366,8 @@ function clockFace(g, x, y, z, r) {
 }
 
 export {
+  blade,
+  disc,
   zinc,
   black,
   iron,
@@ -617,7 +384,6 @@ export {
   leaf,
   ivy,
   flower,
-  planter,
   balconyCat,
   drinks,
   crate,

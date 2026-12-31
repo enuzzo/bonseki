@@ -9,11 +9,10 @@ import { MAT } from "../buildings/joinery.mjs";
 import { streets, along } from "./neighbourhood.mjs";
 import { chochin, panel } from "../shops/shop-props.mjs";
 const { abs, ceil, round, min, max, hypot, sin, cos, PI, atan2 } = Math;
-const { metal, concrete, stone, tube, filament } = MAT;
+const { metal, concrete, stone, filament } = MAT;
 const black = 0x201e26,
   iron = 0x454451,
   zinc = 0x9a9790,
-  ivory = 0xffefcb,
   gold = 0xb08541;
 const feet = (p, w) => [p.x + w * p.dz, p.z - w * p.dx];
 const point = (p, w, h) => [p.x + w * p.dz, p.floor + h, p.z - w * p.dx];
@@ -32,30 +31,6 @@ function dropwire(g, a, b, width, bow, steps = 9) {
     q = p;
   }
   return span;
-}
-// An iron lid cast in concentric ribs, a centre blossom and lifting slots.
-function lid(g) {
-  const disc = (r, y, h, c, n) =>
-    g.rod([0, y, 0], [0, y + h, 0], 2 * r, MAT.castIron, c, n);
-  disc(0.326, -0.026, 0.03, black, 24);
-  disc(0.304, 0.004, 0.002, iron, 24);
-  disc(0.281, 0.006, 0.002, black, 24);
-  disc(0.262, 0.008, 0.001, 0x444143, 24);
-  for (let j = 0; j < 12; j++) {
-    g.at(0, 0.009, 0, (j * PI) / 6, () => {
-      g.box(0, 0.002, 0.22, 0.072, 0.005, 0.033, MAT.castIron, black);
-      g.rod(
-        [0, 0.001, 0.04],
-        [0, 0.001, 0.171],
-        0.016,
-        MAT.castIron,
-        j % 2 ? zinc : 0x695b46,
-        4,
-        1.56,
-      );
-    });
-  }
-  disc(0.052, 0.009, 0.003, gold, 10);
 }
 function grate(g, w) {
   g.box(w, -0.016, 0, 0.303, 0.035, 0.524, MAT.castIron, 0x15151c);
@@ -881,7 +856,7 @@ export function streetDetails(g, state, bed, plots, foot, mask, views = []) {
         const p = sample(a + (len * (j + 0.609)) / repeat),
           odd = (j + path.id) % 2;
         if (!valid(p, r, 0.32)) continue;
-        if (odd && r > 0.46) paint(p, () => lid(g));
+        if (odd && r > 0.46) paint(p, () => g.object("manhole", 0, 0, 0));
         else if (r > 0.32) {
           const w = (i % 2 === 0 ? 1 : -1) * (r - 0.196);
           const [x, z] = feet(p, w);
