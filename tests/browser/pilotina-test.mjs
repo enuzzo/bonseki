@@ -215,7 +215,8 @@ await inspectSet(
       assert(dark[zone] + 2 < half[zone] && half[zone] + 1 < lit[zone]);
     assert.equal(dark.gen, lit.gen);
     for (const area of ["light", "beach"])
-      assert(Math.abs(dark[area] - lit[area]) < 0.8);
+      // Beyond the reach of the lamp only the light meter answers.
+      assert(Math.abs(dark[area] - lit[area]) < 2);
   },
 );
 console.log(

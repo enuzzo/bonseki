@@ -55,7 +55,7 @@ export const initial = {
   // What stands behind the model, see render/backdrop.js.
   stage: 1,
   // How much air there is between the lens and the things, 40 a clear day.
-  haze: 40,
+  haze: 26,
   boardSeed: 0,
   cut: 0,
   figure: 74,

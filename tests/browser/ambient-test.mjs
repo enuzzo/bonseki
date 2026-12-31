@@ -21,6 +21,32 @@ const measure = await gpuProbe(
     const wall = new T.Mesh(new T.BoxGeometry(1.7, 1, 0.6), white);
     wall.position.set(0, 0.5, -0.3);
     scene.add(card, wall);
+    // This measures contact alone: no light of the scene to redistribute.
+    const lit = new T.DepthTexture(1, 1);
+    lit.compareFunction = T.LessEqualCompare;
+    lit.needsUpdate = true;
+    const quiet = Object.fromEntries(
+      Object.entries({
+        plateSpan: new T.Vector4(64, 64, 64, 64),
+        plateGrid: new T.Vector4(1, 1, 1, 1),
+        plateSky: new T.Vector2(1, 1),
+        probeCells: new T.Vector3(1, 1, 1),
+        probeRise: new T.Vector2(0, 1),
+        probeOpen: null,
+        probeWarm: null,
+        probeLean: null,
+        probePower: 0,
+        crownDepth: lit,
+        crownMatrix: new T.Matrix4(),
+        canopyPower: 0,
+        solarDepth: lit,
+        solarMatrix: new T.Matrix4(),
+        keyLight: new T.Color(0),
+        skyAbove: new T.Color(0),
+        skyBelow: new T.Color(0),
+        sun: new T.Vector3(0, 1, 0),
+      }).map(([k, value]) => [k, { value }]),
+    );
     const all = [];
     try {
       for (const [w, h, angle, arm, edges] of [
@@ -45,9 +71,9 @@ const measure = await gpuProbe(
         r.render(scene, eye);
         const prev = new Uint8Array(w * h * 4),
           next = prev.slice();
-        const bypass = ao(r, eye, 0) === base.texture;
+        const bypass = ao(r, quiet, eye, 0) === base.texture;
         r.readRenderTargetPixels(base, 0, 0, w, h, prev);
-        ao(r, eye, 0.82);
+        ao(r, quiet, eye, 0.82);
         // The shaded picture is half float, the input here is 8 bit.
         const halves = new Uint16Array(next.length);
         r.readRenderTargetPixels(r.getRenderTarget(), 0, 0, w, h, halves);
@@ -113,6 +139,7 @@ const measure = await gpuProbe(
     } finally {
       ao.dispose();
       base.dispose();
+      lit.dispose();
       white.dispose();
       card.geometry.dispose();
       wall.geometry.dispose();

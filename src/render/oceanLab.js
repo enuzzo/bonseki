@@ -27,6 +27,7 @@ import { snowSurvey } from "../weather/winter";
 import { houseTool } from "../app/house-tool";
 import { settlement } from "../buildings/village";
 import { interiors } from "../buildings/rooms.js";
+import { surfaces } from "./surfaces.js";
 import { noPlant } from "../streets/lot.mjs";
 import { hitGround, liveHeight } from "./ground-ray.mjs";
 import { plantTool } from "../app/plant-tool";
@@ -684,6 +685,10 @@ export function oceanLab(
     dirty = true;
   });
   Object.assign(un, rooms.uniforms);
+  const finish = surfaces(() => {
+    dirty = true;
+  });
+  Object.assign(un, finish.uniforms);
   const village = settlement(scene, un, canvas, camera, rooms.load);
   const vessel = launch(
     scene,
@@ -706,8 +711,11 @@ export function oceanLab(
     get: vessel.travel,
     configurable: true,
   });
-  const horizon = backdrop();
+  const horizon = backdrop(() => {
+    dirty = true;
+  });
   un.backdrop = horizon.uniforms;
+  Object.assign(un, horizon.mirror);
   const photograph = miniatureLens(r, un);
   // Only the workbench tries a look that is not one of the films.
   let trial = null;
@@ -2708,6 +2716,7 @@ export function oceanLab(
       !builder.active &&
       !pending &&
       !rooms.pending &&
+      !finish.pending &&
       canvas.dataset.population === "ready" &&
       canvas.dataset.flow !== "pending" &&
       canvas.dataset.coast !== "pending";
@@ -2780,6 +2789,7 @@ export function oceanLab(
       !canvas.dataset.ready &&
       !pending &&
       !rooms.pending &&
+      !finish.pending &&
       canvas.dataset.population === "ready" &&
       canvas.dataset.flow !== "pending" &&
       canvas.dataset.coast !== "pending"

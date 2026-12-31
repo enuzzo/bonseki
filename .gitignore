@@ -22,6 +22,7 @@
 !/src/app/plants.png
 !/src/buildings/rooms/*.webp
 !/src/render/skies/*.webp
+!/src/render/surfaces/*.webp
 !/src/buildings/rooms/cards.json
 !/tests/
 /tests/**
@@ -34,6 +35,7 @@
 !/tools/rock.py
 !/tools/rooms.py
 !/tools/skies.py
+!/tools/surfaces.py
 !/tools/rooms_layers.py
 
 # Runtime assets.

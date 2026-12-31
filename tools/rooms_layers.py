@@ -27,6 +27,10 @@ from PIL import Image, ImageFilter
 base, pics, out = sys.argv[1:4]
 preview = sys.argv[4] if len(sys.argv) > 4 else None
 ROOMS = "salotto biblioteca cucina pranzo camera atelier serra bambini ufficio riunioni direzione corridoio tatami monolocale caffe bottega".split()
+# Other households behind the same plan: photographed anew over the model of the
+# room named before the dash.
+HOUSES = "salotto-modesto salotto-ricco cucina-vecchia cucina-moderna pranzo-semplice camera-modesta camera-elegante monolocale-studente".split()
+plan = lambda room: room.split("-")[0]
 BIG, MID, LOW = (1152, 672), (768, 448), (96, 56)
 takes = {}
 if os.path.exists(f"{pics}/scelte.json"):
@@ -135,8 +139,8 @@ INKS = np.array([(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 0, 1
 def pieces(room, solid, metres):
     """Who stands where, from the object map: one distance for each piece, that of
     its feet when they show. Returns the distances of the cards, the map of them,
-    and what belongs to the room: rugs, pictures on the back wall, long things
-    along a side wall."""
+    what belongs to the room (rugs, pictures on the back wall, long things along
+    a side wall), and the rugs alone."""
     a, d = solid[1::2, 1::2], metres[1::2, 1::2]
     h, w = a.shape
     ink = picture("mappa", room, "RGB")[1::2, 1::2]
@@ -178,13 +182,14 @@ def pieces(room, solid, metres):
             far = float(floor[::-1][rows[0]])
         return far, z, np.abs(u[None] * 4.63 * (3.5 + d) / 3.5)[me], me.sum() / max(1, len(rows) * cols.sum()), rows
 
-    cards, stay = [], np.zeros((h, w), bool)
+    cards, stay, rugs = [], np.zeros((h, w), bool), np.zeros((h, w), bool)
     for i in np.nonzero(size[1:] >= 30)[0] + 1:
         me = who == i
         far, z, x, fill, rows = measure(me)
 # Rugs and cushions: wide, and wholly below the foot of the back wall.
         flat = rows[0] > 0.7 * h and me.any(0).sum() > 2.2 * len(rows)
         long = np.ptp(np.percentile(z, (10, 90))) > 0.9 and np.median(x) > 1.4 and fill > 0.55
+        rugs |= me & flat
         if flat or long or (np.median(z) > 4.75 and rows[-1] < 0.7 * h):
             stay |= me
         else:
@@ -205,7 +210,7 @@ def pieces(room, solid, metres):
     far = np.where(lost, nearest(np.where(stay, 0, far), (far > 0) | stay), far)
     stay |= lost & (far == 0)
     up = lambda m: np.repeat(np.repeat(m, 2, 0), 2, 1)
-    return [round(float(c[0]), 3) for c in cards], up(far), up(stay)
+    return [round(float(c[0]), 3) for c in cards], up(far), up(stay), up(rugs)
 
 
 def coverage(room):
@@ -215,7 +220,7 @@ def coverage(room):
 
 
 Image.MAX_IMAGE_PIXELS = None
-only = os.environ.get("ONLY", "").split() or ROOMS
+only = os.environ.get("ONLY", "").split() or ROOMS + HOUSES
 numbers = np.load(f"{base}/numbers.npz")
 if out == "free":
     for room in ROOMS:
@@ -235,13 +240,13 @@ LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 soft = lambda a: sized(np.clip(a, 0, 4) / 4, (24, 14), Image.BOX) * 4
 def layers(room):
     # Opened here: the workers must not share one file handle.
-    i, numbers = ROOMS.index(room), np.load(f"{base}/numbers.npz")
+    i, numbers = ROOMS.index(plan(room)), np.load(f"{base}/numbers.npz")
     bare = np.load(f"{base}/walls.npz")
     cut = lambda k: np.asarray(sheet[k].crop((0, 896 * i, 1536, 896 * (i + 1))), np.float32) / 255
     if room in only:
         photo, empty = lin(picture("foto", room, "RGB")), lin(picture("vuota", room, "RGB"))
         rgb, alpha = coverage(room)
-        walls = np.clip(bare[room].astype(np.float32), 0, 1)
+        walls = np.clip(bare[plan(room)].astype(np.float32), 0, 1)
     else:
         # Not photographed yet: our own model, in one piece.
         photo = empty = lin(cut("lamps"))
@@ -264,12 +269,24 @@ def layers(room):
         size = FLOOR[foot]
         far = (size < 4.95) & (depth > size / 5 + 0.14)
         metres = np.where(solid & far, size + 0.15, depth * 5)
-        cards, far, stay = pieces(room, solid, metres)
+        cards, far, stay, rugs = pieces(room, solid, metres)
         edge = spread(stay, 6) & (far == 0)
         walls = np.where(stay, np.minimum(walls, metres / 5), walls)
         alpha = np.where(edge, 0, alpha)
         known = far > 0
         front = np.where(spread(known, 16), nearest(far, known) / 5, 1) if known.any() else front
+    # In the middle of the room the photograph may show plain floor where our
+    # model had a chair. Nothing stands there: only what lines a wall, or was
+    # recognised in the picture, keeps its distance.
+    if room in only:
+        u = np.abs((np.arange(1536) + 0.5) / 1536 - 0.5)[None]
+        box = np.minimum(np.minimum(FLOOR, FLOOR[::-1])[:, None], np.minimum(5, 3.5 * (2.4 / (4.63 * u) - 1)))
+        aside = u * 4.63 * (3.5 + walls * 5) / 3.5
+        ghost = (walls * 5 < box - 0.1) & (walls * 5 < 4.1) & (aside < 1.55)
+        if solid.any():
+            # A rug lies on the floor, whatever our model had standing there.
+            ghost = (ghost & ~spread(stay, 6)) | spread(rugs, 12)
+        walls = np.where(ghost, box / 5, walls).astype(np.float32)
     # Shelves and mouldings end flush: their recesses are painted, not carved.
     # A cable or the edge of a shelf would be drawn out into a streak.
     walls = flush(flush(walls, 12, (np.maximum, np.minimum)), 34)
@@ -286,9 +303,9 @@ def layers(room):
     apart = spread(spread(apart, 1, False), 5)
     # What our model hangs on a wall (a painting, a shelf) belongs to the room.
     if room in only:
-        n = numbers[room]
+        n = numbers[plan(room)]
         size = np.bincount(n.ravel(), minlength=4000)[n] / n.size
-        fixed = ~np.isin(n, json.load(open(f"{base}/{room}-free.json")))
+        fixed = ~np.isin(n, json.load(open(f"{base}/{plan(room)}-free.json")))
         kept = fixed & (size > 0.0035) & (size < 0.03)
         apart &= ~spread(kept, 10)
     taken |= apart & spread(alpha > 0.03, 30)
@@ -344,9 +361,9 @@ def layers(room):
     return cards, {k: (np.clip(v, 0, 1) * 255 + 0.5).astype(np.uint8) for k, v in done.items()}
 
 
-# Each worker holds about a gigabyte of floats: four are quick and leave room.
-with get_context("fork").Pool(4) as pool:
-    done = pool.map(layers, ROOMS, chunksize=1)
+# Each worker holds about a gigabyte of floats: six are quick and leave room.
+with get_context("fork").Pool(6) as pool:
+    done = pool.map(layers, ROOMS + HOUSES, chunksize=1)
 json.dump([c for c, _ in done], open(f"{out}/cards.json", "w"))
 for k in done[0][1]:
     Image.fromarray(np.concatenate([d[k] for _, d in done])).save(f"{out}/{k}.png")

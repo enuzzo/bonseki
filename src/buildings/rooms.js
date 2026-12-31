@@ -110,7 +110,7 @@ export const roomView = `
 flat varying vec4 pane;
 flat varying vec3 room;
 uniform mediump sampler2DArray roomShell,roomThings,roomMasks,roomRelight;
-uniform vec4 roomCards[32];
+uniform vec4 roomCards[${2 * ROOMS.length}];
 vec4 dice(vec3 p){
  vec4 q=fract(p.xyzx*vec4(.1031,.1030,.0973,.1099));
  q+=dot(q,q.wzxy+33.33);
@@ -150,7 +150,7 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
  vec3 d=vec3(-dot(eye,side),-eye.y,max(.02,dot(eye,n)));
  vec2 uv=clamp((at-pane.xy)/max(pane.zw,vec2(.01)),0.,1.);
  float layer=room.x,seed=room.z;
- bool office=layer>7.5&&layer<11.5,shop=layer>13.5;
+ bool office=layer>7.5&&layer<11.5,shop=layer>13.5&&layer<15.5;
  vec4 r=dice(vec3(seed*917.,layer+3.,room.y*7.));
  vec4 c=dice(vec3(seed*613.,pane.x*3.7+41.,layer*5.+pane.y));
 
@@ -300,6 +300,8 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
  float sky=smoothstep(roof-blur,roof+blur,ray.y);
  vec3 town=vec3(.23,.235,.23)*(.07+.93*daylight)*mix(.6+.7*mhash(vec2(block,5.)),.95,calm);
  vec3 reflected=mix(town,heavens*.76+.17*daylight,sky);
+ // What stands behind the model stands in its windows too.
+ if(staged>.5)reflected=mix(reflected,mirroredSky(ray),.35+.5*sky);
  reflected+=vec3(.74,.59,.32)*pow(max(0.,dot(ray,keySun)),240.)*2.*daylight*beam*(1.-overcast)*sky;
  float fres=.085+.72*pow(1.-clamp(dot(n,eye),0.,1.),4.);
  // Coated glass in offices gives back more of the street.

@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 import * as R from "../../src/buildings/rooms.mjs";
 
 const { ROOMS, USES } = R;
-assert.equal(ROOMS.length, 16);
-assert.equal(new Set(ROOMS).size, 16);
+// The sheets are pictures: past 16383 rows WebP cannot hold them.
+assert.equal(ROOMS.length, 24);
+assert(ROOMS.length * 672 < 16384);
+assert.equal(new Set(ROOMS).size, 24);
 for (const [use, list] of Object.entries(USES))
   for (const i of list) assert(ROOMS[i], use + " names a room that exists");
 

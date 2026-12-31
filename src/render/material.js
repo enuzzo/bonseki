@@ -4,6 +4,8 @@ import { seaLookups, foamOptics } from "../water/foam-film.mjs";
 import { foothold } from "../land/pebble-light.mjs";
 import { littoral } from "../land/littoral";
 import { fans } from "../streets/fan-paving";
+import { skin } from "./surfaces.js";
+import { mirrored } from "./backdrop.js";
 import { microRelief } from "../land/striation";
 import { winter, seasons } from "../weather/winter";
 import { trace } from "../water/trace";
@@ -90,6 +92,8 @@ export function cobbles(u) {
     s.uniforms.beach = u.beach;
     s.uniforms.mineralField = u.mineralField;
     s.uniforms.noiseMap = u.noiseMap;
+    s.uniforms.skins = u.skins ?? { value: null };
+    s.uniforms.skinned = u.skinned ?? { value: 0 };
     s.uniforms.grainPower = u.grainPower;
     s.vertexShader =
       "attribute float cushion; varying float isMoss; varying vec3 stoneP;varying vec3 stoneLocal;\n" +
@@ -101,6 +105,7 @@ export function cobbles(u) {
     s.fragmentShader =
       winter +
       tactile +
+      skin +
       microRelief +
       "varying float isMoss; uniform highp sampler3D mineralField; uniform float sea,tropicalSand,beach;uniform sampler2D noiseMap;varying vec3 stoneP;varying vec3 stoneLocal;\n" +
       rockStage(s, u) +
@@ -147,7 +152,9 @@ export function cobbles(u) {
       float tooth=smoothstep(.49,.75,dust.r+.29*(dust.b-.5))*smoothstep(.42,.63,strata.g);
       diffuseColor.rgb*=max(.29,.83+.27*dust.b+.23*strata.r-.4*pit);
       diffuseColor.rgb+=vec3(.057,.045,.028)*tooth;
-      float quartzHeight=film+.019*strata.b+.0024*dust.g+.0038*calcite+.0022*fleck.y-.0022*veinlets-.008*pit;
+      vec4 split=skinRound(stoneP,inverseTransformDirection(normalize(vNormal),viewMatrix),6);
+      diffuseColor.rgb*=mix(vec3(1.),split.rgb,.85);
+      float quartzHeight=1.6*split.a+film+.019*strata.b+.0024*dust.g+.0038*calcite+.0022*fleck.y-.0022*veinlets-.008*pit;
       if(tropicalSand<1.5){
         vec4 coralDust=texture(slopes,stoneP*1.48+fleck.xyz*.031);
         vec4 porous=texture(slopes,stoneP*.67+dust.xyz*.016);
@@ -290,6 +297,8 @@ export function blockMaterial(u) {
       "grainPower",
     ])
       s.uniforms[k] = u[k];
+    s.uniforms.skins = u.skins ?? { value: null };
+    s.uniforms.skinned = u.skinned ?? { value: 0 };
     s.vertexShader =
       "varying vec3 blockP; varying vec3 localP;\n" +
       s.vertexShader.replace(
@@ -305,6 +314,7 @@ export function blockMaterial(u) {
     s.fragmentShader =
       winter +
       tactile +
+      skin +
       microRelief +
       matrixField +
       "uniform sampler2D noiseMap; uniform float sea,rain; varying vec3 blockP; varying vec3 localP;\n" +
@@ -354,7 +364,9 @@ export function blockMaterial(u) {
         float glint=smoothstep(.59,.87,.61*crystal.z+.39*grit.r);
         diffuseColor.rgb*=band*max(.15,.908+.55*(grit.b-.42)+1.03*(crystal.r-.46)-.72*mica+1.71*(layer.a-.5)+.44*(lobe.g-.5));
         diffuseColor.rgb+=glint*vec3(.354,.345,.317)*(1.-.75*chink)*(1.-.59*faceWet);
-        faceHeight+=.027*(coarse-.5)-.028*chink+.008*blemish+.005*grit.b+.003*crystal.g+.024*layer.a;
+        vec4 split=skinRound(blockP,faceNormal,6);
+        diffuseColor.rgb*=split.rgb;
+        faceHeight+=1.5*split.a+.027*(coarse-.5)-.028*chink+.008*blemish+.005*grit.b+.003*crystal.g+.024*layer.a;
         if(greenBed>0.){
           float rise=blockP.y-stage;
           vec3 sprig=clamp(.5+1.54*(lobe.agb-.5)+.55*(layer.gbr-.5),0.,1.);
@@ -405,6 +417,8 @@ export function stone(u) {
     s.uniforms.sea = u.sea;
     s.uniforms.biome = u.biome;
     s.uniforms.noiseMap = u.noiseMap;
+    s.uniforms.skins = u.skins ?? { value: null };
+    s.uniforms.skinned = u.skinned ?? { value: 0 };
     s.uniforms.grainPower = u.grainPower;
     s.uniforms.rain = u.rain;
     s.uniforms.footMap = u.footMap;
@@ -435,6 +449,7 @@ export function stone(u) {
     s.fragmentShader =
       winter +
       tactile +
+      skin +
       microRelief +
       "uniform float hasCascade;varying float eroded,reachHeight;uniform sampler2D trackMap,footMap,rootMat,gravelMap,spillMap; uniform float showTrack,occlude,naturalLight,rooms; varying vec4 paint;varying vec3 worldP;uniform float sea,biome,rain;uniform sampler2D noiseMap;\n" +
       fallenPetal +
@@ -729,14 +744,19 @@ export function stone(u) {
       vec3 road=mix(vec3(.026,.031,.042),vec3(.113,.125,.146),film);
       // Worn asphalt on a dry spring day is warmer and paler than at night.
       road=mix(road,road*vec3(1.75,1.55,1.3)+.012,min(1.,petalFilm)*naturalLight);
+      vec4 tar=skinFlat(q,beachDx,beachDy,4,a);
+      vec4 slab=skinFlat(q,beachDx,beachDy,5,b);
+      road*=tar.rgb;
       road=mix(road,vec3(.645,.623,.549)*(.44+.95*film),line*smoothstep(.225,.52,film));
       road=mix(road,vec3(.214,.194,.168)*(.46+.83*film)*(1.-.56*seam),sidewalk);
       road=mix(road,vec3(.24,.24,.25)*(.62+.76*film),kerb);
+      road*=mix(vec3(1.),slab.rgb,max(sidewalk,kerb));
       road*=1.-.71*edge;
       road*=wear*(1.-.32*cracks*kerb)*(1.-.48*rain);
       diffuseColor.rgb=mix(diffuseColor.rgb,road,surface);
       gutter=surface*(1.-smoothstep(.06,.62,margin))*smoothstep(-.3,.1,margin);
-      detailHeight=mix(detailHeight,.009*film+.003*binder.r-.014*edge+.014*kerb+.019*sidewalk-.014*seam*sidewalk,surface);
+      detailHeight=mix(detailHeight,.009*film+.003*binder.r-.014*edge+.014*kerb+.019*sidewalk-.014*seam*sidewalk
+        +1.6*mix(tar.a,slab.a,max(sidewalk,kerb)),surface);
       litSand=mix(litSand,1.,surface);
       sandGlaze*=1.-surface;
       blade*=1.-surface;
@@ -821,6 +841,7 @@ varying vec2 basinGradient;
 varying vec3 pos;
 varying float surf,sideDepth;
 varying vec2 riverSlope;
+${mirrored}
 `;
 export const wavePoint = `${plateGLSL}
 uniform sampler2D cascades;
@@ -1269,6 +1290,11 @@ export function surface(uniforms, side) {
  // The opposite half of the sky remains blue in the same exposure.
  vec3 env;
  vec3 skyDome=mix(sky,vec3(.11,.26,.45)*(.23+.77*day),golden*(1.-smoothstep(.2,.94,spec)));
+ if(staged>.5){
+   vec3 far=mirroredSky(ref);
+   horizon=mix(horizon,far,.6);
+   skyDome=mix(skyDome,far,.45);
+ }
  float glint=1./(1.+85.*unresolved);
  // Under the crowns the low key light never reaches the canal.
  float roofed=${side ? "1." : "1.-min(1.,petalFilm)*mix(.97,.6,day)"};

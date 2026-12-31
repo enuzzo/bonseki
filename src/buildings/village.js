@@ -13,6 +13,8 @@ import * as T from "three";
 import { throughWater } from "../water/refraction.mjs";
 import { beacons } from "./beacon";
 import { roomVertex, roomView } from "./rooms.js";
+import { skin } from "../render/surfaces.js";
+import { mirrored } from "../render/backdrop.js";
 
 // A single program for masonry, metalwork, wet clay tiles, a lit screen
 // or glass in front of a recessed room. The timber grain follows each beam.
@@ -34,6 +36,8 @@ const glassBeads = `
 `;
 const cover = `
 ${glassBeads}
+${skin}
+${mirrored}
 varying vec4 faceUV;
 varying vec3 houseP;
 varying vec4 toLampA,toLampB;
@@ -298,12 +302,34 @@ if(rootShade>0.){
  value*=1.-rootShade*(.54*toe+.18*diffuse);
 }
 diffuseColor.rgb*=value;
+// The photographed surface that each finish wears, and how much of it.
+int wears=-1;
+float worn=1.;
+vec2 cut=facet.x>max(facet.y,facet.z)?houseP.zy:facet.y>facet.z?houseP.xz:houseP.xy;
+if(kind==0.)wears=0;
+else if(kind==1.||kind==14.||kind==19.||kind==30.||kind==40.){
+  wears=1;cut=faceUV.yx+key*vec2(3.17,7.31);
+  worn=kind==40.?.35:kind==30.?.6:1.;
+}
+else if(kind==2.||kind==17.||kind==20.||kind==43.||kind==48.){wears=2;worn=kind==2.?.6:.85;}
+else if(kind==3.||kind==8.||kind==11.||kind==42.||kind==44.)wears=3;
+else if(kind==65.)wears=4;
+else if(kind==10.||kind==26.||kind==32.)wears=5;
+else if(kind==7.||kind==34.)wears=7;
+vec2 lean=vec2(0.);
+if(wears>=0){
+  vec4 seen=skinOf(cut,wears,darkPat.x+.5,lean);
+  diffuseColor.rgb*=mix(vec3(1.),seen.rgb,worn);
+  shine*=1.+worn*clamp(seen.a/skinDeep[wears],-.4,.4);
+  lean*=worn;
+}
 if(snow>0.&&kind!=5.&&kind!=6.&&kind!=9.){
  vec3 n=inverseTransformDirection(normalize(vNormal),viewMatrix);
  vec2 snowSample=texture2D(patina,houseP.xz*.014).rg;
  float cap=driftCover(houseP,n.y,pat.b+.5,snowSample.x,seaLine);
  diffuseColor.rgb=mix(diffuseColor.rgb,firn(.5+pat.r,snowSample.y)*(.97-.14*groove),cap);
  shine=mix(shine,.39,cap);
+ lean*=1.-cap;
 }
 `;
 const storefront = `
@@ -754,6 +780,10 @@ export function facade(un, commercial = false, dryCourt = false) {
       roomMasks: un.roomMasks ?? { value: null },
       roomRelight: un.roomRelight ?? { value: null },
       roomCards: un.roomCards ?? { value: null },
+      around: un.around ?? { value: Array(48).fill(new T.Vector3()) },
+      staged: un.staged ?? { value: 0 },
+      skins: un.skins ?? { value: null },
+      skinned: un.skinned ?? { value: 0 },
     });
     sh.vertexShader =
       roomVertex.head +
@@ -774,6 +804,11 @@ export function facade(un, commercial = false, dryCourt = false) {
           "#include <specularmap_fragment>",
           `#include <specularmap_fragment>
       specularStrength*=shine;`,
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>
+      normal=bumped(-vViewPosition,normal,lean);`,
         )
         .replace(
           "#include <opaque_fragment>",

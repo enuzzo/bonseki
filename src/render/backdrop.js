@@ -19,7 +19,7 @@ const horizons = [
   null,
   { day: [meadow, 0.85], gold: [lake, 0.7], night: [evening, 0.5] },
   { day: [sea, 0.8], gold: [lake, 0.7], night: [moonlit, 0.5] },
-  { day: [roofs, 0.4], gold: [lake, 0.7], night: [city, 0.8] },
+  { day: [roofs, 0.16], gold: [lake, 0.7], night: [city, 0.8] },
   { day: [workshop, 1.25], gold: [workshop, 0.7], night: [workshop, 0.035] },
 ];
 export const stages = [
@@ -50,13 +50,72 @@ vec3 backdrop(vec3 way,float turn){
 }
 `;
 
+// The same horizon for what mirrors it. Water and glass have no texture unit
+// left, and a mirror in a scene this small shows little more than where the
+// light and the dark stand: twelve directions at four heights are enough.
+const ROUND = 12,
+  HIGH = 4;
+export const mirrored = `
+uniform vec3 around[${ROUND * HIGH}];
+uniform float staged;
+vec3 aroundAt(float a,int h){
+  float i=floor(a),f=a-i;
+  f=f*f*(3.-2.*f);
+  int k=int(mod(i,${ROUND}.));
+  return mix(around[k+${ROUND}*h],around[(k+1)%${ROUND}+${ROUND}*h],f);
+}
+// The heights are -30, 0, 30 and 60 degrees.
+vec3 mirroredSky(vec3 way){
+  float a=(atan(way.z,way.x)/6.2831853+.5)*${ROUND}.;
+  float h=clamp(asin(clamp(way.y,-1.,1.))/.5235988+1.,0.,${HIGH}.-1.001);
+  int k=int(h);
+  return mix(aroundAt(a,k),aroundAt(a,k+1),h-float(k));
+}
+`;
+function digest(image) {
+  const c = document.createElement("canvas");
+  c.width = ROUND;
+  c.height = 12;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.imageSmoothingQuality = "high";
+  // Halving step by step averages; one jump would pick single points.
+  let from = image,
+    w = image.naturalWidth || image.width,
+    h = image.naturalHeight || image.height;
+  while (w > 4 * ROUND) {
+    const half = document.createElement("canvas");
+    half.width = w = Math.max(2 * ROUND, w >> 1);
+    half.height = h = Math.max(24, h >> 1);
+    half.getContext("2d").drawImage(from, 0, 0, w, h);
+    from = half;
+  }
+  g.drawImage(from, 0, 0, ROUND, 12);
+  const { data } = g.getImageData(0, 0, ROUND, 12);
+  const out = [];
+  for (let k = 0; k < HIGH; k++)
+    for (let i = 0; i < ROUND; i++) {
+      // Fifteen degrees a row, from the zenith down; two rows a height.
+      const sum = [0, 0, 0];
+      for (const row of [7 - 2 * k, 8 - 2 * k])
+        for (let j = 0; j < 3; j++)
+          sum[j] += (data[4 * (row * ROUND + i) + j] / 255) ** 2.2 / 2;
+      out.push(sum);
+    }
+  return out;
+}
+
 export function backdrop(repaint) {
-  const loaded = {};
+  const loaded = {},
+    tones = new Map();
   const blank = new T.DataTexture(new Uint8Array([90, 100, 110, 255]), 1, 1);
   blank.needsUpdate = true;
   const load = (url) => {
     if (loaded[url]) return loaded[url];
-    const texture = new T.TextureLoader().load(url, repaint);
+    const texture = new T.TextureLoader().load(url, (t) => {
+      tones.set(texture, digest(t.image));
+      reflect();
+      repaint?.();
+    });
     texture.wrapS = T.RepeatWrapping;
     texture.generateMipmaps = false;
     texture.minFilter = T.LinearFilter;
@@ -68,8 +127,26 @@ export function backdrop(repaint) {
     skyMix: { value: new T.Vector4(0, 1, 1, 0) },
     staged: { value: 0 },
   };
+  const around = {
+    value: Array.from({ length: ROUND * HIGH }, () => new T.Vector3()),
+  };
+  // As backdrop() in the shader, without the tail of the lights.
+  function reflect() {
+    const m = uniforms.skyMix.value;
+    const a = tones.get(uniforms.skyA.value);
+    const b = m.x > 0.001 ? tones.get(uniforms.skyB.value) : a;
+    if (!a || !b) return;
+    around.value.forEach((v, i) => {
+      v.fromArray(a[i]).multiplyScalar(m.y);
+      v.lerp(new T.Vector3(...b[i]).multiplyScalar(m.z), m.x);
+      const y = 0.3 * v.x + 0.55 * v.y + 0.15 * v.z;
+      const veil = y + (0.62 * m.y - y) * 0.55;
+      v.lerp(new T.Vector3(0.9 * veil, 0.97 * veil, 1.05 * veil), 0.8 * m.w);
+    });
+  }
   return {
     uniforms,
+    mirror: { around, staged: uniforms.staged },
     set(stage, light) {
       const horizon = horizons[stage];
       uniforms.staged.value = horizon ? 1 : 0;
@@ -88,6 +165,7 @@ export function backdrop(repaint) {
         // Clouds pass over a landscape, not over a room.
         stage === 4 || share.night > 0.5 ? 0 : light.cloud,
       );
+      reflect();
     },
   };
 }

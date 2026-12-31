@@ -45,10 +45,11 @@ await inspectSet(
       );
       assert(bright[name] >= full[name], name + " bright");
     }
-    assert(Math.abs(zero.upstairs - full.upstairs) < 0.7);
-    assert(Math.abs(zero.unlit - full.unlit) < 0.7);
+    // Elsewhere only the light meter answers, closing a hair for the lamps.
+    assert(Math.abs(zero.upstairs - full.upstairs) < 2);
+    assert(Math.abs(zero.unlit - full.unlit) < 2);
     assert(full.upstairs > full.unlit + 38);
-    assert(Math.abs(zero.roof - full.roof) < 0.7);
+    assert(Math.abs(zero.roof - full.roof) < 1);
     assert(full.upstairs > dark.upstairs + 38);
     assert(Math.abs(dark.upstairs - dark.unlit) < 12);
     assert.equal(full.gen, dark.gen);

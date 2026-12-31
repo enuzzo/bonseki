@@ -19,19 +19,33 @@ export const ROOMS = [
   "monolocale",
   "caffe",
   "bottega",
+  // Other households behind the same plans: some with little, some with a lot,
+  // one that has not been touched since the seventies.
+  "salotto-modesto",
+  "salotto-ricco",
+  "cucina-vecchia",
+  "cucina-moderna",
+  "pranzo-semplice",
+  "camera-modesta",
+  "camera-elegante",
+  "monolocale-studente",
 ];
 const at = (...names) => names.map((n) => ROOMS.indexOf(n));
-// Repeats weigh the draw: most evenings somebody is in the living room.
+// Repeats weigh the draw: small flats are mostly one room.
 export const USES = {
   home: at(
     "salotto",
-    "salotto",
+    "salotto-modesto",
+    "salotto-ricco",
     "biblioteca",
     "cucina",
-    "cucina",
+    "cucina-vecchia",
+    "cucina-moderna",
     "pranzo",
+    "pranzo-semplice",
     "camera",
-    "camera",
+    "camera-modesta",
+    "camera-elegante",
     "atelier",
     "serra",
     "bambini",
@@ -40,10 +54,15 @@ export const USES = {
   flat: at(
     "monolocale",
     "monolocale",
-    "monolocale",
+    "monolocale-studente",
+    "monolocale-studente",
+    "salotto-modesto",
     "salotto",
-    "cucina",
+    "cucina-vecchia",
+    "cucina-moderna",
+    "camera-modesta",
     "camera",
+    "pranzo-semplice",
     "tatami",
     "tatami",
     "bambini",
@@ -91,8 +110,10 @@ export function rooms(n, bay, use, dice, fn, wide = 4.4) {
 // What a pane carries to the shader, in the four numbers glass has to spare.
 // x is measured from the middle of the room, y from its floor, in metres.
 export function packed(room, wide, tall, id) {
-  const { layer = floor(scatter(id, 7) * 8), width = max(4.2, wide + 0.5) } =
-    room ?? {};
+  const {
+    layer = USES.home[floor(scatter(id, 7) * USES.home.length)],
+    width = max(4.2, wide + 0.5),
+  } = room ?? {};
   const x = (room?.x ?? 0) - wide / 2,
     y = room?.y ?? (tall > 1.9 ? 0.05 : 0.9);
   const size = min(1023, round(wide * 50)) + 1024 * min(1023, round(tall * 50));
