@@ -2,7 +2,7 @@
 // central square needed by a brush, are independent of iteration order.
 import { plate } from "./plate.mjs";
 import { canalGround } from "./canal.mjs";
-const { cos, sin, abs, min, max, sqrt, exp } = Math;
+const { cos, sin, abs, min, max, sqrt, exp, hypot } = Math;
 export function hashCell(i, j, seed) {
   let h =
     Math.imul(i, 0x5692161d) ^
@@ -71,6 +71,43 @@ function head(x, z, rx, rz, h, a, b, c, t) {
   const toe =
     (0.96 - d) * (5.3 + max(0, d - 1) * 3.1) + 0.23 * a + 0.27 * b + 0.11 * c;
   return union(-union(-table, -edge, 0.89), toe, 0.56);
+}
+// A granite headland over the ocean, after the coast south of Big Sur. A wall in
+// the foreground, a cove, and a spur with a shelf wide enough for a house. The
+// sea is towards +x.
+const bell = (t, c, w) => exp(-(((t - c) / w) ** 2));
+const step = (a, b, v) => {
+  const t = min(1, max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+export const ledge = { x: -4, z: -7, height: 1.18 };
+function headland(s, H, x, z) {
+  const shore =
+    8 +
+    7 * bell(z, -5, 8) +
+    4 * bell(z, 17, 6) -
+    3.5 * bell(z, 6.5, 4) +
+    1.2 * sin(-z * 0.35);
+  const d = shore - x;
+  const top = H * (1.25 + 0.72 * bell(z, 17, 7) - 0.12 * bell(z, 6, 5));
+  const inland = step(top * 0.5, top * 0.9, d);
+  const y =
+    -3 -
+    (s.depth - 3) * step(-1.5, -13, d) +
+    (top + 3) * step(-2.5, top * 0.72, d) +
+    max(0, d - top * 0.62) * 0.34 +
+    // Gullies and hummocks: no hillside is a dune.
+    inland *
+      (1.5 * groundNoise(x * 0.09, z * 0.17, s.seed + 5) +
+        0.6 * groundNoise(x * 0.33, z * 0.37, s.seed + 6)) +
+    0.16 * groundNoise(x * 0.9, z * 0.9, s.seed + 7);
+  // The ground never rises between the house and the sea: it is a level step
+  // cut into the spur, and only the hill behind goes up.
+  const away = hypot((x - ledge.x) * 0.85, z - ledge.z),
+    shelf = H * ledge.height;
+  const roof = shelf + 0.62 * max(0, away - 9) + 1.1 * max(0, ledge.x - 3 - x);
+  const level = 1 - step(5, 9, away);
+  return -union(-(y * (1 - level) + shelf * level), -roof, 0.6);
 }
 export function reliefAt(s, x, z) {
   const t = s.seed * 1.35;
@@ -143,6 +180,8 @@ export function reliefAt(s, x, z) {
       const pass = H * (0.67 + 0.27 * a + 0.077 * b) - (32 - abs(x)) * 0.32;
       return -union(-rise, -union(shoulder, pass, 1), 2);
     }
+    case 6:
+      return headland(s, H, x, z);
     case 5:
       return canalGround(H, x, z, b, plate(s));
   }

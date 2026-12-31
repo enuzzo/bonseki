@@ -29,7 +29,10 @@ list of work. A study whose photographs nobody has looked at is not a study.
 Before modelling a natural thing by hand, look at Poly Haven (enuzzo, 2026-12-31): real rocks, cliffs, ground and plants,
 scanned, CC0, so they may go into the engine itself. Only pieces that match the chosen site's rock are used.
 
-The house on the rock stands by the sea, no longer by a lake (enuzzo, 2026-12-31).
+The house on the rock stands by the sea, no longer by a lake (enuzzo, 2026-12-31): Big Sur, `src/places/scogliera.mjs`.
+Its granite is the model for the rock of the other places: real scans laid over the ground by `src/land/cladding.mjs`
+(faces listed in the place, made light by `tools/scans.py`), never blocks invented by a rule. Rocks do not hug a house: its
+front stays clear, on a level shelf of the same rock. Moss and earth sit in the cracks.
 
 A place opens on its most decorated point, at its best (enuzzo, 2026-12-31). Photographs studied for a place are archived
 with their credits in its folder in the payload, never only on one Mac.

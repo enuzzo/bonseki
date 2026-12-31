@@ -1,3 +1,4 @@
+import { oldPlace } from "../support/old-places.mjs";
 import { preview } from "vite";
 import assert from "node:assert/strict";
 import { withChrome } from "../support/browser-test.mjs";
@@ -25,7 +26,9 @@ try {
       }
     });
     p.setDefaultTimeout(10400);
-    const example = findPlace(process.env.PLACE || "vetro");
+    const example = process.env.PLACE
+      ? findPlace(process.env.PLACE)
+      : oldPlace("vetro");
     const start = {
       ...example.state,
       boatMode: 1,

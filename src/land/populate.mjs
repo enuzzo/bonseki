@@ -15,6 +15,8 @@ import { pebbleIndex, coast } from "./pebble-index.mjs";
 import { contactField, poolColours, streetGlow } from "../render/contact.mjs";
 import { outcrops } from "./crag.mjs";
 import { cliff } from "./cliff.mjs";
+import { clad } from "./cladding.mjs";
+import { rockOf } from "./lithology.mjs";
 import { gardenLayout, growPalm } from "../plants/garden.mjs";
 import { torrentBank } from "../water/torrent-bank.mjs";
 import { meshHeight } from "../render/ground-ray.mjs";
@@ -110,7 +112,7 @@ export function populate({
   }
   // Bare rock comes after houses and roads, which were laid on the ground as it
   // was modelled, and before everything that grows, which stands on the rock.
-  const rock = cliff(s, surfaceAt, blocked);
+  const rock = (rockOf(s)?.scan ? clad : cliff)(s, surfaceAt, blocked);
   if (rock.mesh) surfaceAt = rock.stand;
   for (const { x, z, wide } of rock.rubble ?? [])
     shadeFoot(x, z, 0.1 + 1.15 * wide, 0.9);

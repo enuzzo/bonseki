@@ -15,7 +15,7 @@ if (!files.length) throw Error("No test matches " + wanted.join(" "));
 const queue = [...files];
 const failed = [];
 async function worker() {
-  for (let name; (name = queue.shift()); ) {
+  for (let name; (name = queue.shift());) {
     let output = "";
     const child = spawn(process.execPath, ["tests/unit/" + name], {
       cwd: root,

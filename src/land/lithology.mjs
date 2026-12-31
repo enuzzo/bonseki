@@ -30,10 +30,20 @@ export const granodiorite = {
   },
 };
 
+// Rock photographed on a real cliff (land/scans.mjs) and laid by hand, face by
+// face, over the ground (land/cladding.mjs). The scans are the weathered granite
+// of Namaqualand; the tones bring them to the grey one of Big Sur.
+export const coastGranite = {
+  name: "Granito di costa",
+  scan: "granite",
+};
+
 // The number kept in a project. 0 is the ground of the first releases, with
 // blocks dropped on it.
-export const rocks = [null, granodiorite];
+export const rocks = [null, granodiorite, coastGranite];
 export const rockOf = (s) =>
   (s.rockiness ?? 64) > 0 && !(s.bed === 5 && !s.islands)
     ? (rocks[s.rock ?? 0] ?? null)
     : null;
+// Faces a place may lay: each costs up to 22,000 triangles.
+export const faceLimit = 24;

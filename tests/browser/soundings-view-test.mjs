@@ -1,7 +1,7 @@
+import { oldPlace } from "../support/old-places.mjs";
 import { strict as assert } from "node:assert";
 import { preview } from "vite";
 import { withChrome } from "../support/browser-test.mjs";
-import { places } from "../../src/places/places.mjs";
 
 const server = await preview({
   preview: { host: "127.0.0.1", port: 0, open: false },
@@ -18,63 +18,60 @@ try {
         errors.push(msg.text().slice(-460));
     });
     page.setDefaultTimeout(13000);
-    await page.addInitScript(
-      (s) => {
-        localStorage["isola.render"] = "2";
-        localStorage["isola.lab1"] = JSON.stringify({ ...s, boatMode: 2 });
-        const send = Worker.prototype.postMessage;
-        const hooks = new WeakSet();
-        window.journal = [];
-        let sent, tops;
-        Worker.prototype.postMessage = function (data, ...options) {
-          if (data?.population) {
-            const { grid, generation, solids, s } = data.population;
-            sent = {
-              grid: grid.slice(),
-              level: s.level,
-              round: s.round,
+    await page.addInitScript((s) => {
+      localStorage["isola.render"] = "2";
+      localStorage["isola.lab1"] = JSON.stringify({ ...s, boatMode: 2 });
+      const send = Worker.prototype.postMessage;
+      const hooks = new WeakSet();
+      window.journal = [];
+      let sent, tops;
+      Worker.prototype.postMessage = function (data, ...options) {
+        if (data?.population) {
+          const { grid, generation, solids, s } = data.population;
+          sent = {
+            grid: grid.slice(),
+            level: s.level,
+            round: s.round,
+            generation,
+            geometry: !!solids,
+          };
+          if (!hooks.has(this)) {
+            hooks.add(this);
+            this.addEventListener("message", (e) => {
+              if (e.data.population) tops = e.data.population.packet.tops;
+            });
+          }
+        }
+        if (data?.passage && sent && tops) {
+          const c = document.querySelector("canvas");
+          if (
+            +c.dataset.generation === sent.generation &&
+            c.dataset.population === "ready"
+          ) {
+            const { grid, level, generation, geometry, round } = sent;
+            let contour = 0,
+              mismatch = 0;
+            for (let i = 0; i < grid.length; i++) {
+              const floor = grid[i] - level,
+                highest = Math.max(floor, tops[i] - level);
+              if (floor <= -0.98 && highest > -0.98) contour++;
+              if (Math.abs(highest - data.passage.water[4 * i]) > 1e-5)
+                mismatch++;
+            }
+            window.journal.push({
               generation,
-              geometry: !!solids,
-            };
-            if (!hooks.has(this)) {
-              hooks.add(this);
-              this.addEventListener("message", (e) => {
-                if (e.data.population) tops = e.data.population.packet.tops;
-              });
-            }
+              level,
+              round,
+              geometry,
+              contour,
+              mismatch,
+              distance: c.vesselTravel,
+            });
           }
-          if (data?.passage && sent && tops) {
-            const c = document.querySelector("canvas");
-            if (
-              +c.dataset.generation === sent.generation &&
-              c.dataset.population === "ready"
-            ) {
-              const { grid, level, generation, geometry, round } = sent;
-              let contour = 0,
-                mismatch = 0;
-              for (let i = 0; i < grid.length; i++) {
-                const floor = grid[i] - level,
-                  highest = Math.max(floor, tops[i] - level);
-                if (floor <= -0.98 && highest > -0.98) contour++;
-                if (Math.abs(highest - data.passage.water[4 * i]) > 1e-5)
-                  mismatch++;
-              }
-              window.journal.push({
-                generation,
-                level,
-                round,
-                geometry,
-                contour,
-                mismatch,
-                distance: c.vesselTravel,
-              });
-            }
-          }
-          return send.call(this, data, ...options);
-        };
-      },
-      places.find((place) => place.id === "vetro").state,
-    );
+        }
+        return send.call(this, data, ...options);
+      };
+    }, oldPlace("vetro").state);
     await page.goto(
       "http://127.0.0.1:" + server.httpServer.address().port + "/?acqua",
     );

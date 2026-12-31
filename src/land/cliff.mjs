@@ -394,7 +394,7 @@ const none = { mesh: null };
 
 export function cliff(s, height, blocked = () => false, fineness = 1) {
   const record = rockOf(s);
-  if (!record) return none;
+  if (!record?.joints) return none;
   const p = plate(s),
     { nx, nz } = p;
   const mask = bareRock(s, height, p);
@@ -1269,7 +1269,7 @@ function bury(mesh, ground) {
   mesh.index = I.slice(0, m);
 }
 
-function rasterise(
+export function rasterise(
   { position: P, index: I },
   walls,
   roof,
@@ -1315,7 +1315,7 @@ function rasterise(
 }
 
 // Share of the sky above each vertex, from the horizon in six directions.
-function light(mesh, roof, step, fx, fz, p, height) {
+export function light(mesh, roof, step, fx, fz, p, height) {
   const { position: P, normal: N, wear } = mesh;
   const base = new Float32Array(roof.length);
   for (let v = 0; v < fz; v++)

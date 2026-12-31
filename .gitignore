@@ -23,6 +23,8 @@
 !/src/buildings/rooms/*.webp
 !/src/render/skies/*.webp
 !/src/render/surfaces/*.webp
+!/src/land/scans/granite.bin
+!/src/land/scans/granite-*.webp
 !/src/sound/takes.mp3
 !/src/buildings/rooms/cards.json
 !/tests/
@@ -35,6 +37,7 @@
 !/tools/*.js
 !/tools/rock.py
 !/tools/rooms.py
+!/tools/scans.py
 !/tools/skies.py
 !/tools/surfaces.py
 !/tools/takes.py
@@ -82,6 +85,7 @@
 !/docs/assets/*.png
 !/docs/assets/*.webp
 !/docs/assets/*.mp3
+!/docs/assets/*.bin
 /docs/luoghi/*
 !/docs/luoghi/*.jpg
 !/docs/luoghi/*.json

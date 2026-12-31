@@ -1,4 +1,4 @@
-import { rocks } from "../land/lithology.mjs";
+import { faceLimit, rocks } from "../land/lithology.mjs";
 import { initial, springLimit } from "./setup.mjs";
 import { distances, pitches, plate, sides } from "../land/plate.mjs";
 import { home } from "../streets/lot.mjs";
@@ -63,7 +63,7 @@ const rules = {
   rock: [0, rocks.length - 1, true],
   cut: [0, 1, true],
   boardSeed: [0, 99999, true],
-  landform: [0, 5, true],
+  landform: [0, 6, true],
   islands: [0, 2, true],
   treeKind: [0, 5, true],
   specimen: [0, 11, true],
@@ -151,6 +151,17 @@ function soil(mark, p) {
     number(ink, 0, 4, "materiale", true),
     number(water, -3, 3, "livello"),
   ].slice(0, n);
+}
+function rock(f, p) {
+  check(Array.isArray(f) && f.length === 6, "roccia");
+  return [
+    number(f[0], 0, 1, "roccia", true),
+    within(f[1], p.hx, "roccia"),
+    within(f[2], p.hz, "roccia"),
+    number(f[3], -360, 360, "roccia"),
+    number(f[4], 0.2, 4, "roccia"),
+    number(f[5], -1, 4, "roccia"),
+  ];
 }
 function plant(v, p) {
   check(Array.isArray(v) && v.length === 6, "pianta");
@@ -263,6 +274,7 @@ export function readState(src) {
     out.mooring = [x, z, theta];
   } else if (out.mooring && p.margin(...out.mooring) < 4)
     out.mooring = [0, 0, 0];
+  out.faces = list(src.faces ?? [], faceLimit, "roccia").map((f) => rock(f, p));
   out.marks = list(src.marks ?? [], 24000, "terreno").map((m) => soil(m, p));
   out.garden = list(src.garden ?? [], room(3500), "giardino").map((v) =>
     plant(v, p),

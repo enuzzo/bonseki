@@ -1,4 +1,5 @@
-// Two places the visit no longer shows: Via Sakura took their place. Their
+// Places the visit no longer shows: Via Sakura took over from two of them, and
+// the house on the lake moved to the cliffs of Big Sur (scogliera.mjs). Their
 // recipes stay here because the primitives were proved on them, and because
 // people may have saved projects that began there.
 import { littleTokyo } from "./little-tokyo.mjs";
@@ -159,6 +160,92 @@ export const oldPlaces = [
     [-1.2, 3.8, 0],
     [0.5, 2.1, -0.4],
     littleTokyo(),
+  ),
+  place(
+    "vetro",
+    "La casa sul lago",
+    [-50, 23.2, -61],
+    [-12.6, 2.5, -5.3],
+    [-10, 2, -7],
+    {
+      type: 3,
+      bed: 3,
+      landform: 2,
+      seed: 10,
+      depth: 8,
+      relief: 10.5,
+      theme: 4,
+      treeKind: 1,
+      tilt: 31,
+      clarity: 88,
+      density: 50,
+      treeSize: 95,
+      growth: 93,
+      wind: 2,
+      tide: 1,
+      hour: 17,
+      season: 2,
+      boatMode: 1,
+      mooring: [-5, -14, 2.23],
+      fish: 1,
+      fishCount: 11,
+      lilies: 10,
+      reeds: 48,
+      cloud: 8,
+      litRooms: 90,
+      marks: [
+        terrace(-15.5, -1.9, 10.1, 1.81, 0.29),
+        terrace(-26.4, 1, 8.5, 1.89, 0.35),
+        terrace(-8.8, -3.4, 5.5, 0.55, 0.72),
+        terrace(-16, -12, 6, -2.3, 0.97),
+        terrace(-6, -12, 10, -3, 0.96),
+        paint(-15, -4, 4, 3, 0.35),
+      ],
+      houses: [
+        build(1, -15, -3, 2, 181, 10, 6, 2, 4, 3),
+        build(2, -26.4, 1, 2, 159, 6, 7, 1, 8, 0),
+      ],
+      paths: [
+        line(
+          1,
+          [
+            [-15, -6],
+            [-14.8, -8.4],
+            [-14.7, -14],
+            [-9.2, -16],
+          ],
+          1.6,
+          2,
+          0,
+          0,
+          0,
+        ),
+        line(
+          2,
+          [
+            [-14.8, -7.4],
+            [-20.8, -7.4],
+            [-25.12, -2.35],
+          ],
+          1.2,
+          1,
+          0,
+          15,
+          0,
+        ),
+      ],
+      garden: sow(10, [
+        [1, -23, -4, 152],
+        [1, -25, -6, 79],
+        [1, -9, 0.45, 135],
+        [1, -5.9, -2, 120],
+        [2, -22, -1.9, 85],
+        [3, -8.7, -6, 80],
+        [6, -10, -6],
+        [8, -13.5, -6.7],
+        [7, -18, -8.1],
+      ]),
+    },
   ),
 ];
 export const oldPlace = (id) => oldPlaces.find((p) => p.id === id);

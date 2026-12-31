@@ -1,0 +1,154 @@
+"""Makes src/land/scans/ from scanned cliffs, for src/land/scans.mjs to read.
+
+Two steps, because Blender's Python has no Pillow:
+
+  Blender -b --factory-startup -P tools/scans.py -- light SCANS WORK
+  python3 tools/scans.py pack SCANS WORK src/land/scans
+
+SCANS holds one folder for each scan, as Poly Haven delivers it (4k glTF, CC0).
+Before a scan enters this list, compare its rock with photographs of the site.
+"""
+import struct
+import sys
+
+import numpy as np
+
+# Name, triangles kept. The order is the number a place uses for a face.
+GRANITE = [("namaqualand_cliff_01", 9000), ("namaqualand_cliff_02", 22000)]
+SIDE = 2048
+
+
+def light(scans, work):
+    """Lay each face flat, thin it out, bake what is lost into a normal map."""
+    import bmesh
+    import bpy
+    from mathutils import Matrix, Vector
+
+    for name, keep in GRANITE:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        scene = bpy.context.scene
+        bpy.ops.import_scene.gltf(filepath=f"{scans}/{name}/{name}_4k.gltf")
+        full = next(o for o in bpy.context.selected_objects if o.type == "MESH")
+        full.data.transform(full.matrix_world)
+        full.parent = None
+        full.matrix_world.identity()
+        bm = bmesh.new()
+        bm.from_mesh(full.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+        rim = np.array([v.co[:] for v in bm.verts if v.is_boundary])
+        bm.to_mesh(full.data)
+        bm.free()
+        # The plane of the torn border: x along it, y up, z out of the rock.
+        centre = rim.mean(0)
+        n = np.linalg.svd(rim - centre, full_matrices=False)[2][2]
+        n = Vector(n if n[1] < 0 else -n)
+        up = (Vector((0, 0, 1)) - n * n.z).normalized()
+        axes = Matrix((up.cross(n), up, n))
+        full.data.transform(axes.to_4x4() @ Matrix.Translation(-Vector(centre)))
+        rim = (np.array(axes) @ (rim - centre).T).T
+
+        thin = full.copy()
+        thin.data = full.data.copy()
+        scene.collection.objects.link(thin)
+        mod = thin.modifiers.new("thin", "DECIMATE")
+        mod.ratio = keep / sum(len(f.vertices) - 2 for f in full.data.polygons)
+        mod.use_collapse_triangulate = True
+        bpy.ops.object.select_all(action="DESELECT")
+        thin.select_set(True)
+        bpy.context.view_layer.objects.active = thin
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+
+        image = bpy.data.images.new("normal", SIDE, SIDE)
+        image.colorspace_settings.name = "Non-Color"
+        material = bpy.data.materials.new("thin")
+        material.use_nodes = True
+        node = material.node_tree.nodes.new("ShaderNodeTexImage")
+        node.image = image
+        material.node_tree.nodes.active = node
+        thin.data.materials.clear()
+        thin.data.materials.append(material)
+        for face in thin.data.polygons:
+            face.use_smooth = True
+        scene.render.engine = "CYCLES"
+        scene.cycles.samples = 4
+        gpu = bpy.context.preferences.addons["cycles"].preferences
+        try:
+            gpu.compute_device_type = "METAL"
+            gpu.get_devices()
+            for device in gpu.devices:
+                device.use = True
+            scene.cycles.device = "GPU"
+        except TypeError:
+            pass  # Another machine: the processor does it, only slower.
+        full.select_set(True)
+        bpy.ops.object.bake(
+            type="NORMAL",
+            use_selected_to_active=True,
+            cage_extrusion=0.12,
+            max_ray_distance=0.4,
+            margin=12,
+            normal_space="TANGENT",
+        )
+        image.filepath_raw = f"{work}/{name}-normal.png"
+        image.file_format = "PNG"
+        image.save()
+
+        mesh = thin.data
+        mesh.calc_loop_triangles()
+        uvs = mesh.uv_layers.active.data
+        seen, pos, uv, twin, index = {}, [], [], [], []
+        for tri in mesh.loop_triangles:
+            for loop in tri.loops:
+                v = mesh.loops[loop].vertex_index
+                at = uvs[loop].uv
+                key = (v, round(at[0] * 4096), round(at[1] * 4096))
+                if key not in seen:
+                    seen[key] = len(pos)
+                    pos.append(mesh.vertices[v].co[:])
+                    uv.append(at[:])
+                    twin.append(v)
+                index.append(seen[key])
+        pos = np.array(pos)
+        edge = [np.sqrt(((rim[:, :2] - p[:2]) ** 2).sum(1)).min() for p in pos]
+        np.savez(
+            f"{work}/{name}.npz", pos=pos, uv=uv, rim=edge, twin=twin, index=index
+        )
+
+
+def pack(scans, work, out):
+    """One file of numbers, one picture of colours, one of relief and crevices."""
+    from PIL import Image
+
+    sizes, body = [], []
+    count = len(GRANITE)
+    colour = Image.new("RGB", (SIDE, count * SIDE))
+    detail = Image.new("RGB", (SIDE, count * SIDE))
+    whole = lambda a, kind: np.round(a).astype(kind).tobytes()
+    for i, (name, _) in enumerate(GRANITE):
+        z = np.load(f"{work}/{name}.npz")
+        n, m = len(z["pos"]), len(z["index"])
+        sizes += [n, m]
+        body += [
+            whole(z["pos"] * 1000, "<i2"),
+            whole(np.clip(z["uv"], 0, 1) * 65535, "<u2"),
+            whole(np.clip(z["rim"] * 1000, 0, 65535), "<u2"),
+            whole(z["twin"], "<u2"),
+            whole(z["index"], "<u2") + b"\0\0" * (m % 2),
+        ]
+        photo = lambda what: (
+            Image.open(f"{scans}/{name}/textures/{name}_{what}_4k.jpg")
+            .convert("RGB")
+            .resize((SIDE, SIDE), Image.LANCZOS)
+        )
+        colour.paste(photo("diff"), (0, i * SIDE))
+        x, y, _ = Image.open(f"{work}/{name}-normal.png").convert("RGB").split()
+        shade = photo("arm").split()[0]
+        detail.paste(Image.merge("RGB", (x, y, shade)), (0, i * SIDE))
+    with open(f"{out}/granite.bin", "wb") as f:
+        f.write(struct.pack(f"<{1 + 2 * count}I", count, *sizes) + b"".join(body))
+    colour.save(f"{out}/granite-colour.webp", quality=84, method=6)
+    detail.save(f"{out}/granite-detail.webp", quality=86, method=6)
+
+
+args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
+{"light": light, "pack": pack}[args[0]](*args[1:])

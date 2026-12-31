@@ -6,6 +6,7 @@ import { rocks } from "../land/lithology.mjs";
 import { tactile, rockStage } from "./material.js";
 import { skin } from "./surfaces.js";
 import { winter, seasons } from "../weather/winter";
+import { scannedRock } from "./scanned-rock.js";
 
 function granite(u) {
   const m = new T.MeshStandardMaterial({ roughness: 0.86 });
@@ -142,7 +143,7 @@ function sunken(material) {
   return material;
 }
 
-export function rockFace(scene, un, bed, dress) {
+export function rockFace(scene, un, bed, dress, repaint) {
   un.rockForm ??= { value: 0 };
   const root = new T.Group();
   scene.add(root);
@@ -153,6 +154,9 @@ export function rockFace(scene, un, bed, dress) {
       side: T.DoubleSide,
     }),
   );
+  // Modelled and scanned rock wear different materials. Each is made the first
+  // time a place needs it.
+  const worn = {};
   let mesh = null;
   const still = (g) =>
     g.attributes.sink ??
@@ -178,16 +182,21 @@ export function rockFace(scene, un, bed, dress) {
         if (mesh) mesh.visible = false;
         return;
       }
+      const kind = rock.mesh.uv ? "scanned" : "modelled";
+      if (!worn[kind])
+        dress(
+          (worn[kind] = (rock.mesh.uv ? scannedRock : granite)(un, repaint)),
+        );
       if (!mesh) {
-        const material = granite(un);
-        dress(material);
-        mesh = new T.Mesh(new T.BufferGeometry(), material);
+        mesh = new T.Mesh(new T.BufferGeometry(), worn[kind]);
         mesh.castShadow = mesh.receiveShadow = true;
         root.add(mesh);
       }
+      mesh.material = worn[kind];
       mesh.geometry.dispose();
       const g = (mesh.geometry = new T.BufferGeometry());
-      const { position, normal, wear, tone, index } = rock.mesh;
+      const { position, normal, wear, tone, uv, index } = rock.mesh;
+      if (uv) g.setAttribute("uv", new T.BufferAttribute(uv, 2));
       g.setAttribute("position", new T.BufferAttribute(position, 3));
       g.setAttribute("normal", new T.BufferAttribute(normal, 3));
       g.setAttribute("wear", new T.BufferAttribute(wear, 4));

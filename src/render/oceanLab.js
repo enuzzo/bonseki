@@ -44,6 +44,7 @@ import { treeStart, treeForms } from "../plants/arboretum.mjs";
 import { arbor } from "../plants/arbor";
 import { treeGeometry } from "../plants/tree.mjs";
 import { movingLeaves } from "../weather/wind";
+import { rockOf } from "../land/lithology.mjs";
 import { rockBlock } from "../land/crag.mjs";
 import { herbarium } from "../plants/herbarium";
 import { cutMaterial } from "../land/section";
@@ -535,6 +536,7 @@ export function oceanLab(
     driftSpeed: 0,
     waveMix: new T.Vector4(1, 0, 0, 0),
     biome: 0,
+    coast: 0,
     seed: 1,
     day: 1,
     base: 0,
@@ -1297,11 +1299,18 @@ export function oceanLab(
       litPlane(cacheSunFraction(material, cacheBeam), un.solarDepth),
       un,
     );
-  const face = rockFace(scene, un, bed, (material) =>
-    throughWater(
-      litPlane(cacheSunFraction(material, cacheBeam), un.solarDepth),
-      un,
-    ),
+  const face = rockFace(
+    scene,
+    un,
+    bed,
+    (material) =>
+      throughWater(
+        litPlane(cacheSunFraction(material, cacheBeam), un.solarDepth),
+        un,
+      ),
+    () => {
+      dirty = true;
+    },
   );
   const boundsOf = (g) => {
     if (!g.boundingBox) g.computeBoundingBox();
@@ -1686,6 +1695,7 @@ export function oceanLab(
         "landform",
         "rockiness",
         "rock",
+        "faces",
         "growth",
         "turf",
         "roots",
@@ -1762,6 +1772,7 @@ export function oceanLab(
         s.density !== prior.density ||
         s.rockiness !== prior.rockiness ||
         s.rock !== prior.rock ||
+        s.faces !== prior.faces ||
         s.growth !== prior.growth ||
         s.turf !== prior.turf ||
         s.roots !== prior.roots ||
@@ -1779,6 +1790,7 @@ export function oceanLab(
     )
       decorate();
     un.biome.value = s.bed;
+    un.coast.value = rockOf(s)?.scan ? 1 : 0;
     un.greenBed.value = s.bed === 3 ? (s.reeds ?? 67) / 100 : 0;
     un.airForce.value = ((s.sway ?? 70) / 70) * Math.min(1.7, s.wind / 10);
     // Only a small texture translation goes to the GPU. Keep the

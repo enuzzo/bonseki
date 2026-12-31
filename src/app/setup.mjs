@@ -68,6 +68,9 @@ export const initial = {
   // Which rock the steep ground is made of (src/land/lithology.mjs); 0 is the
   // ground of the first releases, with blocks dropped on it.
   rock: 0,
+  // Scanned faces laid on the ground, for a rock that has them:
+  // [which, x, z, turn, scale, metres sunk].
+  faces: [],
   relief: 4,
   clarity: 84,
   polarizer: 0,

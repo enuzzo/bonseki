@@ -1,5 +1,5 @@
+import { oldPlace } from "../support/old-places.mjs";
 import assert from "node:assert/strict";
-import { places } from "../../src/places/places.mjs";
 import { initial } from "../../src/app/setup.mjs";
 import { readState } from "../../src/app/project-file.mjs";
 import { plate } from "../../src/land/plate.mjs";
@@ -24,7 +24,7 @@ const over = (s, g) => meshHeight((k) => g[k], plate(s));
 // opens on the ground it was saved with.
 const vetro = {
   ...initial,
-  ...places.find((q) => q.id === "vetro").state,
+  ...oldPlace("vetro").state,
   rock: 1,
 };
 assert.equal(readState(vetro).rock, 1);

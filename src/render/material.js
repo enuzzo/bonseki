@@ -432,6 +432,7 @@ export function stone(u) {
     s.uniforms.rooms = u.litRooms;
     s.uniforms.gravelMap = u.gravelMap;
     s.uniforms.beach = u.beach;
+    s.uniforms.coast = u.coast;
     s.uniforms.sandSun = u.sun;
     s.uniforms.clasts = u.clasts;
     s.uniforms.clastSize = u.res;
@@ -451,7 +452,7 @@ export function stone(u) {
       tactile +
       skin +
       microRelief +
-      "uniform float hasCascade;varying float eroded,reachHeight;uniform sampler2D trackMap,footMap,rootMat,gravelMap,spillMap; uniform float showTrack,occlude,naturalLight,rooms; varying vec4 paint;varying vec3 worldP;uniform float sea,biome,rain;uniform sampler2D noiseMap;\n" +
+      "uniform float hasCascade;varying float eroded,reachHeight;uniform sampler2D trackMap,footMap,rootMat,gravelMap,spillMap; uniform float coast,showTrack,occlude,naturalLight,rooms; varying vec4 paint;varying vec3 worldP;uniform float sea,biome,rain;uniform sampler2D noiseMap;\n" +
       fallenPetal +
       petalLitter +
       noise +
@@ -640,6 +641,22 @@ export function stone(u) {
              vec3(a,b,c),occlusion,sand,detailHeight,litSand,sandGlaze);
  }
  diffuseColor.rgb=mix(sand,grass,sward);
+ if(coast>.5){
+   // Between the rocks of a headland: thin brown earth and grit, mats of low
+   // green and rusty leaves, and bare wet stone where the waves reach.
+   vec4 crumbs=texture2D(gravelMap,mat2(.83,.41,-.41,.83)*q*.61+.03*vec2(a,b));
+   vec3 broad=texture2D(noiseMap,q*.021).rgb,mats=texture2D(noiseMap,q*.19).rgb;
+   vec3 earth=mix(vec3(.062,.04,.024),vec3(.225,.155,.092),.45*b+.35*grains.g+.2*c)*(.6+.8*crumbs.r);
+   earth=mix(earth,vec3(.27,.235,.19)*(.5+.9*crumbs.r),smoothstep(.5,.75,crumbs.b)*.6);
+   float cover=smoothstep(.4,.62,mats.g+.45*(broad.r-.5)+.22*(c-.5)+.1*(grains.r-.5)+.08*smoothstep(.25,.6,slope));
+   vec3 leaf=mix(vec3(.05,.068,.02),vec3(.17,.185,.055),.5*c+.5*grains.b);
+   leaf=mix(leaf,vec3(.19,.06,.03)*(.5+grains.r),smoothstep(.56,.7,mats.b+.3*(broad.g-.5))*.7);
+   vec3 shoreRock=stoneColor*.32;
+   vec3 ground=mix(earth,leaf,cover);
+   diffuseColor.rgb=mix(shoreRock,ground,smoothstep(.9,2.6,h+(a-.5)*1.6));
+   detailHeight+=.02*crumbs.b+cover*(.03*c+.02*grains.g);
+   sward*=.35*cover;
+ }
  diffuseColor.rgb=mix(diffuseColor.rgb,paint.rgb*(.62+.38*b+.23*c),paint.a);
  // An oblique section through clasts and finer inclusions in the cliff.
  // A thin layer of spray wets the surface but leaves light in the gaps.

@@ -979,7 +979,15 @@ function App({ book }) {
               {select(
                 "landform",
                 "Profilo",
-                ["Isole", "Falesie", "Crinale", "Baia", "Valle", "Canale"],
+                [
+                  "Isole",
+                  "Falesie",
+                  "Crinale",
+                  "Baia",
+                  "Valle",
+                  "Canale",
+                  "Promontorio",
+                ],
                 (i) => ({ islands: i ? Math.max(1, s.islands) : s.islands }),
               )}
               {s.landform >= 4

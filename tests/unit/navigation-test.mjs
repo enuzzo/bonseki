@@ -1,5 +1,6 @@
 import { elevation } from "../../src/land/bathymetry.mjs";
 import { surveyWater } from "../support/sondaglio.mjs";
+import { oldPlace } from "../support/old-places.mjs";
 import { places } from "../../src/places/places.mjs";
 import { pathObstacles } from "../../src/streets/ways.mjs";
 import { initial } from "../../src/app/setup.mjs";
@@ -180,7 +181,8 @@ function runCourse(p, seconds, hz, v, maxKnots = 9) {
   return before;
 }
 let materialChangesCourse = false;
-for (const { id, state: s } of places.filter(
+// The lake house has left the visit, but its narrow water still teaches.
+for (const { id, state: s } of [oldPlace("vetro"), ...places].filter(
   // The canal ferry keeps a timetable: canal-test.mjs follows it.
   (t) => t.state.boatMode && t.state.landform !== 5,
 )) {
