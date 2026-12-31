@@ -11,7 +11,7 @@ const memory = 90,
   half = 0.11;
 
 // Radians a second at the end of a gesture, from the arms seen on the way.
-export function release(seen, now) {
+export function release(seen, now, way = Infinity) {
   const last = seen.at(-1),
     first = seen.find(({ t }) => now - t <= memory);
   if (!last || !first || first === last || now - last.t > still) return [0, 0];
@@ -21,9 +21,12 @@ export function release(seen, now) {
     Math.PI;
   const speed = [turn / dt, (last.phi - first.phi) / dt];
   const total = Math.hypot(...speed);
+  // A small correction must not run away: never further than a third of the
+  // way the hand has made.
+  const limit = Math.min(fastest, (way * Math.LN2) / (3 * half));
   return total < 4 * slowest
     ? [0, 0]
-    : speed.map((v) => v * Math.min(1, fastest / total));
+    : speed.map((v) => v * Math.min(1, limit / total));
 }
 
 export function coaster(controls, calm = () => false) {
@@ -32,6 +35,7 @@ export function coaster(controls, calm = () => false) {
     sphere = new Spherical(),
     pointers = new Set();
   let seen = [],
+    way = 0,
     speed = [0, 0];
   const read = () =>
     sphere.setFromVector3(arm.copy(camera.position).sub(controls.target));
@@ -39,12 +43,18 @@ export function coaster(controls, calm = () => false) {
     const { theta, phi } = read(),
       last = seen.at(-1);
     if (last && last.theta === theta && last.phi === phi) return;
+    if (last)
+      way += Math.hypot(
+        Math.atan2(Math.sin(theta - last.theta), Math.cos(theta - last.theta)),
+        phi - last.phi,
+      );
     seen.push({ t, theta, phi });
     if (seen.length > 24) seen.shift();
   }
   function stop() {
     speed = [0, 0];
     seen = [];
+    way = 0;
   }
   controls.addEventListener("change", () => {
     if (pointers.size === 1) note(performance.now());
@@ -64,7 +74,7 @@ export function coaster(controls, calm = () => false) {
       (e) => {
         if (!pointers.delete(e.pointerId)) return;
         const lift = type === "pointerup" && !pointers.size && !calm();
-        const next = lift ? release(seen, performance.now()) : [0, 0];
+        const next = lift ? release(seen, performance.now(), way) : [0, 0];
         stop();
         speed = next;
       },

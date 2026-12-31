@@ -27,7 +27,8 @@ develops, `src/render/film.mjs` holds the stocks, `src/water/reflection.mjs` blu
 - **Highlights out of focus take the shape of the barrel.** Round in the centre, cat's eye at the edges, round
   everywhere from f/5.6.
 - **Stop a camera that stops.** No drift, no breathing of the frame at rest. Let go while it turns, it runs on like a fluid
-  head and halves its speed every 0.11 s (`src/app/coasting.mjs`); held still first, it stays put.
+  head and halves its speed every 0.11 s (`src/app/coasting.mjs`); held still first, it stays put, and it
+  never runs further than a third of the gesture.
 - **Grain lives in the mid-tones**, fades in white and black, and moves.
 - **A table seen from above looks like a model.** `miniature` in the state of a place, 50 by default (enuzzo chose it on
   2026-12-31 between three degrees): the lens tilts the other way, 5 degrees, and opens. It fades out when the camera comes

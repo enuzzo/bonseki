@@ -23,4 +23,7 @@ const seam = gesture(1, 8, 8, Math.PI - 0.02).map((a) => ({
 near(release(seam, 60)[0], 1);
 // A violent flick is held back.
 near(Math.hypot(...release(gesture(40), 60)), 2.6);
+// A short fast drag runs on for a third of its own length at most.
+const [small] = release(gesture(2), 60, 0.06);
+near((small * 0.11) / Math.LN2, 0.02);
 console.log("coasting ok");

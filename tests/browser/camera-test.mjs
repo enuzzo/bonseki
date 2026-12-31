@@ -92,6 +92,8 @@ try {
       await page.mouse.move(750, 410);
       await page.mouse.down();
       await page.mouse.move(750 + dx, 410 + dy, { steps: 9 });
+      // Held still before letting go: this framing has to be exact.
+      await page.waitForTimeout(80);
       await page.mouse.up();
       await page.waitForTimeout(160);
     };
