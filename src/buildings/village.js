@@ -1259,7 +1259,7 @@ export function settlement(scene, un, canvas, view, furnish) {
         obj.material = skin(mesh);
       }
       if (mesh) {
-        if (h.style === 5 || h.style === 4) furnish?.();
+        if (h.style >= 4) furnish?.();
         attachWindows(obj, mesh, glass);
         prime(obj);
         obj.drift = null;

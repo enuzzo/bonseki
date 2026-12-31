@@ -58,8 +58,11 @@ export function scannedRock(u, arrived) {
       "grainPower",
       "greenBed",
       "rockForm",
+      "spillMap",
     ])
       s.uniforms[k] = u[k];
+    s.uniforms.naturalLight = u.day;
+    s.uniforms.rooms = u.litRooms;
     s.uniforms.scan = scan;
     s.uniforms.skins = u.skins ?? { value: null };
     s.uniforms.skinned = u.skinned ?? { value: 0 };
@@ -73,7 +76,7 @@ export function scannedRock(u, arrived) {
       winter +
       tactile +
       skin +
-      `uniform sampler2D noiseMap; uniform highp sampler2DArray scan; uniform float sea,rain,rockForm;
+      `uniform sampler2D noiseMap,spillMap; uniform float naturalLight,rooms; uniform highp sampler2DArray scan; uniform float sea,rain,rockForm;
        varying vec4 worn; varying vec2 sheetUV; flat varying float faceKind; varying float faceTone; varying vec3 rockP;
        // The baked relief, in the axes the photograph has on this triangle.
        vec3 scannedNormal(vec3 p,vec3 N,vec2 uv,vec2 lean){
@@ -156,6 +159,15 @@ export function scannedRock(u, arrived) {
           `#include <normal_fragment_maps>
           normal=scannedNormal(-vViewPosition,normal,sheetUV,lean);
           normal=tactileNormal(-vViewPosition,normal,faceHeight,.7);`,
+        )
+        .replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+          // Windows light the ledge in front of them, as they do the ground.
+          if(naturalLight<.84&&rooms>0.){
+            float lux=rooms*(1.-smoothstep(.05,.84,naturalLight))*texture2D(spillMap,plateUV(rockP.xz)).r*smoothstep(.15,.7,faceNormal.y);
+            totalEmissiveRadiance+=(diffuseColor.rgb*.76+.01)*vec3(1.,.47,.169)*lux;
+          }`,
         )
         .replace(
           "#include <roughnessmap_fragment>",

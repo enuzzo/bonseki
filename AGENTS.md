@@ -35,6 +35,9 @@ Its granite is the model for the rock of the other places: real scans laid over 
 front stays walkable, on rock levelled or filled with concrete, and natural boulders remain on the brink, as at Partington
 Point. Moss and earth sit in the cracks.
 
+Its house is the glass octagon of Partington Point, a kind of building of its own ("Costa", `src/buildings/coast-house.mjs`):
+it digs its back into the hill, stands on a footing poured on natural granite, and is entered from behind.
+
 A place opens on its most decorated point, at its best (enuzzo, 2026-12-31). Photographs studied for a place are archived
 with their credits in its folder in the payload, never only on one Mac.
 

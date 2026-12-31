@@ -91,6 +91,7 @@ export function clad(s, height, blocked = () => false) {
 
   const homes = (s.houses ?? []).map((h) => ({
     h,
+    q: frame(h),
     local: frame(h).local,
     y: height(h.x, h.z),
   }));
@@ -195,7 +196,9 @@ export function clad(s, height, blocked = () => false) {
         over(out);
       }
       let y = y0 + out * n1;
-      if (blocked(x, z, 0.15)) y = min(y, height(x, z) - 0.12);
+      // Under a house the rock stays, worn level: the floor stands on it.
+      if (blocked(x, z, 0.15) && !homes.some(({ q }) => q.covers(x, z, 0.8)))
+        y = min(y, height(x, z) - 0.12);
       place[3 * i] = x;
       place[3 * i + 1] = y;
       place[3 * i + 2] = z;

@@ -26,7 +26,9 @@ const palettes = [
   [0xffdfe3, 0xfffcf8, 0xffebea, 0xffede5],
   [0xe3f4db, 0xd7e9ef, 0xe3fddd, 0xecffc9],
 ];
-export function createTree(kind, x, y, z, id, scale = 1) {
+// A pine as tall as a house has old, dark needles.
+const oldPine = [0x6d7a62, 0x5f7064, 0x757f62, 0x687662];
+export function createTree(kind, x, y, z, id, scale = 1, old = false) {
   const rand = (k) => hashCell(id, k, 1521) / 4294967296;
   const h = heights[kind] * scale;
   const wide = h * (0.84 + 0.35 * rand(6));
@@ -42,7 +44,9 @@ export function createTree(kind, x, y, z, id, scale = 1) {
     depth: wide * (0.87 + 0.28 * rand(7)),
     form: treeIndex(kind, id),
     angle: rand(8) * 2 * PI,
-    tint: palettes[kind][Math.floor(rand(9) * 4)],
+    tint: (kind === 5 && old ? oldPine : palettes[kind])[
+      Math.floor(rand(9) * 4)
+    ],
   };
 }
 
@@ -93,6 +97,7 @@ export function wildTrees(s, surfaceAt, blocked = () => false) {
       z,
       id,
       scale * mature * max(0.48, min(1, 1.08 - grade * 0.56 + patch * 0.12)),
+      scale > 1.25,
     );
     if (p.margin(x, z) < max(0.74, site.size * 0.63)) continue;
     if (s.landform === 2 && rise > 10.9 && rand(11) < 0.75) continue;

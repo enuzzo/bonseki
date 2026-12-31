@@ -12,6 +12,7 @@ export const styles = [
   "Faro",
   "Palazzo",
   "Grattacielo",
+  "Costa",
 ];
 export const shopNames = [
   "Abitazione",
@@ -32,9 +33,11 @@ export const dimensions = [
   [5.5, 5.5],
   [9, 8],
   [20, 20],
+  [11, 14],
 ];
 // Shortest and longest side of a lot.
-export const lots = (style) => (style === 5 ? [10, 40] : [4, 14]);
+export const lots = (style) =>
+  style === 5 ? [10, 40] : style === 6 ? [9, 14] : [4, 14];
 export const defaultHome = {
   style: 0,
   finish: 0,
@@ -118,7 +121,7 @@ export function collide(f, g) {
   return !separates(f, g) && !separates(g, f);
 }
 // Includes eaves, not just the walls. Reserve a paved entrance on the long side.
-export const eave = (h) => [0.84, 0.84, 0.84, 0.84, 0.84, 0.84][h.style];
+export const eave = (h) => 0.84;
 export function obstacle(h, houses, except = null, p = plate()) {
   const f = frame(h, eave(h));
   if (abs(h.x) + f.dx > p.hx - 0.01 || abs(h.z) + f.dz > p.hz - 0.01)
@@ -216,6 +219,11 @@ export function estimate(h, at, water, stage) {
     const [x, z] = f.world(0, f.b + 0.38);
     highest = max(highest, waterAt(water, stage, x, z, at(x, z)));
   }
+  // The house on the brink digs its back into the hill and stands on the shelf.
+  if (h.style === 6) {
+    const base = ceil(max(center + 0.5, highest + 0.92) * 100) / 100;
+    return { lo, hi, base, piles: false };
+  }
   const base = ceil(max(hi + 0.23, highest + 0.92) * 100) / 100;
   const piles =
     hi < highest + 0.12 ||
@@ -251,7 +259,8 @@ export function foundation(h, at, water, stage) {
   };
   const dock = entry + base <= levelAt(0, f.b + 0.38) + 0.11;
   const treads = [];
-  if (!dock) {
+  // A house on the brink is entered from behind.
+  if (!dock && h.style !== 6) {
     const landingY = read(0, f.b + 0.75);
     if (landingY > -0.758) {
       const n = clamp(round(-landingY / 0.17) - 1, 1, 3);

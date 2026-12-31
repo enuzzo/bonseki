@@ -4,6 +4,7 @@ import { storefront } from "../shops/shopfront.mjs";
 import { lighthouse } from "./faro.mjs";
 import { mansion } from "./mansion.mjs";
 import { skyscraper } from "./skyscraper.mjs";
+import { coastHouse } from "./coast-house.mjs";
 import { grade } from "./grades.mjs";
 import { tileSheet } from "./kawara.mjs";
 import { joinery, MAT } from "./joinery.mjs";
@@ -1457,6 +1458,10 @@ function modern(g, h, k) {
 export function buildHome(h, site, gate = false) {
   const g = joinery(h.variant * 613 + h.id * 397, !!h.shop);
   const k = skins(h);
+  if (h.style === 6) {
+    coastHouse(g, h, site);
+    return g.finish();
+  }
   substructure(g, h, site, k, gate);
   if (h.shop) storefront(g, h, k, site);
   [medieval, machiya, modern, lighthouse, mansion, skyscraper][h.style](
@@ -1489,8 +1494,12 @@ export function buildDistrict(
       // A low-resolution irradiance footprint. A tall suspended home casts
       // less light on the terrain. The actual glass is rendered separately.
       const power = 1 / (1 + 0.08 * site.entry * site.entry);
-      spill(0, q.b + 0.52, 2.1, 3.2, 0.95 * power);
-      for (const s of [-1, 1]) {
+      if (h.style === 6) {
+        // Glass towards the sea only: behind there are stone and the hill.
+        spill(0, q.b - 1.6, 3, 2.6, 0.8);
+        for (const s of [-1, 1]) spill(s * q.a * 0.75, q.b - 5, 2, 2.6, 0.55);
+      } else spill(0, q.b + 0.52, 2.1, 3.2, 0.95 * power);
+      for (const s of h.style === 6 ? [] : [-1, 1]) {
         for (let x = -q.a + 1; x < q.a; x += 2.25)
           spill(x, s * q.b, 1.81, 2.36, 0.74 * power);
         for (let z = -q.b + 1; z < q.b; z += 2.28)
