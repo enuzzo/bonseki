@@ -99,10 +99,12 @@ export function beside(offset, p = plate()) {
   return inside.map((p) => p.map((n) => +n.toFixed(3)));
 }
 
-// The ground falls under the cap of the wall, inside two cells of the mesh.
+// The ground falls behind the wall, under its flagstones. It starts far enough
+// in that no triangle of the mesh, which cuts across the bends, comes out of the
+// stones above the water.
 export function canalGround(street, x, z, grain = 0, p = plate()) {
   const d = abs(across(x, z, canalCourse(p))) - canal.half;
-  const t = max(0, min(1, (d + 0.12) / 0.5));
+  const t = max(0, min(1, (d - 0.2) / 0.5));
   const bed = canal.bed + grain * 0.13;
   return bed + (street - bed) * t;
 }

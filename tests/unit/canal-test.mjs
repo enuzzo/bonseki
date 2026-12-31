@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { across, canal, canalCourse } from "../../src/land/canal.mjs";
+import {
+  across,
+  beside,
+  canal,
+  canalCourse,
+  canalGround,
+} from "../../src/land/canal.mjs";
 import { plate } from "../../src/land/plate.mjs";
 import { ferry } from "../../src/boat/ferry.mjs";
 import { findPlace, places } from "../../src/places/places.mjs";
@@ -37,6 +43,31 @@ for (const length of [20, 46, 64, 100, 240]) {
   }
 }
 assert(widest < canal.half - 0.3, "barca contro il muro " + widest);
+
+// The ground is drawn on a square mesh that cuts across the bends: seen through
+// that mesh, it stays under water all along the face of the wall.
+{
+  const step = 0.4,
+    street = 3.2,
+    on = (x, z) => {
+      const i = Math.floor(x / step),
+        j = Math.floor(z / step),
+        u = x / step - i,
+        v = z / step - j,
+        at = (a, b) => canalGround(street, (i + a) * step, (j + b) * step);
+      return u + v < 1
+        ? at(0, 0) * (1 - u - v) + at(1, 0) * u + at(0, 1) * v
+        : at(1, 1) * (u + v - 1) + at(0, 1) * (1 - u) + at(1, 0) * (1 - v);
+    };
+  for (const side of [-1, 1]) {
+    const face = beside(side * canal.half);
+    for (let i = 1; i < face.length; i++)
+      for (let t = 0; t < 1; t += 0.1) {
+        const [x, z] = face[i].map((c, k) => face[i - 1][k] * (1 - t) + c * t);
+        assert(on(x, z) < -0.1, "terra fuori dal muro " + [x, z, on(x, z)]);
+      }
+  }
+}
 
 // Every lot, eaves included, stands clear of the water and its walkway.
 for (const h of place.state.houses) {

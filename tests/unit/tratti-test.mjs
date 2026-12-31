@@ -116,10 +116,11 @@ for (const place of places) {
     ids,
     all.filter((name) => ids.includes(name)),
   );
-  // From the water of the canal the walls hide every bit of ground.
-  assert(ids.includes("terra") || place.state.landform === 5);
+  // From the water of the canal the walls hide the ground and the houses.
+  const sunken = place.state.landform === 5;
+  assert(ids.includes("terra") || sunken);
   assert.equal(ids.includes("strade"), place.state.paths.length > 0);
-  assert.equal(ids.includes("case"), place.state.houses.length > 0);
+  assert(ids.includes("case") === place.state.houses.length > 0 || sunken);
   if (place.state.springs.length || place.state.boatMode === 1)
     assert(ids.includes("particolari"));
   const parts = scene.layers.flatMap((layer) => {
