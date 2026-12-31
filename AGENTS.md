@@ -96,8 +96,14 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   limits and photographs of the real thing, a list of what gets an object rejected, two passes, stop. Whoever leads opens
   every preview beside the photographs and sends back what fails. Sources and briefs are archived in the payload.
 - `tools/props.py` turns a set (GLB and atlas) into `src/props/`; `src/props/props.mjs` places it, `props.js` draws it.
-  Sets load after the scene is on screen. Next step: textures that stay compressed on the graphics card (KTX2), lighter
-  versions for far away, nearest things first.
+  Sets load after the scene is on screen. A `tone.json` beside a set calms the colour of single objects without touching
+  the atlas. Next step: textures that stay compressed on the graphics card (KTX2), nearest things first.
+- Buildings and streets set objects down through the builder (`src/buildings/joinery.mjs`): `g.object` for a thing,
+  `g.span` for a cable, `g.bay` for a length that repeats along a line, such as a railing or a hedge.
+- An object called `name_a` wears `name_far_a`, when the set has one, beyond `NEAR` metres from the camera. Ask for the
+  light version in the brief of whatever repeats a hundred times.
+- A cherry of the canal has the foot of an old tree (`src/plants/cherry-bole.mjs`) and stands in a bed of clipped azaleas
+  (`src/streets/canal-bed.mjs`), as along the Meguro: no trunk comes straight out of paving.
 - `src/render/lamps.js` holds the small lamps (spots, lanterns, fires), each with a place in space, forty at most.
 
 ## Goals for later

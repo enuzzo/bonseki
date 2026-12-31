@@ -188,3 +188,43 @@ console.log(`Oggetti: ${set.props.length / STRIDE} posati, ${lamps} luci`);
   for (const name of ["ladder", "culvert", "rail_end", "rail_end_stone"])
     assert.ok(of(new RegExp(`^${name}$`)).length > 1, name);
 }
+
+// The bed at the foot of the cherries: hedges that join, closed by a rounded
+// end on each side, never in a street nor on the lane beyond the kerb.
+{
+  const city = readState(sakuraStreet()),
+    bed = (x, z) => elevation(city, x, z),
+    { standing } = connections(city, bed, () => {}),
+    of = (test) => standing.filter(([name]) => test.test(name)),
+    hedges = of(/^hedge_[abc]$/),
+    tips = of(/^hedge_end$/),
+    street = roadArea(city.paths, plate(city));
+  assert.ok(hedges.length > 60, `${hedges.length} metres of hedge`);
+  assert.equal(tips.length % 2, 0);
+  assert.ok(tips.length >= 4);
+  const joints = hedges.flatMap(([, x, , z, turn, , , , , long]) => {
+    const [u, w] = [(Math.cos(turn) * long) / 2, (-Math.sin(turn) * long) / 2];
+    return [
+      [x - u, z - w],
+      [x + u, z + w],
+    ];
+  });
+  const loose = joints.filter(
+    ([x, z], i) =>
+      !joints.some(([u, v], j) => i !== j && Math.hypot(u - x, v - z) < 0.03),
+  );
+  assert.equal(loose.length, tips.length, "every loose end is closed");
+  // The rounded side of an end looks away from the hedge it closes.
+  for (const [, x, , z, turn] of tips) {
+    const near = loose.reduce((a, b) =>
+      Math.hypot(a[0] - x, a[1] - z) < Math.hypot(b[0] - x, b[1] - z) ? a : b,
+    );
+    assert.ok(Math.hypot(near[0] - x, near[1] - z) < 0.45, "an end stands off");
+    assert.ok(
+      Math.cos(turn) * (x - near[0]) - Math.sin(turn) * (z - near[1]) > 0.2,
+      "an end is the wrong way round",
+    );
+  }
+  for (const [name, x, , z] of of(/^(hedge|soil|fatsia|aspidistra|nandina)/))
+    assert.ok(!street(x, z, 0), `${name} stands in a street`);
+}

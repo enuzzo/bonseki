@@ -285,14 +285,15 @@ export function treeGeometry(form) {
     phase = 0;
     for (const { a, reach, girth } of wood.roots) {
       const veer = draw() - 0.5,
-        far = 0.008 + 0.014 * draw();
+        // They dive soon: beyond the bed there is a kerb and a lane.
+        far = 0.003 + 0.005 * draw();
       tube(
         [
           polar(a, reach * 0.72, 0.004),
-          polar(a + 0.1 * veer, reach + far * 0.2, 0.002),
-          polar(a + 0.5 * veer, reach + far * 0.5, -0.001),
-          polar(a + 0.7 * veer, reach + far * 0.8, -0.004),
-          polar(a + 0.4 * veer, reach + far * 1.1, -0.016),
+          polar(a + 0.1 * veer, reach * 0.9, 0.001),
+          polar(a + 0.5 * veer, reach + far * 0.3, -0.005),
+          polar(a + 0.7 * veer, reach + far * 0.7, -0.012),
+          polar(a + 0.4 * veer, reach + far * 1.1, -0.022),
         ],
         girth * 0.62,
         0.002,

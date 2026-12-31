@@ -1,6 +1,7 @@
 // The two walls of a canal and what stands on them: coursed blocks with a
 // slight batter, a coping, the railing, lanterns, weep holes and ivy. They
 // follow the course of the canal, not a street, so a road can end or cross.
+import { plantBed, runsOf } from "./canal-bed.mjs";
 import { plate } from "../land/plate.mjs";
 import { MAT } from "../buildings/joinery.mjs";
 import { beside, canal } from "../land/canal.mjs";
@@ -344,6 +345,25 @@ export function embankment(g, s, bed, foot) {
             ...place(p, side, 0.12, top - 1.72),
             facing(p, side),
           );
+      // The lane along the canal begins 1.87 m from the wall: measured from the
+      // coping, only a street that crosses comes nearer than that.
+      const open = (p) => {
+        const [u, , v] = place(p, side, -0.4, 0),
+          [x, , z] = place(p, side, -1.3, 0);
+        return (
+          !crossing(u, v, 1) &&
+          abs(z) < face - 0.6 &&
+          abs(bed(x, z) - top) < 0.08
+        );
+      };
+      for (const run of runsOf(q, open))
+        plantBed(g, run, {
+          side,
+          at: (p, w, y) => place(p, side, -w, top + y),
+          turn: (p) => facing(p, side),
+          seed: s.seed + 57,
+          foot,
+        });
       const rings = fixed
         .filter(({ kind }) => kind === "ladder")
         .map(({ at }) => q[min(q.length - 1, round((at + 1.1) / q[1].at))]);

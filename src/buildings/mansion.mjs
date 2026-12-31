@@ -348,24 +348,29 @@ export function mansion(g, h) {
   const long = w * 0.44,
     hx = -side * w * 0.24;
   box(hx, 0.17, d / 2 - 0.36, long, 0.34, 0.6, skin, wall, 0.9);
-  for (let i = 0; i < long * 42; i++) {
-    const x = hx + (g.random() - 0.5) * (long - 0.1),
-      y = 0.34 + 0.55 * g.random(),
-      z = d / 2 - 0.36 + (g.random() - 0.5) * 0.6,
-      s = 0.1 + 0.07 * g.random(),
-      a = 6.28 * g.random();
-    const u = [Math.cos(a) * s, 0.3 * s, Math.sin(a) * s],
-      v = [-Math.sin(a) * s * 0.6, s * 0.8, Math.cos(a) * s * 0.6];
-    g.face(
-      [x - u[0], y - u[1], z - u[2]],
-      [x - v[0], y - v[1], z - v[2]],
-      [x + u[0], y + u[1], z + u[2]],
-      [x + v[0], y + v[1], z + v[2]],
-      MAT.pinna,
-      pick([0x3f5f2a, 0x4c6f31, 0x2f4a24, 0x5d7c3a]),
-      { shade: 0.6 + 0.5 * (y - 0.3) },
+  box(hx, 0.335, d / 2 - 0.36, long - 0.1, 0.03, 0.5, MAT.stone, 0x3a3226);
+  // The clipped azaleas of the caretaker, and something taller at the end.
+  const shrubs = max(1, round((long - 0.7) / 0.74)),
+    reach = (long - 0.7) / shrubs;
+  for (let i = 0; i < shrubs; i++)
+    g.object(
+      ["hedge_a", "hedge_c", "hedge_b"][floor(3 * scatter(h.id ?? 0, i, 17))],
+      hx - side * 0.35 + (i - (shrubs - 1) / 2) * reach,
+      0.27,
+      d / 2 - 0.35,
+      0,
+      0.76,
+      scatter(h.id ?? 0, i, 18),
+      reach / 0.76,
     );
-  }
+  g.object(
+    h.variant % 2 ? "fatsia" : "nandina",
+    hx + side * (long / 2 - 0.35),
+    0.34,
+    d / 2 - 0.36,
+    6.28 * scatter(h.id ?? 0, 5, 19),
+    0.78,
+  );
 
   // Roof: parapet, stair head, tank on its frame, aerial and rails.
   box(0, walls + 0.02, 0, w - 0.1, 0.06, d - 0.1, MAT.concrete, 0x8f8f88);

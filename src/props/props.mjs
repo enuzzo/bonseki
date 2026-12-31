@@ -10,6 +10,21 @@ import { belongings, reach } from "../buildings/coast-house.mjs";
 const { PI, atan2, floor, hypot, max } = Math;
 
 export const sets = {
+  azaleas: [
+    "aspidistra",
+    "bamboo_hoops",
+    "fatsia",
+    "hedge_a",
+    "hedge_b",
+    "hedge_c",
+    "hedge_end",
+    "hedge_far_a",
+    "hedge_far_b",
+    "hedge_far_c",
+    "nandina",
+    "soil",
+    "tamaryu",
+  ],
   bridges: [
     "meguro_barrier",
     "meguro_bridge",
@@ -105,6 +120,12 @@ const order = Object.entries(sets).flatMap(([set, names]) =>
 );
 export const kindOf = new Map(order.map(({ name }, i) => [name, i]));
 export const thing = (k) => order[k];
+// Some things have a lighter twin, for a camera that stands farther than NEAR.
+export const NEAR = 12;
+export const twinOf = (name) => {
+  const twin = name.replace(/^(.*)_([a-z])$/, "$1_far_$2");
+  return twin !== name && kindOf.has(twin) ? twin : null;
+};
 // Kind, x, y, z, turn, scale, how far it leans along x and z, chance, and how
 // much longer it is made along its own x, as a cable between two poles.
 export const STRIDE = 10;

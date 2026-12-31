@@ -2612,6 +2612,7 @@ export function oceanLab(
     }
     const wind = liveFoliage && props.visible && un.airForce.value;
     canopy.select(camera, grove, dirty, props.visible);
+    if (props.visible) belongings.select(camera);
     if (dirty) {
       verge.select(camera, props.visible && !sculpting());
       // verge has already updated the view matrix.

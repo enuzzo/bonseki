@@ -3,7 +3,9 @@
 import * as T from "three";
 import { winter, seasons } from "../weather/winter";
 import { plateGLSL } from "../land/plate.mjs";
-import { thing, unpackSet, STRIDE } from "./props.mjs";
+import { thing, unpackSet, twinOf, NEAR, STRIDE } from "./props.mjs";
+import azaleasColour from "./azaleas-colour.webp";
+import azaleasRelief from "./azaleas-relief.webp";
 import bridgesColour from "./bridges-colour.webp";
 import bridgesRelief from "./bridges-relief.webp";
 import lanternsColour from "./lanterns-colour.webp";
@@ -20,6 +22,12 @@ import bedsColour from "./beds-colour.webp";
 import bedsRelief from "./beds-relief.webp";
 
 const files = {
+  azaleas: {
+    shapes: new URL("./azaleas.bin", import.meta.url),
+    colour: azaleasColour,
+    relief: azaleasRelief,
+    leaves: true,
+  },
   bridges: {
     shapes: new URL("./bridges.bin", import.meta.url),
     colour: bridgesColour,
@@ -74,10 +82,12 @@ async function picture(url, space) {
 export function showProps(scene, un, dress, repaint) {
   const known = {};
   let meshes = [],
+    pairs = [],
+    eye = null,
     current = null;
 
   function material(name) {
-    const { leaves, lamps, cut = leaves } = files[name],
+    const { leaves, lamps, glow = "1.,.8,.55", cut = leaves } = files[name],
       relief = { value: null };
     const m = new T.MeshStandardMaterial({
       map: new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1),
@@ -136,7 +146,11 @@ export function showProps(scene, un, dress, repaint) {
             // Leaves let the sun through.
             float rear=max(0.,dot(-normalize(vViewPosition),directionalLights[0].direction));
             reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vec3(1.,.95,.5)*(.04+.22*rear*rear*rear);
-          #endif`
+          #endif
+          // A card stands for a hundred small leaves, each turned its own way:
+          // together they are no mirror for the sky.
+          reflectedLight.indirectSpecular*=.3;
+          reflectedLight.directSpecular*=.55;`
               : ""
           }`,
           )
@@ -159,7 +173,7 @@ export function showProps(scene, un, dress, repaint) {
                 *rooms*paperLit*(1.-smoothstep(.05,.84,naturalLight))*(1.-smoothstep(cells-1.5,cells,h));
             }
             // The glass and the paper of a lamp, lit from inside.
-            ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(1.,.8,.55)*smoothstep(.965,.99,fine.b)*rooms*(1.-smoothstep(.05,.84,naturalLight))*1.5;
+            ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(${glow})*smoothstep(.965,.99,fine.b)*rooms*(1.-smoothstep(.05,.84,naturalLight))*1.5;
           }`,
           );
     };
@@ -209,6 +223,8 @@ export function showProps(scene, un, dress, repaint) {
       m.dispose();
     }
     meshes = [];
+    pairs = [];
+    eye = null;
     const by = new Map();
     for (let i = 0; i < (current?.length ?? 0); i += STRIDE) {
       const k = current[i];
@@ -254,18 +270,69 @@ export function showProps(scene, un, dress, repaint) {
         const v = 0.9 + 0.14 * chance;
         mesh.setColorAt(i, tint.setRGB(v, v * (0.985 + 0.02 * chance), v));
       });
-      mesh.customDepthMaterial = kit.depth;
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.raycast = () => {};
-      // Wet asphalt mirrors what shines.
-      if (files[set].lamps) mesh.layers.enable(3);
       mesh.computeBoundingSphere();
-      scene.add(mesh);
-      meshes.push(mesh);
+      const show = (mesh) => {
+        mesh.customDepthMaterial = kit.depth;
+        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.raycast = () => {};
+        // Wet asphalt mirrors what shines.
+        if (files[set].lamps) mesh.layers.enable(3);
+        scene.add(mesh);
+        meshes.push(mesh);
+      };
+      show(mesh);
+      const twin = kit.forms[twinOf(name)];
+      if (!twin) continue;
+      const light = new T.InstancedMesh(twin, kit.m, rows.length);
+      light.setColorAt(0, tint);
+      light.boundingSphere = mesh.boundingSphere;
+      light.count = 0;
+      show(light);
+      pairs.push({
+        near: mesh,
+        far: light,
+        places: mesh.instanceMatrix.array.slice(),
+        tints: mesh.instanceColor.array.slice(),
+        close: new Uint8Array(rows.length).fill(1),
+      });
+    }
+  }
+
+  // Who stands near the camera wears every leaf, the others their lighter
+  // twin. A metre of grace keeps a slow walk from swapping back and forth.
+  function select(camera) {
+    if (!pairs.length || eye?.distanceToSquared(camera.position) < 0.16) return;
+    eye = (eye ?? new T.Vector3()).copy(camera.position);
+    for (const { near, far, places, tints, close } of pairs) {
+      let changed = near.count + far.count !== close.length;
+      for (let i = 0; i < close.length; i++) {
+        const d = Math.hypot(
+            places[16 * i + 12] - eye.x,
+            places[16 * i + 13] - eye.y,
+            places[16 * i + 14] - eye.z,
+          ),
+          now = d < NEAR + (close[i] ? 1 : 0) ? 1 : 0;
+        changed ||= now !== close[i];
+        close[i] = now;
+      }
+      if (!changed) continue;
+      near.count = far.count = 0;
+      for (let i = 0; i < close.length; i++) {
+        const mesh = close[i] ? near : far,
+          k = mesh.count++;
+        mesh.instanceMatrix.array.set(
+          places.subarray(16 * i, 16 * i + 16),
+          16 * k,
+        );
+        mesh.instanceColor.array.set(tints.subarray(3 * i, 3 * i + 3), 3 * k);
+      }
+      for (const mesh of [near, far])
+        mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
     }
   }
 
   return {
+    select,
     set(list) {
       current = list ?? null;
       const wanted = new Set();

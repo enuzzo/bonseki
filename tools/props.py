@@ -8,7 +8,8 @@ the leaves in its alpha, and relief, which holds the normal in red and green and
 the roughness in blue. The small shadows between threads and grains go into the
 colour, where a browser reads them free. Roughness 1 is kept for the glass and
 the paper of lamps: in a set with `lamps` in props.js that is what shines at
-night, so nothing else in it may come near.
+night, so nothing else in it may come near. A set with an emissive.png gets that
+mark from it, wherever the picture is not black.
 """
 
 import json
@@ -104,6 +105,10 @@ if (folder / "tone.json").exists():
     rgb = ((grey + (rgb - grey) * keep[..., :1]) * keep[..., 1:]).clip(0, 255)
 sheet = np.dstack([rgb, colour[..., 3]]) if cut else rgb
 Image.fromarray(sheet.round().astype("u1")).save(out / f"{name}-colour.webp", quality=88, method=6, exact=True)
-relief = np.dstack([normal[..., 0], normal[..., 1], orm[..., 1].round().astype("u1")])
+rough = orm[..., 1]
+if (folder / "emissive.png").exists():
+    glow = np.asarray(Image.open(folder / "emissive.png").convert("RGB")).max(axis=2) > 40
+    rough = np.where(glow, 255, np.minimum(rough, 235))
+relief = np.dstack([normal[..., 0], normal[..., 1], rough.round().astype("u1")])
 Image.fromarray(relief).save(out / f"{name}-relief.webp", quality=90, method=6)
 print(name, len(names), "objects", sum(s[1] for s in sizes) // 3, "triangles")
