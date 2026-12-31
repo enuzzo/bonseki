@@ -21,7 +21,11 @@ import sunset from "./skies/sunset.webp";
 const horizons = [
   null,
   { day: [meadow, 0.85], gold: [lake, 0.7], night: [evening, 0.5] },
-  { day: [sea, 0.8], gold: [sunset, 1.25, 0.202], night: [moonlit, 0.5] },
+  {
+    day: [sea, 0.8],
+    gold: [sunset, 1.25, 0.202],
+    night: [moonlit, 0.62, 0.2565],
+  },
   { day: [roofs, 0.16], gold: [lake, 0.7], night: [city, 0.8] },
   { day: [workshop, 1.25], gold: [workshop, 0.7], night: [workshop, 0.035] },
 ];
