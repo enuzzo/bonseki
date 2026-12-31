@@ -23,7 +23,8 @@ export function surveyForms(s) {
     reef(1, 3),
     reef(2, 1),
   ];
-  for (let i = 0; i < 6; i++) forms[15 + i] = rockBlock(i, grade / 5);
+  for (let i = 0; i < 6; i++)
+    forms[15 + i] = rockBlock(i, i === 5 ? grade / 5 : 0.2);
   forms[fanSlot] = reef(3, 4);
   forms[ledgeSlot] = reef(4, 5);
   const extents = Array.from({ length: treeStart + treeForms }, (_, i) => {

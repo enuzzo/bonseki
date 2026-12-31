@@ -1294,8 +1294,9 @@ export function oceanLab(
       });
     const radius =
       s.bed === 3 || s.bed === 4 ? Math.round((s.round ?? 75) / 20) : 0;
+    // The river rolls what lies in it. A cliff keeps its edges.
     const type = (rolled[radius] ??= Array.from({ length: 6 }, (_, i) =>
-      rockBlock(i, radius / 5),
+      rockBlock(i, i === 5 ? radius / 5 : 0.2),
     ));
     if (forms[15] === type[0]) return;
     type.forEach((g, i) => {

@@ -151,7 +151,8 @@ export function outcrops(s, height, add) {
       const cy = min(y + 0.11 * h, max(y - 0.28 * h, crown - 0.61 * h));
       const free = p.margin(x, z);
       if (free < 1.07 * max(w, d) + 0.28 * h) continue;
-      const color = palette[hashCell(i >> 2, j >> 2, s.seed) % 3];
+      // One place, one rock.
+      const color = palette[s.seed % 3];
       const form = hashCell(i, j, s.seed) % 5;
       if (h > 2.3 && rnd() > 0.31) {
         // Faults break thick rock masses into slanted ledges rather than

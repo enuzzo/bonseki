@@ -259,7 +259,7 @@ vec3 rockSurface(vec3 P, vec3 N, vec3 tint, float stage, out float relief, out f
   float slit=crack.x*smoothstep(.35,.76,.51*base.g+.27*mid.r+.26*eroded.g)
             +crack.y*smoothstep(.4,.8,.39*eroded.g+.18*granules.r+.43*base.r);
   float fissure=min(1.,.51*(1.-smoothstep(.014,.157,veins.g))*exposed+.9*slit);
-  float mineralFlow=texture2D(noiseMap,vec2(v.x*.86+v.z*.61+.2*base.r,v.y+.13*base.b)*vec2(.019,.00192)).r;
+  float mineralFlow=texture2D(noiseMap,vec2(v.x*.86+v.z*.61+.2*base.r,v.y+.13*base.b)*vec2(.019,.0093)).r;
   float axial=dot(v,vec3(-.292,.79,.146))+.22*(base.b-.5)+.092*(mid.r-.5);
   float calcite=(1.-smoothstep(.004,.086,abs(fract(axial*.72)-.5)))*
                 smoothstep(.47,.67,mid.g*.36+eroded.r*.38+base.g*.26);
@@ -551,6 +551,12 @@ export function stone(u) {
    detailHeight+=.034*gravel*pea.b;
  }
  float slope=1.-abs(landNormal.y);
+ // Steep ground is the same rock as the blocks that stand on it: the same
+ // photograph, seen from the side it faces instead of draped from above.
+ float bare=smoothstep(.10,.34,slope);
+ vec4 cleft=skinRound(worldP,landNormal,6);
+ stoneColor*=mix(vec3(1.),cleft.rgb,bare);
+ detailHeight+=bare*1.5*cleft.a;
  sand=mix(sand,stoneColor,biome<1.5?smoothstep(.19,.42,slope+.08*(b-.5)):smoothstep(.12,.39,slope));
  grass=mix(grass,stoneColor,smoothstep(.07,.38,slope));
  float sward=smoothstep(1.02,1.97,(biome>3.5&&biome<4.5?worldP.y:h)+.68*(b-.5)+.37*a);
@@ -599,7 +605,10 @@ export function stone(u) {
    float clods=smoothstep(.06,.32,grit.b+.14*(fines.r-.54));
    vec3 soilMatrix=mix(vec3(.051,.031,.013),vec3(.231,.205,.157),.61*b+.23*a+.16*c);
    vec3 pieces=mix(vec3(.056,.076,.088),vec3(.268,.197,.126),grit.g)*(.41+1.57*grit.r)*minerals;
-   float reach=(1.-smoothstep(1.35,2.4,h))*smoothstep(-1.27,-.093,h);
+   // Loose grains lie where they can rest. Past the angle of repose the bank
+   // is bare: laid from above, its pebbles would run down it like bristles.
+   float rests=1.-smoothstep(.11,.24,slope);
+   float reach=(1.-smoothstep(1.35,2.4,h))*smoothstep(-1.27,-.093,h)*rests;
    float field=reach*(1.-.27*cushion);
    sand=mix(sand,mix(soilMatrix,pieces,clamp(fraction*.71+.71*clods,.0,1.)),field*.64);
    float fineMask=clamp(1.17-.53*cushion+.56*(grit.b-.3),.33,1.34);
