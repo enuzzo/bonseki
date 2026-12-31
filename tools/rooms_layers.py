@@ -283,6 +283,9 @@ def layers(room):
         box = np.minimum(np.minimum(FLOOR, FLOOR[::-1])[:, None], np.minimum(5, 3.5 * (2.4 / (4.63 * u) - 1)))
         aside = u * 4.63 * (3.5 + walls * 5) / 3.5
         ghost = (walls * 5 < box - 0.1) & (walls * 5 < 4.1) & (aside < 1.55)
+        # Nor does anything low stand in the front corners, under a bare wall.
+        corner = (walls * 5 < box - 0.35) & (walls * 5 < 1.6) & (walls * 5 > box - 0.35)[627][None]
+        ghost |= corner & (np.arange(896)[:, None] > 627)
         if solid.any():
             # A rug lies on the floor, whatever our model had standing there.
             ghost = (ghost & ~spread(stay, 6)) | spread(rugs, 12)
