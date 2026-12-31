@@ -75,11 +75,33 @@ float ripple(vec2 p){
   return .55*texture2D(noiseMap,p*.021+vec2(.006,.004)*t).r+.3*texture2D(noiseMap,p.yx*.049-vec2(.008,.011)*t).g
     +.15*texture2D(noiseMap,p*.113+vec2(-.019,.013)*t).b;
 }
+// The breeze from the sea comes in breaths: patches of fine wavelets run over the
+// water towards the house and die out, and between them it lies almost still.
+float breath(vec2 p){
+  vec2 q=p*vec2(.052,.075)-vec2(.021,-.034)*time;
+  float a=texture2D(noiseMap,q*.31).r,b=texture2D(noiseMap,q*.83+.37).g;
+  return smoothstep(.47,.68,.62*a+.38*b);
+}
+vec2 wavelets(vec2 p){
+  // Four short trains that fan out around the wind; each keeps its own pace.
+  vec2 lean=vec2(0.);
+  for(int i=0;i<4;i++){
+    float k=9.+6.5*float(i),turnBy=2.28+(float(i)-1.5)*.42;
+    vec2 way=vec2(cos(turnBy),sin(turnBy));
+    float bend_=2.6*texture2D(noiseMap,p*.05+float(i)*.21).b;
+    lean+=way*cos(k*dot(way,p)+bend_*3.1-time*sqrt(9.8*k))*(.036-.005*float(i));
+  }
+  return lean;
+}
 vec3 surface(vec2 p,float far){
   const float e=.05;
   float h=ripple(p),fade=1./(1.+.0012*far*far);
   vec2 d=vec2(ripple(p+vec2(e,0.))-h,ripple(p+vec2(0.,e))-h)/e;
-  return normalize(vec3(-d.x,28./(fade*(1.+2.*rainfall)),-d.y));
+  // In the lee of the terrace the water is calmer; from afar the wavelets blur.
+  float open_=smoothstep(hi.x+.2,mix(hi.x,lo.x,.55),p.x);
+  vec2 lean=d*fade*(1.+2.*rainfall)/28.
+    +wavelets(p)*(.12+.88*breath(p))*(.35+.65*open_)/(1.+.0035*far*far);
+  return normalize(vec3(-lean.x,1.,-lean.y));
 }
 // Light gathered into a moving net by the ripples above.
 float net(vec2 p,float t){

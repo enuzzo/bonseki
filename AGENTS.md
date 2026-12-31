@@ -85,6 +85,21 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
 - A place can be small. Fifty metres of one quiet street, done completely, are worth more than a district. The first such
   goal is parked in `$PAYLOAD_DIR/traguardi/strada-neve/`: a street at night in the snow, for when the primitives are ready.
 
+## Real things, placed by rules
+
+enuzzo, 2026-12-31: rules alone never give real variety. Water, terrain and the growth of plants stay procedural; walls,
+street furniture, signs, lanterns, bridges and furniture become real objects, modelled one by one with photographed
+materials. Rules only decide where a thing stands, how many there are, how it is turned, tinted and worn.
+
+- One object repeated forty times looks as false as a generated one: three to five true variants of whatever repeats.
+- Codex models them in Blender, one closed job per set, never in its persistent mode: a brief with names, sizes, triangle
+  limits and photographs of the real thing, a list of what gets an object rejected, two passes, stop. Whoever leads opens
+  every preview beside the photographs and sends back what fails. Sources and briefs are archived in the payload.
+- `tools/props.py` turns a set (GLB and atlas) into `src/props/`; `src/props/props.mjs` places it, `props.js` draws it.
+  Sets load after the scene is on screen. Next step: textures that stay compressed on the graphics card (KTX2), lighter
+  versions for far away, nearest things first.
+- `src/render/lamps.js` holds the small lamps (spots, lanterns, fires), each with a place in space, forty at most.
+
 ## Goals for later
 
 - Weather leaves traces (enuzzo, 2026-12-31). Today rain and snow fall and nothing answers. Rain should gather on roofs and
