@@ -236,6 +236,7 @@ export default function Scelta({
       <Tasto
         icona={Hand}
         testo="Sposta"
+        title="Sposta · per camminare W A S D, Q ed E per scendere e salire"
         aria-pressed={modo === "sposta"}
         disabled={!pronto}
         onClick={comando(() => muovi("sposta"))}

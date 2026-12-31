@@ -227,7 +227,7 @@ export function Tools({
           -1,
           Hand,
           "Mano",
-          "Sposta vista · Trascina col destro o con Spazio",
+          "Sposta vista · Trascina col destro o con Spazio, cammina con W A S D",
           tool === -1,
           (el) => select(-1, el),
         )}

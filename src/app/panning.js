@@ -5,7 +5,7 @@ import { MOUSE, TOUCH, MathUtils } from "three";
 // Resolve intent BEFORE either focus or the drawing tools see pointerdown.
 export function cameraHand(
   controls,
-  { hide, move, depth, bounds, painting, shiftForTool, freeHeight },
+  { hide, move, depth, bounds, painting, shiftForTool, freeHeight, free },
 ) {
   const surface = controls.domElement,
     camera = controls.object;
@@ -136,6 +136,7 @@ export function cameraHand(
   // The target may be off centre, but a long swipe cannot lose the entire
   // square. Move both ends of the arm together to keep the viewing angle.
   controls.addEventListener("change", () => {
+    if (free?.()) return;
     const [span, level, clearance, depth = span] = bounds();
     const reach = Math.max(span, depth);
     const t = controls.target;

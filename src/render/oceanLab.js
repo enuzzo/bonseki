@@ -52,6 +52,7 @@ import { currentMap } from "../water/trace";
 import { wakeMap } from "../water/eddy.mjs";
 import { seaState } from "../water/seaState.mjs";
 import { cameraHand } from "../app/panning";
+import { walker } from "../app/walking.mjs";
 import { dunePlants } from "../plants/dunes";
 import { copyWithSwash } from "../water/swash";
 import { riverReader } from "../water/river.mjs";
@@ -739,6 +740,8 @@ export function oceanLab(
   let tap = null,
     focusFlash;
   let clearance = () => 0.55;
+  let footing = () => 0;
+  let walk = null;
   const hand = cameraHand(ctl, {
     hide() {
       planting?.hide();
@@ -760,6 +763,7 @@ export function oceanLab(
       ctl.getDistance() < macroStart || photograph.pinnedDepth() > 0,
     bounds: () => [ground.hx + 1, s.level, clearance(), ground.hz + 1],
     shiftForTool: () => api.tool === 9,
+    free: () => walk?.active,
     painting: () =>
       painting || planting?.active || builder?.active || roads?.active,
   });
@@ -846,7 +850,24 @@ export function oceanLab(
     },
     true,
   );
+  walk = walker(ctl, {
+    start() {
+      autoFocus();
+      closeUp = false;
+      desired = 0;
+      ctl.zoomToCursor = true;
+    },
+    room: () => [
+      ground.hx,
+      ground.hz,
+      s.level + clearance(),
+      s.level + Math.max(ground.hx, ground.hz) * 1.2,
+    ],
+    houses: () => s.houses,
+    base: (x, z) => footing(x, z),
+  });
   function reset() {
+    walk.leave();
     autoFocus();
     closeUp = false;
     ctl.target.set(0, -3.3, 0);
@@ -1970,6 +1991,7 @@ export function oceanLab(
     },
     compose(frame) {
       if (!frame) return;
+      walk.leave();
       const site = frame.site;
       const y = site ? height(site[0], site[2]) : 0;
       const point = (p) => [p[0], p[1] + y, p[2]];
@@ -1989,6 +2011,7 @@ export function oceanLab(
       dirty = true;
     },
     sideLight() {
+      walk.leave();
       const arm = camera.position.clone().sub(ctl.target);
       const angle = Math.atan2(un.sun.value.x, un.sun.value.z) - 1.11;
       const radius = arm.length() * Math.cos(0.58);
@@ -2036,6 +2059,7 @@ export function oceanLab(
     },
     location: vessel.location,
     focus() {
+      walk.leave();
       autoFocus();
       closeUp = true;
       const [x, z] = vessel.location();
@@ -2053,6 +2077,7 @@ export function oceanLab(
     seeFish() {
       const center = school.center();
       if (!center) return false;
+      walk.leave();
       autoFocus();
       closeUp = false;
       ctl.zoomToCursor = true;
@@ -2083,6 +2108,7 @@ export function oceanLab(
   const ray = new T.Raycaster();
   const readY = (i) => positions.getY(i);
   const height = liveHeight(readY, laid);
+  footing = height;
   clearance = () => {
     if (closeUp) return 0.55;
     const { x, z } = camera.position;
@@ -2463,6 +2489,7 @@ export function oceanLab(
       );
     }
     dolly(Math.max(0, dt));
+    if (walk.step(Math.max(0, Math.min(dt, 0.1)))) dirty = true;
     if (closeUp && !s.boatMode) reset();
     un.eye.value.copy(camera.position).sub(ctl.target).normalize();
     if (api.tool === 8) builder.draw(dirty, !hand.active && !reveal);
@@ -2837,6 +2864,10 @@ export function oceanLab(
       uniforms: un,
       sun,
       sky,
+      eye: () => ({
+        camera: camera.position.toArray(),
+        target: ctl.target.toArray(),
+      }),
       pose: (eye, target) =>
         api.compose({ eye, target, pin: target, anchor: [0.5, 0.5] }),
       get state() {
