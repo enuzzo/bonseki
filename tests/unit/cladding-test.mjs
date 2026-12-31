@@ -52,11 +52,12 @@ for (let i = 0; i < n; i++)
 // The same place twice is the same rock.
 assert.deepEqual(clad(s, ground).mesh.position, P);
 
-// Nothing stands taller than a step within the clear strip around the house.
+// Level where people walk around the house, natural boulders on the brink.
 const [h] = s.houses,
   { local } = frame(h),
   floor = ground(h.x, h.z);
-let near = 0;
+let near = 0,
+  tallest = 0;
 for (let i = 0; i < n; i++) {
   const [a, b] = local(P[3 * i], P[3 * i + 2]);
   const away = Math.hypot(
@@ -65,12 +66,19 @@ for (let i = 0; i < n; i++) {
   );
   if (away > shelf.free || P[3 * i] < h.x) continue;
   near++;
+  const over = P[3 * i + 1] - Math.max(floor, ground(P[3 * i], P[3 * i + 2]));
+  tallest = Math.max(tallest, over);
+  if (away > shelf.level) {
+    assert(over < shelf.brink + 0.35, `boulder ${over.toFixed(2)} m tall`);
+    continue;
+  }
   assert(
     P[3 * i + 1] < Math.max(floor, ground(P[3 * i], P[3 * i + 2])) + 0.35,
     `rock ${(P[3 * i + 1] - floor).toFixed(2)} m above the floor`,
   );
 }
 assert(near > 500, "the house stands on rock");
+assert(tallest > 0.4, "the brink was swept clean");
 
 // On flat ground a face keeps its size: a slope must not stretch it either.
 const one = { ...s, houses: [], faces: [[1, 0, 0, 0, 1, 0]] };

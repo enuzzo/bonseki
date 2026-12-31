@@ -1,4 +1,5 @@
 import { defaults, springLimit } from "./setup.mjs";
+import { crisp } from "../render/optics.mjs";
 import { preference, profiles } from "./governor.mjs";
 import { Table, Swatch } from "./studio";
 import { edition, feature, labTitle, onPages } from "./version.mjs";
@@ -1164,7 +1165,7 @@ function App({ book }) {
                   ][preview]
                 }
               </small>
-              {row("tilt", "Tilt-shift", 0, 100, "%")}
+              {row("tilt", "Sfocatura", 0, 100, "%")}
               {s.tilt > 0 && (
                 <>
                   {autoTilt && row("miniature", "Miniatura", 0, 100, "%")}
@@ -1190,8 +1191,7 @@ function App({ book }) {
                     api.autoFocus();
                     showGuide(false);
                     change({
-                      tilt: 56,
-                      miniature: 50,
+                      ...crisp,
                       macro: 100,
                       focus: 0,
                       iris: 0,

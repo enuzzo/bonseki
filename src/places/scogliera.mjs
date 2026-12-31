@@ -49,7 +49,6 @@ export const cliffHouse = () => ({
   season: 2,
   cloud: 8,
   clarity: 88,
-  tilt: 31,
   litRooms: 95,
   houses: [
     home({

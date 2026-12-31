@@ -6,6 +6,7 @@ import colourURL from "../land/scans/granite-colour.webp";
 import detailURL from "../land/scans/granite-detail.webp";
 import { tactile, rockStage } from "./material.js";
 import { winter, seasons } from "../weather/winter";
+import { skin } from "./surfaces.js";
 
 const FACES = 2;
 function sheet(data, side) {
@@ -60,6 +61,8 @@ export function scannedRock(u, arrived) {
     ])
       s.uniforms[k] = u[k];
     s.uniforms.scan = scan;
+    s.uniforms.skins = u.skins ?? { value: null };
+    s.uniforms.skinned = u.skinned ?? { value: 0 };
     s.vertexShader =
       "attribute vec4 wear; attribute vec2 tone; varying vec4 worn; varying vec2 sheetUV; flat varying float faceKind; varying float faceTone; varying vec3 rockP;\n" +
       s.vertexShader.replace(
@@ -69,6 +72,7 @@ export function scannedRock(u, arrived) {
     s.fragmentShader =
       winter +
       tactile +
+      skin +
       `uniform sampler2D noiseMap; uniform highp sampler2DArray scan; uniform float sea,rain,rockForm;
        varying vec4 worn; varying vec2 sheetUV; flat varying float faceKind; varying float faceTone; varying vec3 rockP;
        // The baked relief, in the axes the photograph has on this triangle.
@@ -107,6 +111,9 @@ export function scannedRock(u, arrived) {
         rock*=mix(.84,1.1,smoothstep(.32,.66,wide.g))*(.93+.14*faceTone);
         float salt=smoothstep(.56,.7,grain.r),pepper=smoothstep(.6,.74,grain.g);
         rock*=1.+.16*salt-.26*pepper;
+        // The scan stops at a centimetre. Nearer, a photograph of stone goes on.
+        vec4 close=skinRound(rockP*1.7,faceNormal,6);
+        rock*=mix(vec3(1.),close.rgb,.6);
         float level=faceNormal.y+.25*(hand.b-.5);
         // Iron and lichen: thin, in patches, never under the reach of the spray.
         float dry=smoothstep(1.2,3.6,rise+2.*(wide.b-.5));
@@ -132,7 +139,7 @@ export function scannedRock(u, arrived) {
         rock=mix(rock,vec3(.42,.4,.35),.45*crust);
         float wet=clamp(max(max(smoothstep(.55,.05,edge),mist),.7*rain*smoothstep(.0,.5,faceNormal.y+.3)),0.,1.);
         rock*=mix(1.,.62,wet*(1.-black));
-        float faceHeight=.004*salt-.003*pepper+bank*(.01*grain.r+.012*hand.b);
+        float faceHeight=.004*salt-.003*pepper+.8*close.a+bank*(.01*grain.r+.012*hand.b);
         rock=mix(rock,vec3(.2),step(.5,rockForm));
         lean*=mix(1.,.45,bank);
         float shade=mix(.34,1.,sky)*mix(.35,1.,cavity);

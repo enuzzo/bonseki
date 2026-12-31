@@ -32,7 +32,8 @@ scanned, CC0, so they may go into the engine itself. Only pieces that match the 
 The house on the rock stands by the sea, no longer by a lake (enuzzo, 2026-12-31): Big Sur, `src/places/scogliera.mjs`.
 Its granite is the model for the rock of the other places: real scans laid over the ground by `src/land/cladding.mjs`
 (faces listed in the place, made light by `tools/scans.py`), never blocks invented by a rule. Rocks do not hug a house: its
-front stays clear, on a level shelf of the same rock. Moss and earth sit in the cracks.
+front stays walkable, on rock levelled or filled with concrete, and natural boulders remain on the brink, as at Partington
+Point. Moss and earth sit in the cracks.
 
 A place opens on its most decorated point, at its best (enuzzo, 2026-12-31). Photographs studied for a place are archived
 with their credits in its folder in the payload, never only on one Mac.
@@ -48,6 +49,9 @@ study before inventing, and finish by writing there what you learned.
 enuzzo, 2026-12-30: looking at a scene should feel like looking at real life, suspended halfway between a hyper-realistic
 photograph or film frame and a tilt-shift miniature made of real, physical objects.
 
+- No tilt-shift look (enuzzo, 2026-12-31): photographs of real dioramas are sharp from front to back, and only what stands
+  behind the model is soft. Real, hand-built dioramas are references for new places too, each with maker and source;
+  pictures made by AI are not, however beautiful.
 - Lenses are to be mastered: focal length, aperture, focus, and true macro when the camera comes near. Everything must
   hold up close, down to the pebbles of a river bed.
 - Colour carries the mood: exposure, HDR, film stocks and LUTs are ours to choose, and are judged on whole scenes.

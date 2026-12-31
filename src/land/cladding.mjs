@@ -15,10 +15,31 @@ const smooth = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 
-// Free rock in front of a wall, then how fast it may rise again.
-export const shelf = { free: 7, rise: 0.8, relief: 0.12 };
+// Around a wall: metres kept level, metres before the hill may rise again and
+// how fast, how rough the level part is, and how tall the boulders are that
+// nobody took away from the brink.
+export const shelf = {
+  level: 2.6,
+  free: 7,
+  rise: 0.8,
+  relief: 0.12,
+  brink: 1.1,
+};
 const steps = 14;
 const overlap = 0.9;
+
+// Slow hills of chance between 0 and 1, three metres apart.
+function patch(x, z, seed) {
+  const i = floor(x),
+    j = floor(z),
+    a = smooth(0, 1, x - i),
+    b = smooth(0, 1, z - j);
+  const at = (u, v) => (hashCell(u, v, seed) % 1000) / 1000;
+  return (
+    (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) +
+    (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b
+  );
+}
 
 export function clad(s, height, blocked = () => false) {
   const record = rockOf(s),
@@ -79,7 +100,11 @@ export function clad(s, height, blocked = () => false) {
     for (const { h, local, y } of homes) {
       const [a, b] = local(x, z);
       const away = hypot(max(0, abs(a) - h.w / 2), max(0, abs(b) - h.d / 2));
-      top = min(top, y + 0.02 + shelf.rise * max(0, away - shelf.free));
+      const left =
+        shelf.brink *
+        smooth(shelf.level, shelf.level + 2, away) *
+        smooth(0.5, 0.66, patch(x / 2.6, z / 2.6, s.seed + 31));
+      top = min(top, y + 0.02 + left + shelf.rise * max(0, away - shelf.free));
     }
     return top;
   }
@@ -146,15 +171,30 @@ export function clad(s, height, blocked = () => false) {
       under(x, z);
       let out = scale * S[3 * i + 2] - sunk;
       out -= max(0, 1 - (rim[i] * scale) / 1.1) * max(0.9, out + 0.6);
-      let y = q[0] + out * q[2];
-      x += out * q[1];
-      z += out * q[3];
-      const top = max(ceiling(x, z), under(x, z)[0] + 0.03);
-      // Worn level where people walk: the cracks stay, the bumps go.
-      if (y > top) {
-        flat[i] = smooth(0, 0.5, y - top);
-        y = top + shelf.relief * Math.tanh((y - top) / 1.5);
+      const [y0, n0, n1, n2] = q,
+        x1 = x,
+        z1 = z;
+      const over = (d) => {
+        x = x1 + d * n0;
+        z = z1 + d * n2;
+        return y0 + d * n1 - max(ceiling(x, z), under(x, z)[0] + 0.03);
+      };
+      let above = over(out);
+      // Worn level where people walk: the cracks stay, the bumps go. A bump is
+      // pushed back the way it came out, or it would smear along the slope.
+      if (above > 0) {
+        flat[i] = smooth(0, 0.5, above);
+        let lo = min(0, out),
+          hi = out;
+        for (let k = 0; k < 7; k++) {
+          const mid = (lo + hi) / 2;
+          if (over(mid) > 0) hi = mid;
+          else lo = mid;
+        }
+        out = lo + shelf.relief * Math.tanh(above / 1.5);
+        over(out);
       }
+      let y = y0 + out * n1;
       if (blocked(x, z, 0.15)) y = min(y, height(x, z) - 0.12);
       place[3 * i] = x;
       place[3 * i + 1] = y;

@@ -245,7 +245,6 @@ export function sakuraStreet(size = { width: 56, length: 128, pitch: 0.4 }) {
     sunTurn: 0,
     sunLift: 0,
     amber: 12,
-    tilt: 14,
     film: 1,
     shade: 70,
     contact: 94,

@@ -5,8 +5,8 @@ what you learn. It is the memory of whoever looks after photography in Bonseki.
 
 ## What it must feel like
 
-A photographer standing in front of a physical miniature, with a real lens. The eye believes the scale from depth of
-field, the hand from how the camera starts and stops, the memory from how film treats light. Anything a viewer notices as
+A photographer standing in front of a physical miniature, with a real lens. The eye believes the scale from materials,
+light and detail that hold up everywhere, the hand from how the camera starts and stops, the memory from how film treats light. Anything a viewer notices as
 an effect is too strong.
 
 ## The camera we simulate
@@ -17,8 +17,12 @@ develops, `src/render/film.mjs` holds the stocks, `src/water/reflection.mjs` blu
 
 ## Rules
 
-- **Blur has a size, in per cent of the height of the frame.** A miniature shows at least 1.4 at the top and the bottom;
-  under 0.3 nobody sees it. Real macro reaches 5. Say the number when you propose a change.
+- **The whole model is sharp** (enuzzo, 2026-12-31, comparing our frames with photographs of real dioramas: tilt-shift "is a
+  fake effect"). Whoever photographs a model stops down or stacks, so front, middle and back hold; only what stands
+  behind the model is soft. `crisp` in `src/render/optics.mjs` gives every place a tenth of the real blur and no
+  `miniature`. Sharpness hides nothing: look for the defects that blur used to cover.
+- **Blur has a size, in per cent of the height of the frame.** Under 0.3 nobody sees it. Say the number when you propose
+  a change.
 - **Focus is pulled, not switched.** It moves in 1/distance, along an S, in 0.45 to 1.1 s, and never overshoots.
 - **One focus for everything.** Lens, water and dust read the same distance. A reflection is as far as the path of its
   light: camera to water plus water to object.
@@ -30,10 +34,9 @@ develops, `src/render/film.mjs` holds the stocks, `src/water/reflection.mjs` blu
   head and halves its speed every 0.11 s (`src/app/coasting.mjs`); held still first, it stays put, and it
   never runs further than a third of the gesture.
 - **Grain lives in the mid-tones**, fades in white and black, and moves.
-- **A table seen from above looks like a model.** `miniature` in the state of a place, 50 by default (enuzzo chose it on
-  2026-12-31 between three degrees): the lens tilts the other way, 5 degrees, and opens. It fades out when the camera comes
-  down or near, and does nothing with a lens set by hand. Projects saved before it have 0.
-- **Closer means less in focus**, down to the diffraction floor: keep N(1+m) under 32.
+- **`miniature` is off** in every place. It tilts the lens the other way, 5 degrees, on a table seen from above; enuzzo
+  chose it and dropped it the same day, 2026-12-31. It stays as a control, and for projects saved with it.
+- **Closer means a little less in focus**, never so much that the thing one came to see goes soft.
 - Left out on purpose: distortion, coloured fringes, anamorphic streaks, dirt on the glass. They say "filter".
 
 ## How the lens is built
@@ -54,6 +57,7 @@ with one number. Dust and stray light are added in linear light; `printing` mete
 3. No grain on the film stocks.
 4. Zoom arrives eased, but the wheel starts at full speed.
 5. A pixel on an edge takes its blur from one sample out of four, so thin bright edges can still twinkle.
+6. With the whole model sharp, thin edges flicker more in motion (borgo, slow orbit: 0.54 before, 0.89 now).
 
 Strike one out when it is solved, with the commit.
 

@@ -17,6 +17,11 @@ export function setLensRange(vec, { near, far }) {
   return vec.set(near, far, far - near, near * far);
 }
 
+// How much blur a place is shown with. Photographs of real models are taken at
+// f/16 or stacked: the whole model is sharp and only what stands behind it is
+// soft. A tenth of the real blur is left, and it shows a hand away from a stone.
+export const crisp = { tilt: 5, miniature: 0 };
+
 export const stand = Math.hypot(64, 100.3, 144);
 // At the closest stop the target is still beyond the focal length of
 // the 58 mm equivalent lens. Camera bookmarks use the same limit.

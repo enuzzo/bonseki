@@ -1,3 +1,4 @@
+import { crisp } from "../render/optics.mjs";
 import { neonQuarter } from "./yokocho.mjs";
 import { sakuraStreet } from "./sakura.mjs";
 import { forra } from "./forra.mjs";
@@ -49,7 +50,7 @@ const sow = (seed, plants) =>
     ),
   );
 function place(id, name, eye, target, pin, world, formerly) {
-  const state = readState({ stage: 1, miniature: 50, ...world });
+  const state = readState({ stage: 1, ...world, ...crisp });
   return {
     id,
     name,
@@ -83,7 +84,6 @@ export const places = [
       depth: 4,
       relief: 7,
       theme: 5,
-      tilt: 29,
       density: 58,
       treeKind: 0,
       treeSize: 81,
@@ -216,7 +216,6 @@ export const places = [
       weather: 0,
       cloud: 11,
       clarity: 94,
-      tilt: 36,
       density: 88,
       reef: 0,
       spume: 85,
@@ -282,7 +281,6 @@ export const places = [
       sunTurn: -35,
       amber: 33,
       season: 2,
-      tilt: 26,
       growth: 51,
       rockiness: 78,
       boatMode: 0,
