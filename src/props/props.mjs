@@ -10,6 +10,16 @@ import { belongings, reach } from "../buildings/coast-house.mjs";
 const { PI, atan2, floor, hypot, max } = Math;
 
 export const sets = {
+  poles: [
+    "cable_span",
+    "fire_box",
+    "meter_box",
+    "pole_lamp",
+    "pole_plain",
+    "pole_steel",
+    "pole_transformer",
+    "street_lamp_globes",
+  ],
   terrace: [
     "cushion",
     "dining_chair",
@@ -57,15 +67,19 @@ const order = Object.entries(sets).flatMap(([set, names]) =>
 );
 export const kindOf = new Map(order.map(({ name }, i) => [name, i]));
 export const thing = (k) => order[k];
-// Kind, x, y, z, turn, scale, how far it leans along x and z, chance.
-export const STRIDE = 9;
+// Kind, x, y, z, turn, scale, how far it leans along x and z, chance, and how
+// much longer it is made along its own x, as a cable between two poles.
+export const STRIDE = 10;
 
 // A file of tools/props.py: arrays that point into the buffer.
 export function unpackSet(buffer) {
   const size = new Uint32Array(buffer, 0, 1)[0],
-    { names, sizes } = JSON.parse(
-      new TextDecoder().decode(new Uint8Array(buffer, 4, size)),
-    );
+    {
+      names,
+      sizes,
+      unit = 1e-4,
+      tinted,
+    } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, size)));
   let at = 4 + size;
   const take = (Kind, n) => {
     const a = new Kind(buffer, at, n);
@@ -76,10 +90,11 @@ export function unpackSet(buffer) {
     sizes.map(([n, m], i) => [
       names[i],
       {
-        position: Float32Array.from(take(Int16Array, 3 * n), (v) => v * 1e-4),
+        position: Float32Array.from(take(Int16Array, 3 * n), (v) => v * unit),
         uv: take(Uint16Array, 2 * n),
         normal: take(Int8Array, 4 * n),
         index: take(Uint16Array, m),
+        tint: tinted ? take(Uint8Array, 4 * n) : null,
       },
     ]),
   );
@@ -209,11 +224,23 @@ const at = (world, x, y, z) => {
   return [a, y, b];
 };
 
-export function setOut(s, district, surfaceAt, foot) {
+export function setOut(s, district, surfaceAt, foot, standing = []) {
   const out = [],
     light = lamps();
-  const put = (name, x, y, z, turn, scale = 1, ex = 0, ez = 0, chance = 0.5) =>
-    out.push(kindOf.get(name), x, y, z, turn, scale, ex, ez, chance);
+  const put = (
+    name,
+    x,
+    y,
+    z,
+    turn,
+    scale = 1,
+    ex = 0,
+    ez = 0,
+    chance = 0.5,
+    long = 1,
+  ) => out.push(kindOf.get(name), x, y, z, turn, scale, ex, ez, chance, long);
+  // What the streets have already found a place for.
+  for (const thing of standing) put(...thing);
   for (const { h, y } of district) {
     if (h.stair || h.style !== 6) continue;
     const { world } = frame(h),

@@ -550,7 +550,13 @@ export function populate({
   const ivy =
     hangingIvy(s, surfaceAt) ??
     curtains(s, surfaceAt, overReach(s.houses, blocked));
-  const { props, lamps } = setOut(s, district, surfaceAt, shadeFoot);
+  const { props, lamps } = setOut(
+    s,
+    district,
+    surfaceAt,
+    shadeFoot,
+    ways.standing,
+  );
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {
     // outcrops counts candidates, excluding shoreline gravel. Report

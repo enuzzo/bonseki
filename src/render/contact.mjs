@@ -61,7 +61,7 @@ export function poolColours(luma, district, ways, known, bed) {
       // A shop light belongs to this floor. A pole is already surveyed
       // in world space. Keep the lamp off the ocean and the roof out of it.
       const y = h ? height + h.base - bed(x, z) : height - bed(x, z);
-      if (y > 4.7 || y <= 0) continue;
+      if (y > (h ? 4.7 : 5.6) || y <= 0) continue;
       const radius = 1 / sqrt(inverse);
       const span = 0.86 * radius + 0.57;
       const ax = (p.hx + x) * pitch - 0.5,

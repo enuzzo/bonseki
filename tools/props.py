@@ -2,10 +2,13 @@
 
     python tools/props.py <folder with set.glb, colour.png, normal.png, orm.png> <name>
 
-Writes src/props/<name>.bin (tenths of a millimetre, one shared atlas) and two
-pictures: colour, with the cut-out of the leaves in its alpha, and relief, which
-holds the normal in red and green and the roughness in blue. The small shadows
-between threads and grains go into the colour, where a browser reads them free.
+Writes src/props/<name>.bin (tenths of a millimetre, or as fine as the largest
+object allows, one shared atlas) and two pictures: colour, with the cut-out of
+the leaves in its alpha, and relief, which holds the normal in red and green and
+the roughness in blue. The small shadows between threads and grains go into the
+colour, where a browser reads them free. Roughness 1 is kept for the glass and
+the paper of lamps: in a set with `lamps` in props.js that is what shines at
+night, so nothing else in it may come near.
 """
 
 import json
@@ -35,24 +38,40 @@ def read(i):
     return np.frombuffer(data, kind, a["count"] * w, at).reshape(-1, w)
 
 
+nodes = sorted((n for n in gltf["nodes"] if "mesh" in n), key=lambda n: n["name"])
+pieces = [p for n in nodes for p in gltf["meshes"][n["mesh"]]["primitives"]]
+reach = max(abs(read(p["attributes"]["POSITION"])).max() for p in pieces)
+unit = max(1, int(np.ceil(reach / 3.27))) / 1e4
+tinted = any("COLOR_0" in p["attributes"] for p in pieces)
 names, sizes, parts = [], [], []
-for node in sorted((n for n in gltf["nodes"] if "mesh" in n), key=lambda n: n["name"]):
+for node in nodes:
     assert not {"translation", "rotation", "scale", "matrix"} & node.keys(), node["name"]
     (piece,) = gltf["meshes"][node["mesh"]]["primitives"]
     at = piece["attributes"]
     P, N, U = (read(at[k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0"))
     I = read(piece["indices"]).ravel()
-    assert abs(P).max() < 3.27 and len(P) < 65536 and U.min() >= 0 and U.max() <= 1
+    assert len(P) < 65536 and U.min() >= 0 and U.max() <= 1
     names.append(node["name"])
     sizes.append([len(P), len(I)])
     # The normal is stored with a fourth byte so that every row stays aligned.
     parts += [
-        np.round(P * 1e4).astype("<i2").tobytes(),
+        np.round(P * round(1 / unit)).astype("<i2").tobytes(),
         np.round(U * 65535).astype("<u2").tobytes(),
         np.pad(np.round(N * 127).astype("i1"), ((0, 0), (0, 1))).tobytes(),
         I.astype("<u2").tobytes(),
     ]
-head = json.dumps({"names": names, "sizes": sizes}, separators=(",", ":")).encode()
+    if tinted:
+        C = read(at["COLOR_0"]) if "COLOR_0" in at else np.ones((len(P), 4), "<f4")
+        if C.dtype.kind == "u":
+            C = C / np.iinfo(C.dtype).max
+        C = np.pad(C[:, :3], ((0, 0), (0, 1)), constant_values=1)
+        parts.append(np.round(C.clip(0, 1) * 255).astype("u1").tobytes())
+about = {"names": names, "sizes": sizes}
+if unit != 1e-4:
+    about["unit"] = round(unit, 4)
+if tinted:
+    about["tinted"] = 1
+head = json.dumps(about, separators=(",", ":")).encode()
 head += b" " * (-(len(head) + 4) % 4)
 # Halves of a word: positions and indices come in odd numbers.
 body = b"".join(p + b"\0" * (-len(p) % 4) for p in parts)

@@ -1,5 +1,6 @@
 // Utilities follow the path survey. Furniture sits on dry, near-level
 // sections only, clear of approach ramps, junctions and the whole eave.
+import { hashCell } from "../land/landform.mjs";
 import { plate } from "../land/plate.mjs";
 import { plateOf } from "../render/ground-ray.mjs";
 import { hollyFern, azalea } from "../plants/tea-planting.mjs";
@@ -94,78 +95,54 @@ function pole(g, x, y, z, h, plain = false) {
     );
   g.box(x, y + h - 0.035, z, 0.159, 0.061, 0.16, metal, zinc);
 }
-function utility(g, p, w, h, signboard) {
-  const [x, z] = feet(p, w);
-  const t = Math.sign(w);
+// A utility pole of src/props/poles, and what the builder adds to it: the light
+// of its lamp, and a sign in the alleys. w is how far it stands from the middle.
+const SPAN = 6.18, // where the telephone cables are clamped
+  WIRE = 8.77, // the grooves of the insulators on the upper arm
+  lampOf = {
+    // The new lamps of the city are white, the old ones still are not.
+    pole_transformer: { up: 5.12, out: 1.21, hue: 0xdce9ff, power: 9.5 },
+    pole_lamp: { up: 4.93, out: 1.33, hue: 0xffc27a, power: 8.6 },
+  };
+function utility(g, standing, p, w, kind, chance, signboard) {
+  const [x, z] = feet(p, w),
+    t = Math.sign(w),
+    // Its front looks at the street.
+    turn = atan2(-t * p.dz, t * p.dx);
+  standing.push([kind, x, p.floor, z, turn, 1, 0, 0, chance]);
   g.at(x, p.floor, z, bearing(p), () => {
-    pole(g, 0, 0, 0, h);
-    g.box(-t * 0.059, h - 0.36, 0, 0.463, 0.071, 0.089, metal, zinc);
-    for (const k of [-1, 0, 1])
-      g.rod(
-        [k * 0.125 - t * 0.06, h - 0.332, 0],
-        [k * 0.125 - t * 0.06, h - 0.207, 0],
-        0.066,
-        stone,
-        ivory,
-        6,
-      );
-    g.box(0, h - 1.11, 0.161, 0.214, 0.523, 0.188, metal, zinc);
-    for (let j = 0; j < 3; j++)
-      g.box(0, h - 1.01 - j * 0.046, 0.258, 0.135, 0.021, 0.012, metal, iron);
-    g.rod([0, h - 0.332, 0], [0, h - 0.528, 0.284], 0.026, metal, black);
-    g.rod([0, h - 0.528, 0.284], [0, h - 0.903, 0.18], 0.026, metal, black);
-    if (signboard) {
-      g.box(-0.29 * t, 3.257, 0, 0.66, 0.066, 0.049, metal, iron);
-      g.box(-0.29 * t, 2.489, 0, 0.66, 0.059, 0.046, metal, iron);
-      panel(g, -0.321 * t, 2.871, 0, 0.488, 0.729, 62, true, true);
-      g.panelLight(
-        -0.321 * t,
-        2.871,
-        0,
-        0x74d9ff,
-        0.67,
-        1.62,
-        0.488,
-        0.729,
-        true,
-      );
-      g.isolated(0, () => {
-        for (const y of [2.489, 3.257]) {
-          g.rod([0, y - 0.045, 0], [0, y + 0.045, 0], 0.151, metal, iron, 8);
-          g.rod(
-            [-0.128 * t, y, -0.04],
-            [-0.128 * t, y, 0.04],
-            0.033,
-            metal,
-            zinc,
-            6,
-          );
-        }
-      });
-    } else {
-      const offset = t * 0.604;
-      g.rod([0, 3.347, 0], [-offset, 3.668, 0], 0.047, metal, iron);
-      g.rod([-offset, 3.668, 0], [-offset, 3.511, 0], 0.059, metal, iron);
-      g.rod(
-        [-offset, 3.524, 0],
-        [-offset, 3.397, 0],
-        0.111,
-        metal,
-        0x4b4846,
-        8,
-        3.35,
-      );
-      g.rod(
-        [-offset, 3.394, 0],
-        [-offset, 3.355, 0],
-        0.261,
-        filament,
-        0xffdb94,
-        8,
-      );
-      g.source(-offset, 3.34, 0, 0xffd692, 6.34, 3.95);
+    const lamp = lampOf[kind];
+    if (lamp) g.source(-t * lamp.out, lamp.up, 0, lamp.hue, lamp.power, 5.7);
+    if (!signboard) return;
+    for (const y of [2.489, 3.257]) {
+      g.box(-0.36 * t, y, 0, 0.6, 0.05, 0.046, metal, iron);
+      g.rod([0, y - 0.045, 0], [0, y + 0.045, 0], 0.325, metal, iron, 12);
     }
+    panel(g, -0.42 * t, 2.871, 0, 0.488, 0.729, 62, true, true);
+    g.panelLight(-0.42 * t, 2.871, 0, 0x74d9ff, 0.67, 1.62, 0.488, 0.729, true);
   });
+}
+// From pole to pole: the bundle of the telephones, and higher up, from one arm
+// to the next, the three wires of the current.
+function lines(g, standing, a, b, arms) {
+  const dx = b[0] - a[0],
+    dz = b[2] - a[2],
+    far = hypot(dx, dz),
+    rise = (b[1] - a[1]) / far;
+  standing.push([
+    "cable_span",
+    (a[0] + b[0]) / 2,
+    (a[1] + b[1]) / 2 + SPAN,
+    (a[2] + b[2]) / 2,
+    atan2(-dz, dx),
+    1,
+    (-rise * dx) / far,
+    (-rise * dz) / far,
+    0.5,
+    hypot(far, b[1] - a[1]) / 10,
+  ]);
+  for (const [from, to] of arms)
+    dropwire(g, from, to, 0.014, 0.0011 * far * far, 14);
 }
 function lanternString(g, p, r, n, colour, arch) {
   const h = arch ? 3.548 : 3.446;
@@ -731,7 +708,16 @@ function roundCorner(mask, { c, d, x, z, u, v, radius }, plane) {
     }
 }
 
-export function streetDetails(g, state, bed, plots, foot, mask, views = []) {
+export function streetDetails(
+  g,
+  state,
+  bed,
+  plots,
+  foot,
+  mask,
+  views = [],
+  standing = [],
+) {
   if (!g || !state.paths.some((v) => v.paving >= 3)) return;
   const plane = plate(state);
   const network = streets(state.paths, plane);
@@ -788,8 +774,8 @@ export function streetDetails(g, state, bed, plots, foot, mask, views = []) {
     function paint(p, operation) {
       g.at(p.x, p.floor, p.z, bearing(p), operation);
     }
-    function spaceFor(p) {
-      for (const s of [-1, 1]) {
+    function spaceFor(p, side) {
+      for (const s of side ? [side] : [-1, 1]) {
         const [x, z] = feet(p, poleLine * s);
         if (!clear(x, z, 0.854)) return false;
       }
@@ -823,41 +809,60 @@ export function streetDetails(g, state, bed, plots, foot, mask, views = []) {
     const side = (path.id % 2 ? 1 : -1) * (alley ? -1 : 1);
     const count = Math.max(2, ceil(L / (alley ? 11.02 : 10.25)));
     for (let i = 0; i < count; i++) {
-      const p = sample(3.358 + ((L - 6.716) * i) / (count - 1));
+      // Whoever sets a pole and finds a door there moves a step along.
+      const aim = 3.358 + ((L - 6.716) * i) / (count - 1),
+        p =
+          L >= 10.22 &&
+          [0, 1, -1, 2, -2, 3, -3]
+            .map((step) => sample(aim + step))
+            .find((q) => valid(q, poleLine, 0.924) && spaceFor(q, side));
       const w = poleLine * side;
-      if (L < 10.22 || !valid(p, poleLine, 0.924) || !spaceFor(p)) {
-        prev = null;
-        continue;
-      }
-      const height = 4.83 + ((i + path.id) % 3) * 0.233;
-      utility(g, p, w, height, alley && i % 3 === 2);
+      if (!p) continue;
+      const sign = alley && i % 3 === 2,
+        kind = sign
+          ? "pole_plain"
+          : (i + path.id) % 2
+            ? "pole_lamp"
+            : "pole_transformer";
+      utility(
+        g,
+        standing,
+        p,
+        w,
+        kind,
+        (hashCell(path.id, i, 3) % 1000) / 1000,
+        sign,
+      );
       post(p, side);
       if (prev) {
         const [x, z] = feet(p, w),
           [a, b] = feet(prev.p, w);
         const dist = hypot(a - x, b - z);
-        let join =
-          dist > 2.66 && dist < 13.07 && dist > 0.92 * (p.at - prev.p.at);
-        for (let j = 0; join && j <= 10; j++) {
-          const t = j / 10;
+        let join = dist > 2.66 && dist < 24 && dist > 0.92 * (p.at - prev.p.at);
+        for (let j = 0; join && j <= 20; j++) {
+          const t = j / 20;
           const u = a + t * (x - a),
             v = b + t * (z - b);
           join =
             clear(u, v, 0.85) && bed(u, v) < min(p.floor, prev.p.floor) + 1.4;
         }
-        if (join)
-          for (let k = 0; k < 3; k++) {
-            const offset = w - side * (0.182 - 0.114 * k);
-            dropwire(
-              g,
-              point(prev.p, offset, prev.height - 0.234),
-              point(p, offset, height - 0.234),
-              k === 0 ? 0.033 : 0.018,
-              dist * (0.039 + 0.017 * k),
-            );
-          }
+        if (join) {
+          const wired = lampOf[kind] && lampOf[prev.kind];
+          lines(
+            g,
+            standing,
+            [a, prev.p.floor, b],
+            [x, p.floor, z],
+            wired
+              ? [0.28, 0.84, 1.5].map((out) => [
+                  point(prev.p, w - side * out, WIRE),
+                  point(p, w - side * out, WIRE),
+                ])
+              : [],
+          );
+        }
       }
-      prev = { p, height };
+      prev = { p, kind };
     }
     for (let i = 1; i < road.cuts.length; i++) {
       const a = road.cuts[i - 1].at,

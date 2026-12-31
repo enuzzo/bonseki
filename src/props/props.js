@@ -4,6 +4,8 @@ import * as T from "three";
 import { winter, seasons } from "../weather/winter";
 import { plateGLSL } from "../land/plate.mjs";
 import { thing, unpackSet, STRIDE } from "./props.mjs";
+import polesColour from "./poles-colour.webp";
+import polesRelief from "./poles-relief.webp";
 import terraceColour from "./terrace-colour.webp";
 import terraceRelief from "./terrace-relief.webp";
 import gardenColour from "./garden-colour.webp";
@@ -12,6 +14,12 @@ import bedsColour from "./beds-colour.webp";
 import bedsRelief from "./beds-relief.webp";
 
 const files = {
+  poles: {
+    shapes: new URL("./poles.bin", import.meta.url),
+    colour: polesColour,
+    relief: polesRelief,
+    lamps: true,
+  },
   terrace: {
     shapes: new URL("./terrace.bin", import.meta.url),
     colour: terraceColour,
@@ -45,7 +53,7 @@ export function showProps(scene, un, dress, repaint) {
     current = null;
 
   function material(name) {
-    const { leaves } = files[name],
+    const { leaves, lamps } = files[name],
       relief = { value: null };
     const m = new T.MeshStandardMaterial({
       map: new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1),
@@ -112,6 +120,8 @@ export function showProps(scene, un, dress, repaint) {
           if(naturalLight<.84&&rooms>0.){
             float lux=rooms*(1.-smoothstep(.05,.84,naturalLight))*(texture2D(spillMap,plateUV(propP.xz)).r*(.25+.5*smoothstep(-.4,.7,upright.y))+.03);
             totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.47,.169)*lux;
+            // The glass and the paper of a lamp, lit from inside.
+            ${lamps ? "" : "//"}totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.8,.55)*smoothstep(.965,.99,fine.b)*rooms*(1.-smoothstep(.05,.84,naturalLight))*2.6;
           }`,
           );
     };
@@ -138,6 +148,7 @@ export function showProps(scene, un, dress, repaint) {
     const shapes = unpackSet(buffer),
       look = material(name);
     look.m.map = colour;
+    look.m.vertexColors = Object.values(shapes).some((a) => a.tint);
     if (f.leaves) look.depth.map = colour;
     look.relief.value = relief;
     const forms = {};
@@ -146,6 +157,8 @@ export function showProps(scene, un, dress, repaint) {
       g.setAttribute("position", new T.BufferAttribute(a.position, 3));
       g.setAttribute("normal", new T.BufferAttribute(a.normal, 4, true));
       g.setAttribute("uv", new T.BufferAttribute(a.uv, 2, true));
+      if (a.tint)
+        g.setAttribute("color", new T.BufferAttribute(a.tint, 4, true));
       g.setIndex(new T.BufferAttribute(a.index, 1));
       forms[k] = g;
     }
@@ -175,14 +188,14 @@ export function showProps(scene, un, dress, repaint) {
       if (!kit) continue;
       const mesh = new T.InstancedMesh(kit.forms[name], kit.m, rows.length);
       rows.forEach((at, i) => {
-        const [, x, y, z, turn, scale, ex, ez, chance] = current.subarray(
+        const [, x, y, z, turn, scale, ex, ez, chance, long] = current.subarray(
           at,
           at + STRIDE,
         );
         o.position.set(x, y, z);
         o.quaternion.setFromUnitVectors(up, way.set(ex, 1, ez).normalize());
         o.quaternion.multiply(spin.setFromAxisAngle(up, turn));
-        o.scale.setScalar(scale);
+        o.scale.set(scale * long, scale, scale);
         o.updateMatrix();
         mesh.setMatrixAt(i, o.matrix);
         // No two of a kind have weathered alike.

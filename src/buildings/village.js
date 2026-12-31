@@ -1244,6 +1244,7 @@ export function settlement(scene, un, canvas, view, furnish) {
           piers: ways.piers,
           canal: ways.canal,
           waterfront: ways.waterfront,
+          standing: ways.standing,
           fixtures: ways.mesh?.fixtures,
         }
       : null;

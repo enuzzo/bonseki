@@ -808,8 +808,19 @@ export function connections(
   const levels = new Map();
   if (g && walls) embankment(g, s, bed, foot);
   const mask = cached ? null : trackField(roads, 1024, plate(s));
-  const views = [];
-  const furnish = streetDetails(g, s, bed, buildings, foot, mask, views);
+  const views = [],
+    // Objects modelled one by one, for props.mjs to set down.
+    standing = cached ? prior.standing : [];
+  const furnish = streetDetails(
+    g,
+    s,
+    bed,
+    buildings,
+    foot,
+    mask,
+    views,
+    standing,
+  );
   const stops = g?.isolated(0, () => teaLanes(g, s, bed, foot, stage));
   let spans = 0,
     length = 0,
@@ -883,6 +894,7 @@ export function connections(
     cached,
     stops,
     canal,
+    standing,
     waterfront: cached
       ? prior.waterfront
       : (views.sort(

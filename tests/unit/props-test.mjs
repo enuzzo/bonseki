@@ -30,7 +30,7 @@ for (const [name, wanted] of Object.entries(sets)) {
     assert.equal(normal.length, 4 * n, k);
     assert.ok(index.length % 3 === 0 && index.every((i) => i < n), k);
     assert.ok(
-      position.every((v) => Math.abs(v) < 3.2),
+      position.every((v) => Math.abs(v) < (name === "poles" ? 9.1 : 3.2)),
       k + " is larger than it should be",
     );
   }
