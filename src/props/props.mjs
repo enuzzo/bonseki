@@ -35,6 +35,22 @@ export const sets = {
     "pumice",
     "rosemary",
   ],
+  beds: [
+    "ceanothus",
+    "cushion_shrub",
+    "daisies",
+    "fire_bowl",
+    "garden_lantern",
+    "mat_grass",
+    "mat_magenta",
+    "mat_silver",
+    "pot_tall",
+    "slab_bench",
+    "trough_board",
+    "trough_corten_a",
+    "trough_corten_b",
+    "trough_corten_c",
+  ],
 };
 const order = Object.entries(sets).flatMap(([set, names]) =>
   names.map((name) => ({ set, name })),
@@ -70,14 +86,123 @@ export function unpackSet(buffer) {
 }
 
 // What somebody plants around a stair on a dry coast: size, and half its width.
-const bed = [
-  ["agave_americana", 0.75, 0.55],
-  ["agave_attenuata", 0.8, 0.5],
-  ["aloe", 0.85, 0.5],
-  ["echium", 0.9, 0.5],
-  ["rosemary", 0.8, 0.55],
-  ["grass", 1, 0.35],
-];
+const bed = {
+  agave_americana: [0.75, 0.55],
+  agave_attenuata: [0.8, 0.5],
+  aloe: [0.85, 0.5],
+  echium: [0.9, 0.5],
+  rosemary: [0.8, 0.55],
+  grass: [1, 0.35],
+  mat_magenta: [1, 0.55],
+  mat_silver: [1, 0.5],
+  mat_grass: [1.1, 0.45],
+  ceanothus: [1, 0.55],
+  cushion_shrub: [1, 0.45],
+  daisies: [1, 0.38],
+};
+// Few kinds, each in a drift some metres long, as a gardener lays them: low by
+// the steps, taller behind, and on a wall only what hangs or holds on.
+const drifts = {
+  border: ["mat_grass", "mat_magenta", "mat_silver", "daisies", "mat_magenta"],
+  slope: ["cushion_shrub", "ceanothus", "mat_silver", "rosemary", "mat_grass"],
+  wall: ["rosemary", "mat_silver", "mat_magenta", "mat_silver", "rosemary"],
+};
+// The one that stands alone in a drift, and gives it a height.
+const accents = ["echium", "agave_americana", "aloe", "agave_attenuata"];
+
+// What a stair is dressed with: planters hung on the open sides of its
+// landings, outside the rail, and one thing to stop at on each landing.
+function dress(stair, ground, put, light) {
+  const list = pieces(stair),
+    rests = list.filter((p) => p.rest != null);
+  rests.forEach((p, i) => {
+    const { ux, uz, half, wide, y0: y } = p,
+      // u along the way, v to its side.
+      at = (u, v) => [p.x + ux * u - uz * v, p.z + uz * u + ux * v],
+      ways = [rests[i - 1], rests[i + 1]].flatMap((q) => {
+        if (!q) return [];
+        const l = hypot(q.x - p.x, q.z - p.z);
+        return [[(q.x - p.x) / l, (q.z - p.z) / l]];
+      });
+    const sides = [
+      [1, 0, half, wide],
+      [-1, 0, half, wide],
+      [0, 1, wide, half],
+      [0, -1, wide, half],
+    ].flatMap(([u, v, far, room]) => {
+      const nx = ux * u - uz * v,
+        nz = uz * u + ux * v,
+        [x, z] = at(u * far, v * far);
+      if (ways.some(([a, b]) => a * nx + b * nz > 0.6)) return [];
+      // Nothing hangs where the rock already stands.
+      if (y - ground(x + 0.35 * nx, z + 0.35 * nz) < 0.7) return [];
+      return [{ nx, nz, x, z, room }];
+    });
+    sides.forEach(({ nx, nz, x, z, room }, k) => {
+      const kinds = ["trough_corten_a", "trough_board", "trough_corten_b"],
+        n = max(1, floor((2 * room) / 1.42));
+      for (let j = 0; j < n; j++) {
+        const t = (j - (n - 1) / 2) * 1.44;
+        put(
+          kinds[(i + 2 * k + j) % 3],
+          x + 0.045 * nx - nz * t,
+          y,
+          z + 0.045 * nz + nx * t,
+          atan2(nx, nz),
+          1,
+          0,
+          0,
+          ((i * 7 + k * 3 + j) % 10) / 10,
+        );
+      }
+    });
+    if (!sides.length) return;
+    // The corner between two open sides, or the middle of the only one.
+    const [a, b = a] = sides,
+      last = i === rests.length - 1,
+      inset = (d) => [
+        a === b
+          ? a.x - d * a.nx
+          : p.x + (a.x - p.x) + (b.x - p.x) - d * (a.nx + b.nx),
+        a === b
+          ? a.z - d * a.nz
+          : p.z + (a.z - p.z) + (b.z - p.z) - d * (a.nz + b.nz),
+      ];
+    if (last) {
+      put("fire_bowl", p.x, y, p.z, 0.4);
+      light.put("fire", p.x, y + 0.5, p.z);
+      put(
+        "slab_bench",
+        a.x - 0.4 * a.nx,
+        y,
+        a.z - 0.4 * a.nz,
+        atan2(a.nx, a.nz),
+      );
+    } else if (i % 2) {
+      const [x, z] = inset(0.46);
+      put("pot_tall", x, y, z, i, 0.82);
+      put("agave_attenuata", x, y + 0.7, z, 2 * i, 0.62);
+    } else {
+      const [x, z] = inset(0.2);
+      put("garden_lantern", x, y, z, i);
+      light.put("lantern", x, y + 0.36, z);
+    }
+  });
+}
+
+// Slow hills of chance between 0 and 1, one to a unit.
+function cloud(x, z, seed) {
+  const i = floor(x),
+    j = floor(z),
+    ease = (t) => t * t * (3 - 2 * t),
+    a = ease(x - i),
+    b = ease(z - j),
+    of = (u, v) => (hashCell(u, v, seed) % 1000) / 1000;
+  return (
+    (of(i, j) * (1 - a) + of(i + 1, j) * a) * (1 - b) +
+    (of(i, j + 1) * (1 - a) + of(i + 1, j + 1) * a) * b
+  );
+}
 
 const at = (world, x, y, z) => {
   const [a, b] = world(x, z);
@@ -143,7 +268,7 @@ export function setOut(s, district, surfaceAt, foot) {
       max(
         ...s.stairs.flatMap(({ points }) => points.map((q) => way * q[axis])),
       );
-    const cell = 0.62,
+    const cell = 0.5,
       far = 5.5;
     if (s.stairs?.length)
       for (
@@ -160,38 +285,70 @@ export function setOut(s, district, surfaceAt, foot) {
             x = (i + r(0)) * cell,
             z = (j + r(1)) * cell;
           if (!on(x, z, far) || p.margin(x, z) < 0.6) continue;
-          const near = on(x, z, 2.4);
-          if (r(2) > (near ? 0.95 : 0.55) * amount) continue;
-          const y = surfaceAt(x, z),
-            e = 0.25,
+          const near = on(x, z, 2.4),
+            y = surfaceAt(x, z),
+            e = 0.35,
             ex = (surfaceAt(x + e, z) - surfaceAt(x - e, z)) / (2 * e),
             ez = (surfaceAt(x, z + e) - surfaceAt(x, z - e)) / (2 * e),
             steep = hypot(ex, ez);
-          if (steep > 3.3 || y < s.level + 2.2) continue;
-          if (steep > 1.25 && r(3) > 0.4) continue;
-          // One kind to a patch of three metres, with a guest here and there.
-          const patch =
-            hashCell(floor((x + z) / 3), floor((x - z) / 3), s.seed + 7) %
-            bed.length;
-          let [name, size, wide] =
-            bed[r(4) < 0.7 ? patch : floor(bed.length * r(5))];
-          // On a wall only what hangs or holds on.
-          if (steep > 1.25) name = ["rosemary", "aloe", "grass"][patch % 3];
-          const scale = size * (0.6 + 0.6 * r(6) * r(6) + (near ? 0.1 : 0)),
+          if (steep > 4.5 || y < s.level + 2.2) continue;
+          // Earth gathers where the ground is hollow, and on the ledges: there
+          // the plants close up, and the bare rock stays bare.
+          const g = 0.7,
+            hollow =
+              (surfaceAt(x + g, z) +
+                surfaceAt(x - g, z) +
+                surfaceAt(x, z + g) +
+                surfaceAt(x, z - g)) /
+                4 -
+              y,
+            soil = max(0, Math.min(1, 0.35 + 2.4 * hollow)),
+            // Plants keep each other company: thick clumps, bare rock between.
+            clump = cloud(x / 1.9, z / 1.9, s.seed + 11) + 0.25 * soil,
+            thick = max(0, Math.min(1, (clump - 0.44) / 0.14));
+          if (r(2) > (0.05 + 0.95 * thick) * (near ? 1 : 0.8) * amount)
+            continue;
+          const drift = (list) => {
+              const u = x + z + 0.9 * Math.sin(0.8 * z),
+                v = x - z + 0.9 * Math.sin(0.7 * x);
+              return list[
+                hashCell(floor(u / 3.6), floor(v / 3.6), s.seed + 7) %
+                  list.length
+              ];
+            },
+            alone = steep < 1.25 && r(4) > 0.93;
+          const name = alone
+              ? accents[floor(accents.length * r(5))]
+              : drift(
+                  steep > 1.25
+                    ? drifts.wall
+                    : on(x, z, 1.1)
+                      ? drifts.border
+                      : drifts.slope,
+                ),
+            [size, wide] = bed[name],
+            scale =
+              size * (0.62 + 0.6 * r(6) * r(6) + 0.2 * soil + (near ? 0.1 : 0)),
             radius = wide * scale;
           if (on(x, z, 0.7 * radius) || built(x, z, 0.3)) continue;
+          // Neighbours of a drift grow into each other.
           if (
-            taken.some(([a, b, c]) => hypot(a - x, b - z) < 0.62 * (c + radius))
+            taken.some(([a, b, c]) => hypot(a - x, b - z) < 0.4 * (c + radius))
           )
             continue;
           taken.push([x, z, radius]);
           // Rosemary falls downhill; the others turn as they like.
-          const turn = name === "rosemary" ? atan2(-ex, -ez) : 2 * PI * r(7),
-            lean = (v) => max(-0.5, Math.min(0.5, -0.35 * v));
+          const turn = /rosemary|mat_|daisies/.test(name)
+              ? atan2(-ex, -ez)
+              : 2 * PI * r(7),
+            // A mat lies on the rock, a shrub turns up towards the light.
+            flat = /mat_|daisies/.test(name),
+            k = flat ? 1 : Math.min(0.35, 0.5 / (steep || 1)),
+            lean = (v) => -k * v;
           put(
             name,
             x,
-            y - (0.07 + 0.13 * steep) * scale,
+            y - (flat ? 0.03 * hypot(1, steep) : 0.07 + 0.09 * steep) * scale,
             z,
             turn,
             scale,
@@ -220,6 +377,7 @@ export function setOut(s, district, surfaceAt, foot) {
       light.put("spot", a, max(surfaceAt(a, b), y) + 0.14, b);
     }
   }
+  for (const stair of s.stairs ?? []) dress(stair, surfaceAt, put, light);
   for (const stair of s.stairs ?? [])
     if (stair.lit !== 0)
       for (const p of pieces(stair))

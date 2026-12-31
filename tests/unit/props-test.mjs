@@ -64,7 +64,14 @@ for (let i = 0; i < set.props.length; i += STRIDE) {
 assert.equal(count.dining_chair, 8);
 assert.equal(count.fire_table, 1);
 assert.ok(count.rosemary + count.aloe + count.echium > 8, "a planted stair");
-assert.ok(set.props.length / STRIDE < 400);
+assert.ok(
+  set.props.length / STRIDE < 700,
+  "more plants than a frame can carry",
+);
+const carpet = Object.keys(count)
+  .filter((k) => /mat_|daisies|shrub|ceanothus/.test(k))
+  .reduce((n, k) => n + count[k], 0);
+assert.ok(carpet > 80, `${carpet} plants in drifts around the stair`);
 
 const lamps = set.lamps.length / LAMP;
 assert.ok(Number.isInteger(lamps) && lamps > 12, `${lamps} lamps`);

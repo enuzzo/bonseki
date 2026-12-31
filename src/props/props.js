@@ -8,6 +8,8 @@ import terraceColour from "./terrace-colour.webp";
 import terraceRelief from "./terrace-relief.webp";
 import gardenColour from "./garden-colour.webp";
 import gardenRelief from "./garden-relief.webp";
+import bedsColour from "./beds-colour.webp";
+import bedsRelief from "./beds-relief.webp";
 
 const files = {
   terrace: {
@@ -19,6 +21,12 @@ const files = {
     shapes: new URL("./garden.bin", import.meta.url),
     colour: gardenColour,
     relief: gardenRelief,
+    leaves: true,
+  },
+  beds: {
+    shapes: new URL("./beds.bin", import.meta.url),
+    colour: bedsColour,
+    relief: bedsRelief,
     leaves: true,
   },
 };

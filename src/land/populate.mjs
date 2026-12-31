@@ -20,6 +20,7 @@ import { outcrops } from "./crag.mjs";
 import { cliff } from "./cliff.mjs";
 import { clad } from "./cladding.mjs";
 import { rockOf } from "./lithology.mjs";
+import { curtains } from "../plants/curtains.mjs";
 import { growScrub } from "../plants/scrub.mjs";
 import { hangingIvy } from "../streets/embankment.mjs";
 import { setOut } from "../props/props.mjs";
@@ -546,7 +547,9 @@ export function populate({
     overReach(s.houses, blocked),
     shadeFoot,
   );
-  const ivy = hangingIvy(s, surfaceAt);
+  const ivy =
+    hangingIvy(s, surfaceAt) ??
+    curtains(s, surfaceAt, overReach(s.houses, blocked));
   const { props, lamps } = setOut(s, district, surfaceAt, shadeFoot);
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {
