@@ -2781,6 +2781,9 @@ export function oceanLab(
       sky,
       pose: (eye, target) =>
         api.compose({ eye, target, pin: target, anchor: [0.5, 0.5] }),
+      get state() {
+        return s;
+      },
       set: (change) => sync({ ...s, ...change }),
       look(change) {
         trial = change && { ...neutral, ...change };
