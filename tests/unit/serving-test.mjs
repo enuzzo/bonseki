@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { MAT, joinery } from "../../src/buildings/joinery.mjs";
 import { kitchen } from "../../src/shops/serving.mjs";
-import { menuRow, menus, placesAtBar, ticketSpace } from "../../src/shops/orders.mjs";
+import {
+  menuRow,
+  menus,
+  placesAtBar,
+  ticketSpace,
+} from "../../src/shops/orders.mjs";
 import { letters } from "../../src/shops/mise.mjs";
 import { disk } from "../../src/buildings/little-forms.mjs";
 const test = [0, 2, 4];

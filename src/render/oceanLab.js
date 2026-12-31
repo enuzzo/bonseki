@@ -91,7 +91,7 @@ import { gpuClock } from "./gpu-clock.mjs";
 import { substrate } from "../land/substrate";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { launch } from "../boat/boat";
-import { reef, pebble } from "../reef/reef.mjs";
+import { reef, pebble, riverStone } from "../reef/reef.mjs";
 import { reefPart } from "../reef/reef-sites.mjs";
 import { reefSurface } from "../reef/reef-surface.js";
 import { depthChart, solidForms } from "../water/soundings.mjs";
@@ -1191,9 +1191,9 @@ export function oceanLab(
     pebble(10),
     meadow("aster"),
     ribbonRosette(),
-    pebble(1),
-    pebble(2),
-    pebble(3),
+    riverStone(1),
+    riverStone(2),
+    riverStone(3),
     reef(0, 2),
     reef(1, 3),
     reef(2, 1),

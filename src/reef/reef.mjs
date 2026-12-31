@@ -1,5 +1,6 @@
 import { stag, shelves, maze, fan } from "./reef-colonies.mjs";
 import * as T from "three";
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 const { sin, cos } = Math;
 export function pebble(seed, detail = 1, abrasion = 0) {
   const g = new T.IcosahedronGeometry(0.5, detail),
@@ -28,6 +29,44 @@ export function pebble(seed, detail = 1, abrasion = 0) {
     v.normalize();
     a.setXYZ(i, v.x, v.y, v.z);
   }
+  return g;
+}
+
+// A stone the river has worked on: the broad flats of the block it broke from,
+// their edges worn round, no two axes alike. It fills the same space as
+// `pebble`, so whatever rests on one rests on the other.
+export function riverStone(seed, detail = 3) {
+  let state = seed * 7919 + 17;
+  const random = () =>
+    (state = (1664525 * state + 1013904223) >>> 0) / 4294967296;
+  const flats = Array.from({ length: 9 }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / 9 + 0.18 * (random() - 0.5),
+      a = 2.4 * i + 0.9 * random(),
+      r = Math.sqrt(Math.max(0, 1 - y * y));
+    return [r * cos(a), y, r * sin(a), 0.74 + 0.22 * random()];
+  });
+  const solid = new T.IcosahedronGeometry(1, detail);
+  solid.deleteAttribute("uv");
+  solid.deleteAttribute("normal");
+  const g = mergeVertices(solid, 1e-5);
+  solid.dispose();
+  const p = g.attributes.position,
+    minor = 0.78 + 0.12 * cos(seed);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    // A soft maximum of the planes: the exponent is how much edge is left.
+    let sum = 1;
+    for (const [a, b, c, far] of flats)
+      sum += Math.max(0, (a * x + b * y + c * z) / far) ** 14;
+    const f =
+      (0.5 / sum ** (1 / 14)) *
+      1.09 *
+      (1 + 0.018 * sin(5 * x + seed) * cos(6 * z - 4 * y));
+    p.setXYZ(i, x * f * (1 + 0.12 * y), y * f, z * f * minor);
+  }
+  g.computeVertexNormals();
   return g;
 }
 

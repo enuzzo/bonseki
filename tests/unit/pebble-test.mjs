@@ -105,7 +105,7 @@ for (let id = 1; id <= 3; id++) {
     ...g.boundingBox.max.toArray(),
   ]);
   assert.equal(shore.solids[id + 2].indices.length, 320 * 3);
-  assert.equal(surveyForms(inland).solids[id + 2].indices.length, 80 * 3);
+  assert.equal(surveyForms(inland).solids[id + 2].indices.length, 320 * 3);
   g.dispose();
 }
 for (const worn of [false, true]) {

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { elevation } from "../../src/land/bathymetry.mjs";
 import { current } from "../../src/water/current.mjs";
-import { fishKinds, shoal, tall, fishChoices, speciesFor } from "../../src/life/fish.mjs";
+import {
+  fishKinds,
+  shoal,
+  tall,
+  fishChoices,
+  speciesFor,
+} from "../../src/life/fish.mjs";
 import { gridSampler, populate } from "../../src/land/populate.mjs";
 import { surveyForms } from "../support/sondaglio.mjs";
 import { shoalTops } from "../../src/water/soundings.mjs";

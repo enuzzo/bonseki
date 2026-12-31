@@ -1,6 +1,6 @@
 import { treeStart, treeForms } from "../../src/plants/arboretum.mjs";
 import { coast } from "../../src/land/pebble-index.mjs";
-import { pebble, reef } from "../../src/reef/reef.mjs";
+import { pebble, riverStone, reef } from "../../src/reef/reef.mjs";
 import { fanSlot, ledgeSlot } from "../../src/reef/reef-sites.mjs";
 import { rockBlock } from "../../src/land/crag.mjs";
 import { solidForms } from "../../src/water/soundings.mjs";
@@ -18,7 +18,7 @@ export function surveyForms(s) {
     pebble(10),
     null,
     null,
-    ...[1, 2, 3].map((id) => (coast(s) ? pebble(id, 3, 0.54) : pebble(id))),
+    ...[1, 2, 3].map((id) => (coast(s) ? pebble(id, 3, 0.54) : riverStone(id))),
     reef(0, 2),
     reef(1, 3),
     reef(2, 1),

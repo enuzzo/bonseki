@@ -96,7 +96,7 @@ for (const g of [
   for (let i = 0; i < n.count; i++) {
     assert(Math.abs(point.fromBufferAttribute(n, i).length() - 1) < 1e-4);
   }
-  assert(g.index.count <= 900);
+  assert(g.index.count <= 3 * 972);
 }
 let stones = 0,
   edge = 0;

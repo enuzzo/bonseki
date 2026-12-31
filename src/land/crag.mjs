@@ -12,7 +12,8 @@ const { min, max, sin, cos, hypot, abs, atan2, PI } = Math;
 // The meshes are generated once, then reused at several physical scales.
 export function rockBlock(kind, wear = 0) {
   const rolled = Math.min(1, Math.max(0, wear));
-  const n = kind < 5 ? 5 : 2;
+  // Fine enough for the chips below, whose waves are 0.4 m on a one metre stone.
+  const n = kind < 5 ? 9 : 4;
   const box = new T.BoxGeometry(1, 1, 1, n, n, n);
   box.deleteAttribute("uv");
   box.deleteAttribute("normal");

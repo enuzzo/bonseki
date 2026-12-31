@@ -1,6 +1,10 @@
 import { treeStart, treeForms } from "../../src/plants/arboretum.mjs";
 import { strict as assert } from "node:assert";
-import { gridSampler, populate, populationBuffers } from "../../src/land/populate.mjs";
+import {
+  gridSampler,
+  populate,
+  populationBuffers,
+} from "../../src/land/populate.mjs";
 import { elevation } from "../../src/land/bathymetry.mjs";
 const grid = new Float32Array(161 ** 2);
 const sample = gridSampler(grid);

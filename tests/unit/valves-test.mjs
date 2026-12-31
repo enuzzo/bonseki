@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { findPlace } from "../../src/places/places.mjs";
-import { populate, populationBuffers, gridSampler } from "../../src/land/populate.mjs";
+import {
+  populate,
+  populationBuffers,
+  gridSampler,
+} from "../../src/land/populate.mjs";
 import { elevation } from "../../src/land/bathymetry.mjs";
 import { surveyForms } from "../support/sondaglio.mjs";
 import { shellBeds } from "../../src/reef/strand-shells.mjs";

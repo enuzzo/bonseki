@@ -293,11 +293,13 @@ export function populate({
         cos(0.68 * z - 0.27 * x) +
         0.46 * sin(x * 1.8 - z);
       if (y > 1.3 + 0.28 * patch || rand() * 100 >= s.density) continue;
-      if (y < -1.65 && (y < -5 || i % 4)) continue;
+      if (y < -1.65 && (y < -5 || i % 2)) continue;
       const coarse = rand() ** 3;
       const diameter =
         (y < -1.65 ? 0.87 : 0.21) + coarse * (patch > 0.82 ? 1.26 : 0.56);
-      const number = y < -1.65 ? 1 : patch < -0.56 ? 2 : 7;
+      // A bed is all stones: the shallows, which the eye reaches, more than the
+      // pools.
+      const number = y < -1.65 ? 4 : patch < -0.56 ? 4 : 9;
       for (let l = 0; l < number; l++) {
         const a = rand() * 6.283,
           r = rand() * 0.84;

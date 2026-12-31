@@ -1,5 +1,9 @@
 import { strict as assert } from "node:assert";
-import { appendCurtain, appendSpray, falling } from "../../src/water/overfall.mjs";
+import {
+  appendCurtain,
+  appendSpray,
+  falling,
+} from "../../src/water/overfall.mjs";
 
 const drop = {
   x: 0,
