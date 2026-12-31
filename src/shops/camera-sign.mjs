@@ -1,7 +1,7 @@
 import { MAT } from "../buildings/joinery.mjs";
-import { black, iron, brass, cylinder, panel } from "./shop-props.mjs";
+import { black, iron, brass, cylinder } from "./shop-props.mjs";
 
-const { sin, cos, PI, min } = Math;
+const { sin, cos, PI } = Math;
 const { metal, signCase, tube, steel, pearl, filament } = MAT;
 const satin = 0xcac1ab,
   ivory = 0xffe6be,
@@ -188,19 +188,5 @@ export function wallCamera(g, x) {
       6,
     );
     rangefinder(g, x, y, 0.223, 1.176, false);
-  });
-}
-
-export function photoBoard(g, y, w, h, badge) {
-  // Keep the original frame and both uprights. The name is readable
-  // from either side. The solid sign occludes neither mounting point.
-  const width = min(w * 0.399, h * 1.55);
-  g.isolated(1, () => {
-    panel(g, width * 0.5, y, 0, w - width, h, badge, true);
-    const x = (width - w) * 0.5;
-    rangefinder(g, x, y, -0.075, width, true);
-    g.box(x, y, -0.078, width * 0.782, h * 0.587, 0.017, metal, iron);
-    g.box(x, y, -0.091, width * 0.66, h * 0.473, 0.016, signCase, 0x23514c);
-    g.box(x, y - h * 0.42, 0, width * 0.926, 0.05, 0.074, metal, iron);
   });
 }

@@ -132,3 +132,81 @@ export function board(g, x, y, z, trade, angle = 0) {
       g.source(0, 0.6, 0.35, trade ? 0xff6a50 : 0xffdcb0, 0.8, 1.7),
     );
 }
+
+// The long sign above a front, 3.4 m by 0.62: a lit box, or painted boards and
+// enamel under two small lamps. The colour is that of the light it sheds.
+const fronts = [
+  [["bar", 0xff5a48], "yakitori", "fish"],
+  [["radio", 0x4a86ff], "denki", "bolt"],
+  [["kissa", 0xffe2a8], "roast", "cup"],
+  [["disc", 0xffcb30], "ongaku", "note"],
+  [["chuka", 0xfff0dc], "gyoza", "bowl"],
+  [["photo", 0x58c08a], "camera", "lens"],
+  [["mart", 0x36c4c0], "shokuhin", "fish"],
+];
+export const FASCIA = 3.4,
+  ICON = 0.62;
+export function fascia(g, trade, painted, x, y, z, scale = 1) {
+  const front = fronts[trade];
+  if (!front) return false;
+  const [[lit, glow], boards] = front;
+  g.object(`fascia_${painted ? boards : lit}`, x, y, z, 0, scale, g.random());
+  if (painted)
+    for (const s of [-1, 1])
+      g.source(
+        x + s * FASCIA * 0.27 * scale,
+        y - 0.05 * scale,
+        z + 0.55 * scale,
+        0xffd6a0,
+        1.1 * scale,
+        1.5,
+      );
+  else
+    g.panelLight(
+      x,
+      y,
+      z + 0.24 * scale,
+      glow,
+      4.14,
+      3.53,
+      FASCIA * scale,
+      0.62 * scale,
+    );
+  return true;
+}
+export function emblem(g, trade, x, y, z, scale = 1) {
+  const front = fronts[trade];
+  if (!front) return false;
+  g.object(`fascia_icon_${front[2]}`, x, y, z, 0, scale, g.random());
+  g.panelLight(
+    x,
+    y,
+    z + 0.24 * scale,
+    front[0][1],
+    1.77,
+    2.77,
+    ICON * scale,
+    ICON * scale,
+  );
+  return true;
+}
+
+// The split curtain in the doorway, on its own rod.
+const cloths = "yakitori denki coffee record ramen photo yoichi".split(" ");
+export function noren(g, trade, y, z, scale) {
+  if (cloths[trade])
+    g.object(`noren_${cloths[trade]}`, 0, y, z, 0, scale, g.random());
+}
+
+// Canvas on a steel frame, laid in lengths of about a metre. y is its wall rail.
+export function awning(g, colour, x, y, z, w) {
+  const n = Math.max(1, Math.round(w)),
+    at = (i) => [x + w * (i / n - 0.5), y, z];
+  for (let i = 0; i < n; i++) g.bay(`awning_${colour}`, at(i), at(i + 1), 1);
+  for (const i of [0, n]) g.object("awning_end", ...at(i), 0, 1, 0.5);
+}
+
+// A dyed cloth stretched from the eave to a bamboo pole on the pavement.
+export function banner(g, x, y, z) {
+  g.object("banner_long", x, y + 2.18, z, 0, 1, g.random());
+}

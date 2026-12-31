@@ -1,11 +1,13 @@
 import { MAT } from "./joinery.mjs";
-import { photoBoard } from "../shops/camera-sign.mjs";
 import { prizeShop, shopSign, bladeSign } from "../shops/editions.mjs";
 import { maple } from "../plants/potted-maple.mjs";
 import { roofTable } from "../shops/tea.mjs";
 const { min, round, sin, cos, PI } = Math;
 const { wood, metal, concrete, stone, deck, clear, tube, filament } = MAT;
 import {
+  FASCIA,
+  emblem,
+  fascia,
   zinc,
   black,
   iron,
@@ -24,6 +26,13 @@ import {
   panel,
 } from "../shops/shop-props.mjs";
 
+// The shop's own sign again, on a steel sheet as large as the old billboard.
+function nameplate(g, h, x, y, z, w, height) {
+  const painted = h.variant % 2 === 0;
+  if (!fascia(g, h.shop - 1, painted, x, y, z, w / FASCIA)) return false;
+  g.box(x, y, z - 0.03, w, height, 0.05, metal, iron);
+  return true;
+}
 function rooftopBar(g, h, k, y) {
   const w = min(h.w - 1.177, 3.615),
     d = min(2.577, h.d - 2.95);
@@ -565,22 +574,12 @@ function gardenRoof(g, h, k, level) {
   if (signboard) {
     const W = min(w - 0.553, 3.349);
     g.at(0.043 * s * w, y, Z - 0.26, 0, () => {
-      // Corner stores use the bracket on the side wall. Keep the
-      // other trade figures and the name clear of the 1.08 m guardrail.
-      const camera = t === 5 && !(h.corner && h.floors > 1) && W >= 2.12;
-      const lift = camera ? 0.46 : 0;
-      if (camera) photoBoard(g, 1.162 + lift, W, 0.872, badge);
-      else panel(g, 0, 1.162, 0, W, 0.872, badge, true);
+      if (!nameplate(g, h, 0, 1.162, 0, W, 0.872))
+        panel(g, 0, 1.162, 0, W, 0.872, badge, true);
       for (const i of [-1, 1]) {
         const x = i * 0.401 * W;
-        g.box(x, 0.444 + lift / 2, 0, 0.073, 0.911 + lift, 0.084, metal, iron);
-        g.rod(
-          [x, 0.016, -0.696],
-          [x, 1.184 + lift, -0.065],
-          0.054,
-          metal,
-          iron,
-        );
+        g.box(x, 0.444, 0, 0.073, 0.911, 0.084, metal, iron);
+        g.rod([x, 0.016, -0.696], [x, 1.184, -0.065], 0.054, metal, iron);
         g.isolated(0, () => {
           for (const z of [-0.701, 0]) {
             g.box(x, 0.013, z, 0.142, 0.03, 0.164, metal, zinc);
@@ -600,7 +599,7 @@ function gardenRoof(g, h, k, level) {
           }
         });
       }
-      g.source(0, 1.032 + lift, -0.518, colour, 2.82, 3.886);
+      g.source(0, 1.032, -0.518, colour, 2.82, 3.886);
       const ink = prizeShop(t, v) ? 0xffc857 : colour;
       for (let j = 0; j < 9; j++)
         g.pad(
@@ -610,8 +609,8 @@ function gardenRoof(g, h, k, level) {
           0.312,
           0.18,
           0,
-          1.597 + lift,
-          0.726 + lift,
+          1.597,
+          0.726,
           j % 2 ? 0.176 : 0.101,
           ink,
         );
@@ -620,7 +619,8 @@ function gardenRoof(g, h, k, level) {
     const p = h.corner || s;
     g.at((X - 0.266) * p, y + 0.696, -d * 0.044, (p * PI) / 2, () => {
       const L = min(2.893, d * 0.597);
-      panel(g, 0, 0.23, 0, L, 0.771, badge, true);
+      if (!nameplate(g, h, 0, 0.23, 0, L, 0.771))
+        panel(g, 0, 0.23, 0, L, 0.771, badge, true);
       for (const x of [-0.372 * L, 0.372 * L])
         g.box(x, -0.328, 0, 0.073, 0.743, 0.071, metal, black);
       g.source(0, 0.27, -0.517, colour, 3.2, 2.837);
@@ -787,7 +787,9 @@ function upstairs(g, h, k, level) {
         const w = min(2.844, h.d * 0.438);
         const sx = -a * Z * 0.252;
         g.box(sx, top - 1.599, -0.082, w, 1.362, 0.536, metal, iron);
-        panel(g, sx, top - 1.597, 0.227, w, 1.268, badge);
+        if (fascia(g, t, v % 2 === 0, sx, top - 1.95, 0.186, w / FASCIA))
+          emblem(g, t, sx, top - 1.27, 0.186, 1);
+        else panel(g, sx, top - 1.597, 0.227, w, 1.268, badge);
         g.source(sx, top - 1.649, 0.538, colour, 3.722, 3.255);
       }
     });

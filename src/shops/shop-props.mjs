@@ -1,5 +1,9 @@
 import { MAT } from "../buildings/joinery.mjs";
 import {
+  FASCIA,
+  ICON,
+  awning,
+  banner,
   blade,
   board,
   condenser,
@@ -7,6 +11,9 @@ import {
   cycle,
   disc,
   drinks,
+  emblem,
+  fascia,
+  noren,
 } from "./wall-things.mjs";
 const { min, max, floor, round, sin, cos, PI } = Math;
 const { wood, metal, lining, moss, sign, print, paper } = MAT;
@@ -366,6 +373,13 @@ function clockFace(g, x, y, z, r) {
 }
 
 export {
+  FASCIA,
+  ICON,
+  awning,
+  banner,
+  emblem,
+  fascia,
+  noren,
   blade,
   disc,
   zinc,

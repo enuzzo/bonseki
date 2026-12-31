@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { joinery, MAT } from "../../src/buildings/joinery.mjs";
-import { wallCamera, photoBoard } from "../../src/shops/camera-sign.mjs";
+import { wallCamera } from "../../src/shops/camera-sign.mjs";
 import { maple } from "../../src/plants/potted-maple.mjs";
 import { roofTable } from "../../src/shops/tea.mjs";
 import {
@@ -934,8 +934,6 @@ for (const s of [-1, 1])
 // stream of merchandise further down the wall must be independent of it.
 for (const [draws, make, low, high, zMax] of [
   [3, (g) => wallCamera(g, 0), 3.29, 4.27, 0.66],
-  [1, (g) => photoBoard(g, 1.622, 3.349, 0.872, 5), 1.08, 2.2, 0.42],
-  [1, (g) => photoBoard(g, 1.622, 2.12, 0.872, 5), 1.08, 2.2, 0.42],
 ]) {
   const g = joinery(351, true),
     before = joinery(351, true);
@@ -988,30 +986,32 @@ for (const [draws, make, low, high, zMax] of [
   blank.pad(0, 0, 0, 1);
   assert(!blank.finish().pads);
 }
-let curtains = 0;
-for (const {
-  mesh: { vertices },
-} of before) {
-  const lows = new Set(),
-    highs = new Set();
-  for (let j = 0; j < vertices.length; j += 13) {
-    if (
-      vertices[j + 11] !== MAT.print ||
-      vertices[j + 12] < 48 ||
-      vertices[j + 12] >= 56
-    )
-      continue;
-    const v = vertices[j + 10];
-    assert(v >= 0 && v <= 1);
-    if (v === 0) lows.add(Math.round(vertices[j + 1] * 1000));
-    if (v === 1) highs.add(Math.round(vertices[j + 1] * 1000));
-  }
-  if (!highs.size) continue;
-  assert.equal(highs.size, 1);
-  assert(lows.size > 8);
-  curtains++;
+// A traditional shop has one split curtain, a modern one a long sign with its
+// emblem. Neither is wider than the front it hangs from.
+let curtains = 0,
+  fascias = 0;
+for (const { h, mesh } of before) {
+  if (!h.shop || h.shop > 7) continue;
+  const named = (start) =>
+    (mesh.objects ?? []).filter(([name]) => name.startsWith(start));
+  const cloth = named("noren_"),
+    long = named("fascia_").filter(([n, , , , yaw]) => yaw === 0);
+  assert.equal(cloth.length, h.style === 1 ? 1 : 0);
+  curtains += cloth.length;
+  // Sake, skewers and oden are written only on the shops that serve them.
+  const words = named("chochin_").filter(([n]) => n !== "chochin_round");
+  assert(h.shop === 1 || h.shop === 5 || !words.length);
+  for (const [, x, , , , scale] of cloth)
+    assert(Math.abs(x) + 1.2 * scale <= h.w / 2);
+  assert(long.length > 0);
+  for (const [name, x, , , , scale] of long)
+    assert(
+      Math.abs(x) + (name.includes("icon") ? 0.31 : 1.7) * scale <= h.w / 2,
+      name,
+    );
+  fascias += long.length;
 }
-assert(curtains > 0);
+assert(curtains > 0 && fascias > curtains);
 
 let tris = 0,
   overhang = 0,
@@ -1065,11 +1065,14 @@ function checkMesh(h, m) {
       Math.abs(m.vertices[j + 2]) - h.d / 2,
     );
   }
-  assert.deepEqual(
-    [...badges],
-    [shopSign(h).badge],
-    "Due nomi sulla stessa bottega " + JSON.stringify(h) + " " + [...badges],
+  // One shop, one name, on the front and round the corner.
+  const names = new Set(
+    (m.objects ?? [])
+      .map(([name]) => name)
+      .filter((n) => n.startsWith("fascia_") && !n.includes("icon")),
   );
+  assert.equal(names.size, h.shop > 7 ? 0 : 1, JSON.stringify([...names]));
+  assert.deepEqual([...badges], h.shop > 7 ? [shopSign(h).badge] : []);
   assert(
     overhang <= eave(h) + 0.0001,
     "aggetto " + overhang + " " + JSON.stringify(h),

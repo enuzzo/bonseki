@@ -9,14 +9,12 @@ import {
   prizeShop,
 } from "./editions.mjs";
 import { dimensionsOf } from "../streets/lot.mjs";
-const { min, max, round, PI } = Math;
+const { min, PI } = Math;
 const { wood, metal, concrete, exposedGlass, print, tube } = MAT;
 import {
   black,
   iron,
   brass,
-  white,
-  choose,
   label,
   drinks,
   crate,
@@ -28,118 +26,18 @@ import {
   chochin,
   blade,
   disc,
+  FASCIA,
+  ICON,
+  awning,
+  banner,
+  emblem,
+  fascia,
+  noren,
 } from "./shop-props.mjs";
 
 import { kitchen } from "./serving.mjs";
 import { retail, records } from "./retail.mjs";
 import { rooftop } from "../buildings/occupied-roof.mjs";
-function canopy(g, w, y, shade) {
-  const n = max(6, round(w / 0.201));
-  for (let j = 0; j < n; j++) {
-    const L = w * (j / n - 0.5),
-      R = L + w / n;
-    const a = j % 3 === 0 ? (shade === 0x203969 ? 0x344c65 : 0xc1b39b) : shade;
-    g.face(
-      [L, y, 0.734],
-      [R, y, 0.734],
-      [R, y + 0.28, -0.064],
-      [L, y + 0.28, -0.064],
-      wood,
-      a,
-    );
-    g.face(
-      [L, y + 0.28, -0.064],
-      [R, y + 0.28, -0.064],
-      [R, y, 0.734],
-      [L, y, 0.734],
-      wood,
-      a,
-    );
-    g.box((L + R) / 2, y - 0.062, 0.732, R - L, 0.133, 0.026, wood, a);
-  }
-  for (const s of [-1, 1])
-    g.rod(
-      [s * (w * 0.5 - 0.046), y - 0.26, -0.063],
-      [s * (w * 0.5 - 0.046), y - 0.013, 0.714],
-      0.03,
-      metal,
-      iron,
-    );
-}
-// Each strip is stitched over a rod. The attachment is straight, the
-// loose ends project away from the bar. UVs follow the cotton.
-function noren(g, x, panel, height, index, printId, variant) {
-  const cols = 12,
-    rows = 4,
-    top = 2.276;
-  const phase = variant * 3.1 + index * 2.7;
-  const { sin, cos, hypot } = Math;
-  const phaseX = (u, v) => 10.1 * u + phase + v * (0.54 + u * 0.88);
-  function drape(u, v) {
-    const phi = phaseX(u, v);
-    const amplitude = v * (0.028 + 0.009 * sin(phase));
-    const side = sin(phase * 0.83);
-    const fold = sin(phi) + 0.275 * sin(2 * phi + 1.32);
-    const drop =
-      v *
-      (0.045 + 0.019 * sin(phase) + 0.026 * v + v * 0.018 * sin(phi * 0.425));
-    return [
-      x + (u - 0.5) * (panel - 0.006 - 0.031 * v * v) + v * v * side * 0.013,
-      top -
-        height * v +
-        v *
-          v *
-          (0.013 * cos(4.2 * u + phase) + 0.009 * fold + 0.008 * (u - 0.5)),
-      0.146 + amplitude * fold + drop * v,
-    ];
-  }
-  function point(i, j) {
-    const u = i / cols,
-      v = j / rows;
-    const a = drape(u, v),
-      p = drape(u + 0.002, v),
-      q = drape(u, v + 0.002);
-    const X = (a[2] - p[2]) / (p[0] - a[0]);
-    const Y = (a[2] - q[2]) / (q[1] - a[1]);
-    const len = hypot(X, Y, 1);
-    return { p: a, n: [X / len, Y / len, 1 / len] };
-  }
-  let prev;
-  for (let j = 0; j <= rows; j++) {
-    const row = Array.from({ length: cols + 1 }, (_, i) => point(i, j));
-    if (prev)
-      for (let i = 0; i < cols; i++) {
-        const a = row[i],
-          b = row[i + 1],
-          c = prev[i + 1],
-          d = prev[i];
-        g.face(a.p, b.p, c.p, d.p, print, white, {
-          id: printId,
-          normals: [a.n, b.n, c.n, d.n],
-          u: 0.25 * (index + i / cols),
-          width: 0.25 / cols,
-          v: 1 - j / rows,
-          height: 1 / rows,
-        });
-        // Dyed reverse. There is only one printed face.
-        g.face(b.p, a.p, d.p, c.p, MAT.cloth, 0x681b21, { id: 0.48 });
-      }
-    prev = row;
-  }
-  for (const s of [-1, 1]) {
-    const over = x + s * panel * 0.39;
-    g.box(
-      over,
-      top + 0.018,
-      0.136,
-      min(0.064, panel * 0.173),
-      0.066,
-      0.057,
-      MAT.cloth,
-      0x641a20,
-    );
-  }
-}
 function signwork(g, h, k, t, meal) {
   const v = h.variant,
     prizes = prizeShop(t, v),
@@ -155,39 +53,48 @@ function signwork(g, h, k, t, meal) {
   const w = min(h.w - 0.174, 5.23);
   const trim = traditional ? k.oak : iron;
   const span = meal && traditional ? w * 0.6 : w - 0.885;
+  const arcade = t > 6,
+    painted = v % 2 === 0;
   if (!traditional) {
-    g.box(0, top - 0.234, 0.138, w, 0.644, 0.263, metal, trim);
-    panel(g, -0.352, top - 0.237, 0.264, span, 0.636, facing);
-    panel(g, w * 0.5 - 0.402, top - 0.23, 0.263, 0.69, 0.651, icon);
-    g.box(0, top + 0.141, 0.245, w + 0.073, 0.049, 0.079, tube, pop);
+    if (arcade) {
+      g.box(0, top - 0.234, 0.138, w, 0.644, 0.263, metal, trim);
+      panel(g, -0.352, top - 0.237, 0.264, span, 0.636, facing);
+      panel(g, w * 0.5 - 0.402, top - 0.23, 0.263, 0.69, 0.651, icon);
+      g.box(0, top + 0.141, 0.245, w + 0.073, 0.049, 0.079, tube, pop);
+      g.panelLight(-0.352, top - 0.237, 0.319, pop, 4.14, 3.53, span, 0.636);
+      g.panelLight(
+        w * 0.5 - 0.402,
+        top - 0.23,
+        0.318,
+        iconLight,
+        1.77,
+        2.77,
+        0.69,
+        0.651,
+      );
+    } else {
+      // The board, a hand's breadth, then the square box with the emblem, on a
+      // shallow steel back that runs the whole front.
+      const gap = 0.09,
+        whole = FASCIA + gap + ICON,
+        scale = min(1, (w - 0.06) / whole),
+        y = top - 0.24;
+      g.box(0, y, 0.035, w, 0.7, 0.07, metal, trim);
+      fascia(g, t, painted, (-(gap + ICON) / 2) * scale, y, 0.07, scale);
+      emblem(g, t, ((FASCIA + gap) / 2) * scale, y, 0.07, scale);
+    }
     if (t === 3 || t === 5 || v % 4 === 1)
-      canopy(
+      awning(
         g,
+        t === 3 ? "blue" : v % 2 ? "green" : "red",
+        0,
+        top - 0.6,
+        0.02,
         w - 0.064,
-        top - 0.765,
-        t === 3 ? 0x203969 : choose(g, [0x344c65, k.textile, 0x354157]),
       );
     else g.box(0, top - 0.593, 0.25, w, 0.074, 0.416, metal, iron);
-    g.panelLight(-0.352, top - 0.237, 0.319, pop, 4.14, 3.53, span, 0.636);
-    g.panelLight(
-      w * 0.5 - 0.402,
-      top - 0.23,
-      0.318,
-      iconLight,
-      1.77,
-      2.77,
-      0.69,
-      0.651,
-    );
   } else {
-    const width = w * 0.545;
-    // The separate noren strips sample adjacent parts of a single print.
-    g.box(0, 2.29, 0.116, width + 0.265, 0.049, 0.048, wood, k.pine);
-    for (let j = 0; j < 4; j++) {
-      let x = width * ((j + 0.5) / 4 - 0.5),
-        height = 0.464 + g.random() * 0.038;
-      g.isolated(1, () => noren(g, x, width / 4, height - 0.013, j, 48 + t, v));
-    }
+    noren(g, t, 2.29, 0.14, min(1.15, (w * 0.6) / 2.4));
     for (const s of [-1, 1]) {
       const x = s * (a - 0.517),
         y = 1.94 + (s > 0 ? 0.079 : 0);
@@ -201,24 +108,27 @@ function signwork(g, h, k, t, meal) {
           y,
           0.269,
           0.22,
-          t === 0 || t === 4 ? 0xff3923 : 0xffe6c4,
-          t === 4 ? "chochin_old" : t === 0 ? "chochin_red" : "chochin_white",
+          t === 0 ? 0xff3923 : 0xffc46a,
+          // Lanterns that say what is sold hang only where it is sold.
+          t ? "chochin_round" : s > 0 ? "chochin_old" : "chochin_red",
           s > 0 ? 0.8 : 0.3,
         );
     }
-    panel(
-      g,
-      0,
-      2.547,
-      0.052,
-      min(1.75, h.w * 0.431),
-      0.315,
-      facing,
-      false,
-      false,
-      k.oak,
-    );
-    g.box(0, 2.403, 0.411, w - 0.25, 0.048, 0.067, tube, 0xffcb76);
+    if (!fascia(g, t, false, 0, 2.56, 0.04, 0.5)) {
+      panel(
+        g,
+        0,
+        2.547,
+        0.052,
+        min(1.75, h.w * 0.431),
+        0.315,
+        facing,
+        false,
+        false,
+        k.oak,
+      );
+      g.box(0, 2.403, 0.411, w - 0.25, 0.048, 0.067, tube, 0xffcb76);
+    }
   }
   // Projecting acrylic in a deep double-sided enamel housing. Clamp and
   // back panel turn with the wall, so the legend reads from either side.
@@ -283,8 +193,8 @@ function signwork(g, h, k, t, meal) {
             1.921,
             0.157,
             0.148,
-            j === 1 ? 0xffdd94 : 0xf95834,
-            j === 1 ? "chochin_round" : "chochin_red_small",
+            j === 1 || (t && t !== 4) ? 0xffdd94 : 0xf95834,
+            j === 1 || (t && t !== 4) ? "chochin_round" : "chochin_red_small",
             j / 2,
           );
         }
@@ -292,21 +202,19 @@ function signwork(g, h, k, t, meal) {
         const w = min(h.d * 0.632, 3.17);
         const gamePrizes = t === 7 && v % 3;
         if (gamePrizes) {
-          g.at(X, 0, 0, 0, () =>
-            canopy(g, w - 0.054, 2.239, prizes ? 0x166266 : 0xa32936),
-          );
+          awning(g, prizes ? "green" : "red", X, 2.51, 0.02, w - 0.054);
           panel(g, X, 2.654, 0.221, w * 0.677, 0.423, facing);
-        } else
-          panel(g, X, 2.41, 0.016, w, 0.57, t === 3 ? art.listening : facing);
-        // The listening room has its own cyan lightbox in every edition.
-        const sideLight = t === 3 ? 0x72efff : d;
-        g.box(X, 2.846, 0.172, w + 0.123, 0.043, 0.049, tube, sideLight);
-        g.source(X, 2.349, 0.564, prizes ? pop : sideLight, 3.51, 3.21);
+        } else if (!fascia(g, t, painted, X, 2.43, 0.02, w / FASCIA))
+          panel(g, X, 2.41, 0.016, w, 0.57, facing);
+        if (arcade) {
+          g.box(X, 2.846, 0.172, w + 0.123, 0.043, 0.049, tube, d);
+          g.source(X, 2.349, 0.564, prizes ? pop : d, 3.51, 3.21);
+        }
       }
       if (elevated && (v % 2 === 0 || t === 5)) {
         const x = h.corner * 0.097 * h.d;
         if (t === 5) wallCamera(g, x);
-        else {
+        else if (!emblem(g, t, x, 3.75, 0.02, 1.5)) {
           panel(g, x, 3.75, 0.28, 0.981, 0.991, icon);
           // Two independent brackets and a conduit rather than an opaque
           // slab that would fill the 23 cm gap to the wall in a side view.
@@ -451,6 +359,8 @@ export function storefront(g, h, k, site) {
         drinks(g, -s * (a - 0.568), foot, 0.369, t === 3 || v % 3 === 1);
       } else if (v % 2 || t === 4) {
         g.object("door_pots_a", -s * (x - 0.12), foot, 0.42, 0, 1, g.random());
+      } else if (t === 2) {
+        banner(g, -s * (x - 0.1), foot, 0.14);
       } else {
         crate(g, -s * x, foot, 0.4, "stack");
       }
