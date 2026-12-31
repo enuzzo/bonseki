@@ -189,7 +189,6 @@ export const places = [
     {
       type: 3,
       bed: 3,
-      rock: 1,
       landform: 2,
       seed: 10,
       depth: 8,

@@ -20,6 +20,17 @@ this way is Via Sakura (`src/places/sakura.mjs`), after the Meguro river in Toky
 Tokyo stays at two: this one and the alleys at night. Its palette is the owner's: the sweetest cherry pink, emerald ivy
 falling down the canal walls, petals on the water, the blue of some railings.
 
+Real photographs come first, for every scene and every part of it (enuzzo, 2026-12-31, after a cliff built from written
+geology alone came out looking like a quarry). Search Google Images with several queries, open the good ones and follow the
+similar pictures beside them; look at each one yourself. Archive the best with source and author, choose one real site,
+and show it to him before modelling. Then put engine and photograph side by side at the same angle: what differs is the
+list of work. A study whose photographs nobody has looked at is not a study.
+
+Before modelling a natural thing by hand, look at Poly Haven (enuzzo, 2026-12-31): real rocks, cliffs, ground and plants,
+scanned, CC0, so they may go into the engine itself. Only pieces that match the chosen site's rock are used.
+
+The house on the rock stands by the sea, no longer by a lake (enuzzo, 2026-12-31).
+
 A place opens on its most decorated point, at its best (enuzzo, 2026-12-31). Photographs studied for a place are archived
 with their credits in its folder in the payload, never only on one Mac.
 

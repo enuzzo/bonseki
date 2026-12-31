@@ -22,8 +22,11 @@ const over = (s, g) => meshHeight((k) => g[k], plate(s));
 
 // The rock is a key of the project. Without it a file is an older one, and
 // opens on the ground it was saved with.
-const vetro = { ...initial, ...places.find((q) => q.id === "vetro").state };
-assert.equal(vetro.rock, 1);
+const vetro = {
+  ...initial,
+  ...places.find((q) => q.id === "vetro").state,
+  rock: 1,
+};
 assert.equal(readState(vetro).rock, 1);
 const { rock, ...older } = vetro;
 assert.equal(readState(older).rock, 0);
