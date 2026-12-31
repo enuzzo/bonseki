@@ -96,10 +96,12 @@ vec3 lampColumns(vec3 ray,float broken) {
   vec2 dir=mirrorDirection(ray,mat3(viewMatrix),
           vec2(projectionMatrix[0][0],projectionMatrix[1][1]))-start;
   vec3 sum=vec3(0.);
+  // The same share of the picture in each tap, whatever the size of the mirror.
+  float lod=log2(max(1.,float(textureSize(reflectedLand,0).y)*.0068));
   for(int i=-6;i<=6;i++) {
     float f=float(i);
     vec2 at=start+vec2(dir.x*.45,dir.y*.3+f*.034);
-    vec3 c=textureLod(reflectedLand,at,1.5).rgb;
+    vec3 c=textureLod(reflectedLand,at,lod).rgb;
     float inside=step(abs(at.y-.5),.5)*step(abs(at.x-.5),.5);
     sum+=c*c*smoothstep(.42,.9,max(c.r,max(c.g,c.b)))*exp(-.3*abs(f))*inside;
   }

@@ -377,6 +377,7 @@ export function oceanLab(
   });
   const reflection = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1),
+    samples: 4,
     type: T.HalfFloatType,
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,

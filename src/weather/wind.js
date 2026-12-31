@@ -191,6 +191,9 @@ function air(material, uniforms, mode) {
           .replace(
             "#include <opaque_fragment>",
             `
+          // On an antialiased edge the vertex colour is extrapolated and can
+          // fall below zero: the shoulder would turn it into a spark.
+          outgoingLight=max(outgoingLight,vec3(0.));
           if(spray>1.5) {
             // Shoulder for sunlit white petals. Preserve detail and hue
             // as direct + transmitted irradiance approaches paper white.

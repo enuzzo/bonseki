@@ -54,7 +54,7 @@ export function quality(tier, width, height, dpr) {
   );
   return {
     ratio,
-    mirror: [0.46, 0.42, 0.4, 0.36, 0.34][tier],
+    mirror: [0.7, 0.6, 0.46, 0.36, 0.34][tier],
     shadowMs: [0, 30, 45, 62, 92][tier],
     autoSamples: tier === 0,
   };
