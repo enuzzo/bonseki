@@ -183,6 +183,7 @@ export function desk(ctx, seed, file) {
   function open(b, t) {
     const s = strip(b.bus, b.here);
     if (b.take) return { ...s, piece: null, until: 0, idle: 0 };
+    if (b.song) return { ...s, next: t + random() * b.every, idle: 0 };
     const src = ctx.createBufferSource(),
       tone = filter(ctx, "bandpass", b.hz, b.q);
     src.buffer = white;
@@ -217,6 +218,22 @@ export function desk(ctx, seed, file) {
     a.piece = src;
     a.until = at + long;
   }
+  // A cricket keeps its own time, a little loosely, and now and then misses.
+  function sing(a, b, t) {
+    a.next = max(a.next, t);
+    while (a.next < t + 2 * ahead) {
+      if (random() > 0.05) {
+        const src = ctx.createBufferSource(),
+          push = gain(ctx, 0.75 + 0.25 * random());
+        src.buffer = a.last = pick("~" + b.song, a.last);
+        src.playbackRate.value = b.pitch * (0.996 + 0.008 * random());
+        src.connect(push).connect(a.input);
+        src.start(a.next);
+        src.onended = () => push.disconnect();
+      }
+      a.next += b.every * (0.93 + 0.14 * random());
+    }
+  }
   function lay(t) {
     let power = 0;
     for (const a of beds.values()) a.wanted = false;
@@ -234,7 +251,8 @@ export function desk(ctx, seed, file) {
           b.rms *
           sqrt(3 * (1 + (ctx.sampleRate * b.q) / (PI * b.hz)));
         a.tone.frequency.setTargetAtTime(b.hz, t, 0.1);
-      } else weave(a, b, t);
+      } else if (b.song) sing(a, b, t);
+      else weave(a, b, t);
       a.set(b, amount, t);
       power += ((b.share ?? 1) * (b.rms ?? 0.1 * b.gain) * (a.near ?? 1)) ** 2;
     }

@@ -26,6 +26,8 @@ export function gesture(context, kind, variant) {
     creak: 1.15,
     bowl: 0.51,
     gull: 0.92,
+    tree: 0.42,
+    field: 0.24,
   }[kind];
   const buffer = context.createBuffer(1, Math.ceil(hz * length), hz);
   const channel = buffer.getChannelData(0);
@@ -90,6 +92,34 @@ export function gesture(context, kind, variant) {
       mode(t, f * 2.17, 0.007, 0.5 * hold, 0, 0.2);
       mode(t, f * 4.6, 0.003, 0.24 * hold, 0, 0.5);
       t += (0.94 + 0.12 * rand()) / (slow + (fast - slow) * sin(PI * u) ** 2);
+    }
+  } else if (kind === "tree" || kind === "field") {
+    // Crickets of the Californian coast on a mild night. In the shrubs a tree
+    // cricket: soft pure notes in a two and then threes. In the grass a field
+    // cricket: higher, drier, all in a row. A pulse is one closing of the wings
+    // and drops a little in pitch as they slow down.
+    const tree = kind === "tree",
+      n = tree ? [8, 8, 11, 8, 5, 11, 8][variant % 7] : 5 + (variant % 3),
+      f = tree ? 2420 : 4480,
+      step = tree ? 0.0275 : 0.026,
+      long = tree ? 0.018 : 0.0135;
+    let at = 0.004;
+    for (let j = 0; j < n; j++) {
+      const swell = min(1, 0.5 + 0.17 * j) * (0.93 + 0.07 * rand()),
+        from = Math.round(at * hz);
+      let phase = 0;
+      for (let i = 0; i < long * hz; i++) {
+        const u = i / hz / long;
+        phase += (tau * f * (1.012 - 0.03 * u)) / hz;
+        const v =
+          sin(phase) +
+          (tree ? 0.045 : 0.11) * sin(2 * phase + 0.7) +
+          (tree ? 0.012 : 0.05) * sin(3 * phase);
+        channel[from + i] +=
+          swell * v * min(1, u / 0.28) ** 1.5 * min(1, (1 - u) / 0.42) ** 1.4;
+      }
+      at += step * (0.97 + 0.06 * rand());
+      if (tree && j % 3 === 1 && j < n - 1) at += 0.013;
     }
   } else {
     // A gull. Noise in the pitch and amplitude, no note grid.

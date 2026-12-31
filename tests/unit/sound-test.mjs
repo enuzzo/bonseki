@@ -173,6 +173,83 @@ for (const { id, state, pose } of places) {
   for (const e of mix.events)
     for (const t of e.takes.split(" ")) assert(t[0] === "~" || takes[t], t);
 }
+// The villa over the ocean (enuzzo, 2026-12-31): crickets in the scrub at night, a
+// far swell, a pool that is barely there, a gas flame within three metres.
+const villa = places.find((p) => p.id === "vetro");
+const slopes = {
+  revision: 1,
+  height: (x) => (x > 14 ? -4 : x < -6 ? 14 - 0.3 * (x + 6) : 14),
+  localLevel: () => 0,
+  falls: [],
+  crowns: () => [[-20, 18, 4]],
+};
+const coast = survey(villa.state, slopes);
+const { box } = coast.houses[0];
+const stand = (x, y, z) => {
+  const [a, b] = box.world(x, z);
+  return { eye: [a, y, b], target: [a, y, b - 1] };
+};
+const terrace = stand(1.2, 16.65, 4.6);
+const hear = (state, pose = terrace, clock = 20) =>
+  score({ ...villa.state, ...state }, pose, coast, {}, clock);
+const singing = (s) => s.beds.filter((b) => b.song);
+assert(coast.cliff && coast.singers.length >= 6);
+for (const [i, a] of coast.singers.entries())
+  for (const b of coast.singers.slice(i + 1))
+    assert(Math.hypot(a.x - b.x, a.z - b.z) > 3);
+assert(coast.singers.every((p) => !box.covers(p.x, p.z)));
+// Silent by day, in the evening it opens on, in rain and in the cold.
+for (const state of [
+  { hour: 12 },
+  { hour: 17.1 },
+  { hour: 22, weather: 2, rainfall: 40 },
+  { hour: 22, season: 4 },
+])
+  assert.equal(singing(hear(state)).length, 0);
+assert(singing(hear({ hour: 21 })).length >= 4);
+const choir = (hour) =>
+  singing(hear({ hour })).reduce((most, b) => Math.max(most, b.gain), 0);
+assert(choir(17.8) > 0 && choir(17.8) < choir(18.2) && choir(18.2) < choir(21));
+// Each has its own voice, and each rests now and then.
+assert(new Set(singing(hear({ hour: 21 })).map((b) => b.pitch)).size >= 4);
+for (let i = 0; i < coast.singers.length; i++)
+  assert(
+    Array.from({ length: 100 }, (_, t) => hear({ hour: 21 }, terrace, t)).some(
+      (s) => !s.beds.some((b) => b.id === "cricket" + i),
+    ),
+  );
+// It hushes when somebody comes near its bush.
+const bush = coast.singers[0],
+  beside = (d) => ({
+    eye: [bush.x + d, bush.y, bush.z],
+    target: [bush.x, bush.y, bush.z],
+  }),
+  first = (d) =>
+    hear({ hour: 21 }, beside(d), 20).beds.find((b) => b.id === "cricket0");
+assert(first(1).gain < 0.2 * first(6).gain);
+// No pond at the foot of a cliff. On the terrace the weight of the sea is above
+// its hiss; at the water it is surf, at the level written.
+assert(!has(hear({}), "lake") && !has(hear({}), "lap"));
+const loud = (s, name) =>
+  s.beds
+    .filter((b) => b.id.replace(/\d$/, "") === name)
+    .reduce((m, b) => Math.max(m, b.share * b.rms * heard(s.ear, b).gain), 0);
+const rocks = { eye: [14, 1, 0], target: [20, 0, 0] };
+for (let t = 0; t < 40; t += 5) {
+  const up = hear({}, terrace, t),
+    low = hear({}, rocks, t);
+  assert(loud(up, "swell") > 4 * loud(up, "foam"), `t ${t}`);
+  assert(loud(low, "foam") > 6 * loud(up, "foam"), `t ${t}`);
+}
+// The pool within a few metres, the flame within three and only from evening on.
+const by = stand(-3.7, 16.2, 6);
+assert(rate(hear({}, by), "poolside") > 0);
+assert.equal(rate(hear({}, stand(6, 16.6, 4)), "poolside"), 0);
+const fire = (hour, d) =>
+  loud(hear({ hour }, stand(-0.85, 15.6, 3.1 - d)), "flame");
+assert(fire(21, 1) > 3 * fire(21, 3) && fire(21, 3) > 0);
+assert.equal(fire(21, 4.5), 0);
+assert.equal(fire(12, 1), 0);
 // Via Sakura by day and by night: no water that never stops (enuzzo, 2026-12-31).
 const sakura = places.find((p) => p.id === "sakura");
 assert(
@@ -205,6 +282,8 @@ for (const sampleRate of [44100, 48000]) {
     "awning",
     "bowl",
     "gull",
+    "tree",
+    "field",
   ])
     for (let i = 0; i < 7; i++) {
       const data = gesture(ctx, name, i).getChannelData(0);
@@ -214,5 +293,5 @@ for (const sampleRate of [44100, 48000]) {
     }
 }
 console.log(
-  "Suono · orecchie nella camera, fiume a un metro, sponde, barca, cucina dietro la casa, meteo, 7 gesti × 7 varianti, registrazioni",
+  "Suono · orecchie nella camera, fiume a un metro, sponde, barca, cucina dietro la casa, meteo, 9 gesti × 7 varianti, grilli, oceano, piscina e fuoco della villa, registrazioni",
 );
