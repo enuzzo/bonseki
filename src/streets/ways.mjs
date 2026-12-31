@@ -16,7 +16,7 @@ export const pathNames = [
   "Asfalto",
   "Granito",
 ];
-export const spanNames = ["Legno", "Pietra", "Vermiglio"];
+export const spanNames = ["Legno", "Pietra", "Vermiglio", "Acciaio rosso"];
 export const distance = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
 const clamp = (v, lo, hi) => max(lo, min(hi, v));
 const between = (a, b, t) => [

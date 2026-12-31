@@ -311,6 +311,24 @@ export function joinery(seed = 1, detail = false) {
       Math.hypot(far, dy) / metres,
     ]);
   }
+  // The same for a piece that must meet the next: it leans like a parallelogram
+  // and its uprights stay upright. A negative length says so to props.js.
+  function bay(name, a, b, metres) {
+    const p = put(a),
+      q = put(b),
+      [dx, dy, dz] = q.map((v, i) => v - p[i]),
+      far = Math.hypot(dx, dz);
+    objects.push([
+      name,
+      ...p.map((v, i) => (v + q[i]) / 2),
+      Math.atan2(-dz, dx),
+      1,
+      dy / far,
+      0,
+      Math.abs(p[0] * 3.7 + p[2] * 5.3) % 1,
+      -far / metres,
+    ]);
+  }
   const lamps = [];
   function lantern(x, y, z, height) {
     lamps.push([...put([x, y, z]), height]);
@@ -594,5 +612,6 @@ export function joinery(seed = 1, detail = false) {
     lantern,
     object,
     span,
+    bay,
   };
 }

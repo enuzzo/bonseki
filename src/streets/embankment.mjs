@@ -198,6 +198,19 @@ export function hangingIvy(s, bed) {
   if (s.landform !== 5) return null;
   const plane = plate(s),
     out = [];
+  // Where a bridge lands nothing comes over the edge.
+  const underBridge = ({ x, z }) =>
+    (s.paths ?? []).some(({ points, width }) =>
+      points.some(([u, v], i) => {
+        if (!i) return false;
+        const [a, b] = points[i - 1],
+          l = (u - a) ** 2 + (v - b) ** 2,
+          t = max(0, min(1, ((x - a) * (u - a) + (z - b) * (v - b)) / l));
+        return (
+          hypot(x - a - t * (u - a), z - b - t * (v - b)) < width / 2 + 0.2
+        );
+      }),
+    );
   for (const side of [-1, 1]) {
     const q = bank(side, plane),
       top = crest(q, side, bed),
@@ -216,6 +229,7 @@ export function hangingIvy(s, bed) {
         const across = (c + r()) / columns - 0.5,
           drop = fall * (1 - 1.9 * across * across) * (0.6 + 0.4 * r());
         for (let d = 0; d < drop;) {
+          const covered = d < 0.45 && underBridge(station(at + across * width));
           const last = d > 0.62 * drop,
             tall = min(1.15, max(0.34, (0.62 + 0.5 * r()) * (last ? 0.8 : 1))),
             wide = (0.36 + 0.16 * r()) * (last ? 0.8 : 1),
@@ -232,7 +246,8 @@ export function hangingIvy(s, bed) {
                 : r() < 0.8
                   ? own
                   : floor(8 * r());
-          out.push(
+          // Drawn before it is left out, so that the rest of the wall keeps its ivy.
+          const leaf = [
             x,
             y,
             z,
@@ -242,7 +257,8 @@ export function hangingIvy(s, bed) {
             0,
             0,
             min(7, kind) + 0.05 + 0.9 * r(),
-          );
+          ];
+          if (!covered) out.push(...leaf);
           d += tall * (0.42 + 0.2 * r());
         }
       }

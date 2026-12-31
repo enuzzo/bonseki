@@ -4,6 +4,8 @@ import * as T from "three";
 import { winter, seasons } from "../weather/winter";
 import { plateGLSL } from "../land/plate.mjs";
 import { thing, unpackSet, STRIDE } from "./props.mjs";
+import bridgesColour from "./bridges-colour.webp";
+import bridgesRelief from "./bridges-relief.webp";
 import lanternsColour from "./lanterns-colour.webp";
 import lanternsRelief from "./lanterns-relief.webp";
 import polesColour from "./poles-colour.webp";
@@ -16,6 +18,11 @@ import bedsColour from "./beds-colour.webp";
 import bedsRelief from "./beds-relief.webp";
 
 const files = {
+  bridges: {
+    shapes: new URL("./bridges.bin", import.meta.url),
+    colour: bridgesColour,
+    relief: bridgesRelief,
+  },
   lanterns: {
     shapes: new URL("./lanterns.bin", import.meta.url),
     colour: lanternsColour,
@@ -73,7 +80,9 @@ export function showProps(scene, un, dress, repaint) {
     m.onBeforeCompile = (s) => {
       seasons(s.uniforms, un);
       s.uniforms.relief = relief;
-      for (const k of ["spillMap", "rain"]) s.uniforms[k] = un[k];
+      for (const k of ["spillMap", "rain", "streetGlow"]) s.uniforms[k] = un[k];
+      s.uniforms.paperLit = un.lanterns;
+      s.uniforms.sea = un.sea;
       s.uniforms.naturalLight = un.day;
       s.uniforms.rooms = un.litRooms;
       s.vertexShader =
@@ -85,7 +94,7 @@ export function showProps(scene, un, dress, repaint) {
       s.fragmentShader =
         winter +
         plateGLSL +
-        `varying vec3 propP; varying float propUp; uniform sampler2D relief,spillMap; uniform float naturalLight,rooms,rain;
+        `varying vec3 propP; varying float propUp; uniform sampler2D relief,spillMap; uniform highp sampler3D streetGlow; uniform float naturalLight,rooms,rain,paperLit,sea;
         vec3 reliefNormal(vec3 p,vec3 N,vec2 uv,vec2 lean){
           vec3 a=dFdx(p),b=dFdy(p); vec2 c=dFdx(uv),d=dFdy(uv);
           vec3 r=cross(b,N),t=cross(N,a);
@@ -129,6 +138,18 @@ export function showProps(scene, un, dress, repaint) {
           if(naturalLight<.84&&rooms>0.){
             float lux=rooms*(1.-smoothstep(.05,.84,naturalLight))*(texture2D(spillMap,plateUV(propP.xz)).r*(.25+.5*smoothstep(-.4,.7,upright.y))+.03);
             totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.47,.169)*lux;
+            // What the lanterns and the signs of a street send through the air:
+            // colour in the lower half of the volume, where it comes from above.
+            if(textureSize(streetGlow,0).z>1){
+              float cells=.5*float(textureSize(streetGlow,0).z),h=propP.y-sea;
+              vec3 cell=vec3(plateUV(propP.xz),.5*clamp(h,.5,cells-.5)/cells);
+              vec3 flux=texture(streetGlow,cell).rgb;
+              vec3 from=(texture(streetGlow,cell+vec3(0.,0.,.5)).rgb*255.-128.)/127.;
+              vec3 way=inverseTransformDirection(normal,viewMatrix);
+              totalEmissiveRadiance+=diffuseColor.rgb*(flux*.75+dot(flux,vec3(.12,.17,.07)))
+                *(.3+.7*max(0.,dot(way,from)))*(.5+.9*sqrt(max(flux.r,max(flux.g,flux.b))))
+                *rooms*paperLit*(1.-smoothstep(.05,.84,naturalLight))*(1.-smoothstep(cells-1.5,cells,h));
+            }
             // The glass and the paper of a lamp, lit from inside.
             ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(1.,.8,.55)*smoothstep(.965,.99,fine.b)*rooms*(1.-smoothstep(.05,.84,naturalLight))*1.5;
           }`,
@@ -189,6 +210,7 @@ export function showProps(scene, un, dress, repaint) {
     const o = new T.Object3D(),
       up = new T.Vector3(0, 1, 0),
       way = new T.Vector3(),
+      side = new T.Vector3(),
       spin = new T.Quaternion(),
       tint = new T.Color();
     for (const [k, rows] of by) {
@@ -201,11 +223,24 @@ export function showProps(scene, un, dress, repaint) {
           at,
           at + STRIDE,
         );
-        o.position.set(x, y, z);
-        o.quaternion.setFromUnitVectors(up, way.set(ex, 1, ez).normalize());
-        o.quaternion.multiply(spin.setFromAxisAngle(up, turn));
-        o.scale.set(scale * long, scale, scale);
-        o.updateMatrix();
+        if (long < 0) {
+          // A bay: along its own x it climbs, its uprights stay upright.
+          const c = Math.cos(turn),
+            s = Math.sin(turn);
+          o.matrix
+            .makeBasis(
+              way.set(-long * c, -long * ex, long * s),
+              up,
+              side.set(s, 0, c),
+            )
+            .setPosition(x, y, z);
+        } else {
+          o.position.set(x, y, z);
+          o.quaternion.setFromUnitVectors(up, way.set(ex, 1, ez).normalize());
+          o.quaternion.multiply(spin.setFromAxisAngle(up, turn));
+          o.scale.set(scale * long, scale, scale);
+          o.updateMatrix();
+        }
         mesh.setMatrixAt(i, o.matrix);
         // No two of a kind have weathered alike.
         const v = 0.9 + 0.14 * chance;

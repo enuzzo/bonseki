@@ -5,7 +5,8 @@ import { hiddenSetts } from "../land/hidden-stones.mjs";
 import { teaLanes } from "./stone-street.mjs";
 import { streetDetails } from "./street-dressing.mjs";
 import { embankment } from "./embankment.mjs";
-import { bonbori } from "./bonbori.mjs";
+import { fits, hangers, lacquered, steel } from "./footbridge.mjs";
+import { bonbori, festoon } from "./bonbori.mjs";
 import { frame } from "./lot.mjs";
 import { MAT, joinery } from "../buildings/joinery.mjs";
 
@@ -617,7 +618,7 @@ function arches(g, q, a, b, r, bed, foot, support) {
 }
 function railing(g, q, a, b, r, style) {
   const stone = style === 1,
-    red = style === 2;
+    red = style >= 2;
   const n = max(1, ceil((q[b].at - q[a].at) / 1.63));
   const c = red ? 0xb93820 : 0x825c40;
   for (const e of [-1, 1]) {
@@ -729,7 +730,7 @@ function canalView(q, a, b, r, sea, bed, buildings, best) {
 }
 
 // Festival lanterns under the edge of an arched bridge, doubled by the water.
-function garland(g, q, a, b, r) {
+function garland(g, q, a, b, r, drop = 0.12) {
   const span = q[b].at - q[a].at,
     count = Math.max(3, Math.round(span / 0.92));
   for (let k = 1; k < count; k++) {
@@ -746,7 +747,7 @@ function garland(g, q, a, b, r) {
       bonbori(
         g,
         x - s * p.dz * (r + 0.24),
-        y - 0.12,
+        y - drop,
         z + s * p.dx * (r + 0.24),
         Math.atan2(p.dz, -p.dx),
         0.82,
@@ -844,7 +845,7 @@ export function connections(
     for (const [a, b] of bridges) {
       const clear = walls && q[b].at - q[a].at < 15;
       // Between two streets at one height the girders run level.
-      if (clear && path.bridge === 0)
+      if (clear && (path.bridge === 0 || path.bridge === 3))
         for (let i = a, h = max(q[a].y, q[b].y); i <= b; i++) q[i].y = h;
       if (q[a].outlet || (clear && path.bridge === 0 && path.paving === 3)) {
         g.isolated(0, () =>
@@ -852,17 +853,28 @@ export function connections(
         );
         continue;
       }
+      if (clear && path.bridge >= 2 && fits(q, a, b, r)) {
+        if (path.bridge === 3) {
+          steel(g, q, a, b, at);
+          for (const [from, to] of hangers(q, a, b, at))
+            festoon(g, from, to, 2, { sag: 0.05, size: 0.86, lit: 3 });
+        } else {
+          lacquered(g, q, a, b, at);
+          garland(g, q, a, b, r, 0.36);
+        }
+        continue;
+      }
       if (path.bridge === 1) {
         arches(g, q, a, b, r, bed, foot, support);
         if (path.paving === 4)
           canal = canalView(q, a, b, r, s.level, bed, buildings, canal);
       } else {
-        bents(g, q, a, b, r, bed, foot, path.bridge === 2, support, clear);
+        bents(g, q, a, b, r, bed, foot, path.bridge >= 2, support, clear);
         if (clear) struts(g, q, a, b, r);
         boards(g, q, a, b, r);
       }
       if (path.rail) railing(g, q, a, b, r, path.bridge);
-      if (clear && path.bridge === 2) garland(g, q, a, b, r);
+      if (clear && path.bridge >= 2) garland(g, q, a, b, r);
     }
     if (path.paving === 1 || path.paving === 2)
       for (let [a, b] of flats) {

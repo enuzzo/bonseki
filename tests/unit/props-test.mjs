@@ -19,6 +19,8 @@ import {
 } from "../../src/props/props.mjs";
 import { LAMP } from "../../src/props/lamplight.mjs";
 
+// Half the length of the largest thing in a set, in metres.
+const reach = { poles: 9.1, bridges: 5.2 };
 const read = (path) => {
   const b = readFileSync(new URL(path, import.meta.url));
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
@@ -32,7 +34,7 @@ for (const [name, wanted] of Object.entries(sets)) {
     assert.equal(normal.length, 4 * n, k);
     assert.ok(index.length % 3 === 0 && index.every((i) => i < n), k);
     assert.ok(
-      position.every((v) => Math.abs(v) < (name === "poles" ? 9.1 : 3.2)),
+      position.every((v) => Math.abs(v) < (reach[name] ?? 3.2)),
       k + " is larger than it should be",
     );
   }
@@ -117,3 +119,40 @@ const bare = setOut({ ...s, stairs: [], growth: 0 }, [], ground);
 assert.equal(bare.props, null);
 assert.equal(bare.lamps, null);
 console.log(`Oggetti: ${set.props.length / STRIDE} posati, ${lamps} luci`);
+
+// The two red bridges: every bay of the lacquered one starts where the last
+// ended, and the steel one spans from wall to wall in one piece.
+{
+  const city = readState(sakuraStreet()),
+    bed = (x, z) => elevation(city, x, z),
+    built = (bridge) =>
+      connections(
+        {
+          ...city,
+          paths: city.paths.map((v) => (v.id === 3 ? { ...v, bridge } : v)),
+        },
+        bed,
+        () => {},
+      ).standing,
+    decks = built(2)
+      .filter(([name]) => name === "red_deck")
+      .map(([, x, y, z, turn, , slope, , , long]) => {
+        const half = 0.85 * -long,
+          [u, w] = [Math.cos(turn) * half, -Math.sin(turn) * half];
+        assert.ok(long < 0, "a bay leans, it is not turned");
+        return [
+          [x - u, y - slope * half, z - w],
+          [x + u, y + slope * half, z + w],
+        ].sort((a, b) => a[0] - b[0]);
+      })
+      .sort((a, b) => a[0][0] - b[0][0]);
+  assert.ok(decks.length >= 5, `${decks.length} bays`);
+  for (let i = 1; i < decks.length; i++)
+    decks[i][0].forEach((v, k) =>
+      assert.ok(Math.abs(v - decks[i - 1][1][k]) < 0.004, `a gap at bay ${i}`),
+    );
+  const names = built(3).map(([name]) => name);
+  assert.equal(names.filter((n) => n === "meguro_bridge").length, 1);
+  assert.equal(names.filter((n) => n === "meguro_barrier").length, 2);
+  assert.ok(!names.includes("red_deck"));
+}

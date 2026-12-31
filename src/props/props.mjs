@@ -10,6 +10,17 @@ import { belongings, reach } from "../buildings/coast-house.mjs";
 const { PI, atan2, floor, hypot, max } = Math;
 
 export const sets = {
+  bridges: [
+    "meguro_barrier",
+    "meguro_bridge",
+    "red_approach",
+    "red_deck",
+    "red_girder",
+    "red_post",
+    "red_rail",
+    "red_strut",
+    "red_under",
+  ],
   lanterns: [
     "bonbori_a",
     "bonbori_b",

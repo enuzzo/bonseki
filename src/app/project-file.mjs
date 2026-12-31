@@ -128,7 +128,7 @@ function paving(t) {
   return {
     width: number(t.width, 0.85, 3.55, "larghezza"),
     paving: number(t.paving, 0, 4, "pavimento", true),
-    bridge: number(t.bridge, 0, 2, "ponte", true),
+    bridge: number(t.bridge, 0, 3, "ponte", true),
     rail: number(t.rail, 0, 1, "parapetto", true),
     rise: number(t.rise, 0, 100, "arco"),
   };
