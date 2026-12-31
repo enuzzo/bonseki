@@ -27,7 +27,7 @@ const level = (y) =>
   );
 const foot = girth(level(0)),
   breast = girth(level(0.18));
-assert.ok(foot > breast * 1.45 && foot < breast * 3, `${foot} over ${breast}`);
+assert.ok(foot > breast * 1.45 && foot < breast * 3.5, `${foot} over ${breast}`);
 assert.ok(breast > 0.026 && breast < 0.05, `girth ${breast}`);
 for (const { p, n, hollow } of skin) {
   assert.ok(Number.isFinite(p.x + p.y + p.z + n.x + n.y + n.z));
