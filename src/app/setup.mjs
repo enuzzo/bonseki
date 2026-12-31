@@ -38,6 +38,9 @@ export const initial = {
   // The film the place is shot on, see render/film.mjs.
   film: 0,
   tilt: 56,
+  // How much a place seen from above looks like a model on a table: 50 is the
+  // look enuzzo chose. 0 for projects saved before it existed.
+  miniature: 0,
   macro: 100,
   focus: 0,
   swing: 1.2,

@@ -247,7 +247,7 @@ export function neonQuarter(seed = 900) {
       sunLift: 14,
       theme: 1,
     },
-    tilt: 0,
+    tilt: 6,
     film: 1,
     macro: 0,
     theme: 9,

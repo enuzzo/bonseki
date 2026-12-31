@@ -97,6 +97,7 @@ export const forra = {
     growth: 49,
     rockiness: 74,
     tilt: 18,
+    miniature: 50,
     clarity: 92,
     marks,
     garden,

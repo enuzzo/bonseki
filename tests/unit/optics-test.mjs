@@ -188,3 +188,32 @@ for (const aspect of [0.46, 0.93, 1.3, 1.78, 2.4]) {
 console.log(
   "Macro · 4 800 prove fuori asse, inversione della rotella e tiraggio OK",
 );
+
+// The model look belongs to a table seen from above. It must leave alone the
+// projects saved before it, a street, a close-up and a lens set by hand.
+{
+  const at = (settings, share, up = 0.4) =>
+    optics(1.6, stand * share, { tilt: 30, ...settings }, up);
+  const plain = at({}, 0.5),
+    model = at({ miniature: 50 }, 0.5);
+  assert.equal(model.swing, -5);
+  assert(model.scale > 0 && model.gradient > 0 && plain.gradient < 0);
+  for (const [share, up] of [
+    [0.1, 0.4],
+    [0.5, 0.05],
+  ])
+    assert.deepEqual(at({ miniature: 50 }, share, up), at({}, share, up));
+  const hand = { swing: 2, autoSwing: false };
+  assert.deepEqual(at({ ...hand, miniature: 50 }, 0.5), at(hand, 0.5));
+  assert.equal(at({ tilt: 0, miniature: 50 }, 0.5).scale, 0);
+  // A garden of ten metres is a table too, from six times nearer.
+  assert.equal(at({ miniature: 50, width: 10, length: 10 }, 0.08).swing, -5);
+  // Pulling back never makes the plane of focus jump.
+  let last = at({ miniature: 50 }, 0.1).swing;
+  for (let share = 0.1; share < 0.6; share += 0.002) {
+    const { swing } = at({ miniature: 50 }, share);
+    assert(Math.abs(swing - last) < 0.25);
+    last = swing;
+  }
+}
+console.log("OK · effetto modellino solo dall'alto, senza salti");

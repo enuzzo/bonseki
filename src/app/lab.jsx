@@ -1159,6 +1159,7 @@ function App({ book }) {
               {row("tilt", "Tilt-shift", 0, 100, "%")}
               {s.tilt > 0 && (
                 <>
+                  {autoTilt && row("miniature", "Miniatura", 0, 100, "%")}
                   {row("focus", "Fuoco · vicino / lontano", -85, 85)}
                   {row("swing", "Basculaggio", -8.5, 8.5, "°", 0.1)}
                   {row("iris", "Diaframma", 0, 22, "", 0.5)}
@@ -1182,6 +1183,7 @@ function App({ book }) {
                     showGuide(false);
                     change({
                       tilt: 56,
+                      miniature: 50,
                       macro: 100,
                       focus: 0,
                       iris: 0,

@@ -28,6 +28,9 @@ develops, `src/render/film.mjs` holds the stocks, `src/water/reflection.mjs` blu
   everywhere from f/5.6.
 - **Stop a camera that stops.** No drift, no breathing of the frame at rest. Starts and arrivals are eased.
 - **Grain lives in the mid-tones**, fades in white and black, and moves.
+- **A table seen from above looks like a model.** `miniature` in the state of a place, 50 by default (enuzzo chose it on
+  2026-12-31 between three degrees): the lens tilts the other way, 5 degrees, and opens. It fades out when the camera comes
+  down or near, and does nothing with a lens set by hand. Projects saved before it have 0.
 - **Closer means less in focus**, down to the diffraction floor: keep N(1+m) under 32.
 - Left out on purpose: distortion, coloured fringes, anamorphic streaks, dirt on the glass. They say "filter".
 

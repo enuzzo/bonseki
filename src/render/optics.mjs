@@ -29,6 +29,22 @@ const mm = 10,
 // narrow slice in focus: that is what tells the eye it is small.
 const slack = 0.0021;
 const degrees = Math.PI / 180;
+const ramp = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+// How much the lens plays the scale down: only when the whole table is looked
+// at from above. Down in a street, or a hand away from a stone, a real lens
+// already blurs what it should.
+export function miniature(settings, distance, up) {
+  const { width = 64, length = 64 } = settings;
+  const share = distance / (stand * Math.max(width, length) * (1 / 64));
+  return (
+    ((settings.miniature ?? 0) / 50) *
+    ramp(0.14, 0.4, share) *
+    ramp(0.1, 0.26, up)
+  );
+}
 // In macro, the distance between lens and image plane is v=f*u/(u-f).
 // Blend the extra extension below the previous stop so the old framing
 // remains exact up to 10x. The ring sets the strength of the close-up rig.
@@ -76,11 +92,19 @@ export function optics(
   // above/below the water. Use the actual height of the camera in that case.
   const waterSlope = Math.sqrt(1 - up * up) / Math.max(0.55, aboveWater);
   const automatic = settings.autoSwing ?? (settings.swing ?? 1.2) === 1.2;
-  const swing = automatic
+  const opening = settings.tilt ?? 56;
+  const small = automatic && opening ? miniature(settings, distance, up) : 0;
+  const part = Math.min(1, small),
+    beyond = Math.max(0, small - 1);
+  const level = automatic
     ? Math.asin(
         Math.min(Math.sin(8.5 * degrees), (0.6 * waterSlope * focal) / mm),
       ) / degrees
     : settings.swing;
+  // Tilted the other way, the lens leaves one band of the table in focus.
+  const swing = level + (-5 - 3 * beyond - level) * part;
+  const wide =
+    opening + (Math.max(opening, 100) + 80 * beyond - opening) * part;
   // Positive tilt points DOWN. Upper rays cross a horizontal surface farther away.
   const gradient = (-mm * Math.sin(swing * degrees)) / focal;
   // Pick a physical stop for a usable slice through the centre. Allow a radius
@@ -97,7 +121,7 @@ export function optics(
     iris,
     swing,
     gradient,
-    scale: (unit / iris) * ((settings.tilt ?? 56) / 56),
+    scale: (unit / iris) * (wide / 56),
     offset: (settings.focus ?? 0) * 0.005 * distance * 2 * tanHalf,
   };
 }

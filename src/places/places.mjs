@@ -48,7 +48,7 @@ const sow = (seed, plants) =>
     ),
   );
 function place(id, name, eye, target, pin, world, formerly) {
-  const state = readState({ stage: 1, ...world });
+  const state = readState({ stage: 1, miniature: 50, ...world });
   return {
     id,
     name,
