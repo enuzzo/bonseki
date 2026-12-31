@@ -2,7 +2,7 @@
 
 [Esplora i diorami](https://enuzzo.github.io/bonseki/)
 
-Otto paesaggi in miniatura generati nel browser. Inizia da Punta Corallo, entra in un vicolo di Tokyo o segui le rapide nella Forra. **Luoghi** cambia paesaggio. **Vedute** porta la camera vicino a un dettaglio. Il pulsante dell’altoparlante o il tasto **M** attiva i suoni ambientali.
+Sette paesaggi in miniatura generati nel browser. Inizia da Punta Corallo, entra in un vicolo di Tokyo o segui le rapide nella Forra. **Luoghi** cambia paesaggio. **Vedute** porta la camera vicino a un dettaglio. Il pulsante dell’altoparlante o il tasto **M** attiva i suoni ambientali.
 
 Apri **Strumenti** per modificare una copia della scena. I progetti restano nel browser. Per portarli su un altro dispositivo, esporta un file `.isola.json` e aprilo dall’editor.
 

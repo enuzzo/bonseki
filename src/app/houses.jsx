@@ -7,10 +7,16 @@ import {
   Plus,
   Dices,
 } from "lucide-react";
-import { styles, finishes, dimensions, shopNames } from "../streets/lot.mjs";
+import {
+  styles,
+  finishes,
+  dimensions,
+  shopNames,
+  tallest,
+} from "../streets/lot.mjs";
 import { Choice } from "./menus";
 import "./houses.css";
-const short = ["Borgo", "Kyoto", "Villa", "Faro"];
+const short = ["Borgo", "Kyoto", "Villa", "Faro", "Palazzo"];
 function sample(i) {
   if (i === 3)
     return (
@@ -40,6 +46,30 @@ function sample(i) {
           fill="none"
           stroke="#41413d"
           d="M20 1v3m1 3v6m-9 0v-3h4m8 0h4v3"
+        />
+      </svg>
+    );
+  if (i === 4)
+    return (
+      <svg
+        className="specimen house-sample beacon-sample"
+        viewBox="0 0 40 40"
+        aria-hidden="true"
+      >
+        <path fill="#8d8073" d="m4 34 14-4 18 4-13 4Z" />
+        <path fill="#e4e0d6" d="M9 8l14 3v26L9 33Z" />
+        <path fill="#b3aea2" d="m23 11 9-3v26l-9 3Z" />
+        <path fill="#cfcabd" d="m9 8 9-3 14 3-9 3Z" />
+        <path
+          stroke="#6d7577"
+          strokeWidth="1.7"
+          d="m10 13 12 2.6M10 18l12 2.6M10 23l12 2.6M10 28l12 2.6"
+        />
+        <path
+          fill="#dfe2df"
+          stroke="#6b6f6e"
+          strokeWidth=".5"
+          d="M14 2h5v4h-5Z"
         />
       </svg>
     );
@@ -180,7 +210,7 @@ export function HouseSettings({ builder, picked, template, start, end, vary }) {
       <div className="build-sliders">
         {size("w", "Larghezza", 4, 14, " m", 0.5)}
         {size("d", "Profondità", 4, 14, " m", 0.5)}
-        {size("floors", "Piani", 1, 4, "")}
+        {size("floors", "Piani", 1, tallest(h.style), "")}
         {size("angle", "Orientamento", 0, 359, "°")}
       </div>
       {vary}

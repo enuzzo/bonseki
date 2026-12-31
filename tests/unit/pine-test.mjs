@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { Vector3, Matrix4, MathUtils } from "three";
-import { places } from "../../src/places/places.mjs";
-import { readState, encodeProject, decodeProject } from "../../src/app/project-file.mjs";
+import { oldPlace } from "../support/old-places.mjs";
+import {
+  readState,
+  encodeProject,
+  decodeProject,
+} from "../../src/app/project-file.mjs";
 import { elevation } from "../../src/land/bathymetry.mjs";
 import { gridSampler } from "../../src/land/populate.mjs";
 import { treeOutline, treeClearance } from "../../src/plants/tree-envelope.mjs";
@@ -24,7 +28,7 @@ import {
   fitsPlant,
 } from "../../src/plants/garden.mjs";
 
-const { state, pose } = places.find((p) => p.id === "tokyo");
+const { state, pose } = oldPlace("tokyo");
 const s = readState({ ...state, specimen: blackPine });
 const sample = plantMark({ ...s, plantSize: 100 }, { x: 1, z: 1 });
 assert.equal(sample[0], 11);

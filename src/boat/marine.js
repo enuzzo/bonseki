@@ -35,7 +35,8 @@ export function rigShadows(geo, uniforms, vertexShader) {
   );
   shade.frustumCulled = false;
   const eye = new T.Camera();
-  return (r) => {
+  return (r, hull) => {
+    shade.geometry = hull;
     r.setRenderTarget(atlas);
     r.render(shade, eye);
   };
@@ -83,7 +84,7 @@ export const seaGlass =
   thinGlass +
   `
 uniform sampler2D noiseMap,shore;
-uniform float glazing,nightCabin,sea,rain,wear;
+uniform float glazing,nightCabin,sea,rain,wear,wooden;
 float grainAt(vec2 xy){return texture2D(noiseMap,xy/256.).r;}
 vec3 cabinWorld(vec3 ray,vec3 p,float shine){
    // A narrow strip of distant sky is reflected below the visor.
@@ -134,6 +135,6 @@ float boatOcclusion(vec3 p,float inside){
    edge*=1.-.33*exp(-11.*below-6.*abs(p.y-.7));
    edge*=1.-.37*exp(-7.*abs(p.x+.95)-6.*abs(p.y-.66));
    edge*=1.-.28*exp(-15.*length(vec2(p.x-.46,p.z))-11.*abs(p.y-2.16));
-   return max(.18,edge)*(1.-.56*inside);
+   return max(.18,mix(edge,1.,wooden))*(1.-.56*inside*(1.-.6*wooden));
 }
 `;

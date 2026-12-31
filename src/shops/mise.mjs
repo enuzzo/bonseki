@@ -88,7 +88,9 @@ export const extraNames = [
   "朝日写真館",
   "青葉マート",
 ];
-export const kanbanRows = 11;
+// One more row for lettering that belongs to no shop: the festival lantern.
+export const festival = { cell: 88, words: "桜まつり" };
+export const kanbanRows = 12;
 // Each family has a daytime enamel and ink, a contrasting trim, then
 // the two colours its light deposits on the architecture and pavement.
 // Sign and spill come from the same press run, even on a return wall.

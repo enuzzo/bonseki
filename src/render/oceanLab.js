@@ -68,6 +68,7 @@ import { floorLight } from "./lightfield.mjs";
 import { swellPatterns } from "../water/foam-film.mjs";
 import { foamField } from "../water/froth";
 import { miniatureLens } from "./lens";
+import { loadFilm, neutral } from "./film.mjs";
 import { palmLeaf, palmStem } from "../plants/canopy.mjs";
 import { palmSurface } from "../plants/palm-surface";
 import {
@@ -284,9 +285,11 @@ export function oceanLab(
   const sim = new OceanSim(r, defaultOceanParams());
   const target = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1),
+    type: T.HalfFloatType,
   });
   const reflection = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1),
+    type: T.HalfFloatType,
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
   });
@@ -393,6 +396,7 @@ export function oceanLab(
     season: 0,
     blossom: 0.84,
     leafMass: 0.91,
+    petalFilm: 0,
     snow: 0,
     falling: 0,
     flakes: 0.6,
@@ -619,6 +623,7 @@ export function oceanLab(
     configurable: true,
   });
   const photograph = miniatureLens(r, un);
+  let look = neutral;
   const projectShadow = studioShadow();
   let dirty = true,
     prev = "",
@@ -1490,6 +1495,8 @@ export function oceanLab(
     un.season.value = s.season ?? 0;
     un.blossom.value = (s.blossom ?? 84) * 0.01;
     un.leafMass.value = (s.leafMass ?? 91) * 0.01;
+    un.petalFilm.value =
+      s.landform === 5 && s.season === 1 ? (s.leafFall ?? 0) / 100 : 0;
     if (prior.blossom !== s.blossom || prior.leafMass !== s.leafMass)
       dirty = true;
     un.windSpeed.value = s.wind;
@@ -1659,9 +1666,21 @@ export function oceanLab(
       un.sun.value.applyAxisAngle(new T.Vector3(0, 1, 0), rig.angle);
     tiltDaylight(un.sun.value, s.sunLift, s.hour);
     sun.position.copy(un.sun.value).multiplyScalar(74);
-    sun.intensity = rig.sun;
-    sky.intensity = rig.sky;
-    sky.color.set(day < 0.2 ? 0x8db5fa : 0xe4f3ff);
+    // Clouds and night have no hard key: the ratio returns to an even light.
+    const clear = day * (1 - cloud);
+    sun.intensity = rig.sun * T.MathUtils.lerp(1, look.key, clear);
+    sky.intensity = rig.sky * T.MathUtils.lerp(1, look.fill, clear);
+    sky.color
+      .set(day < 0.2 ? 0x8db5fa : 0xe4f3ff)
+      .lerp(new T.Color(look.zenith), clear);
+    sky.groundColor.set(0x93aaad).lerp(new T.Color(look.ground), clear);
+    // A roof of petals and pale paving fill the shade with their own colour.
+    if (un.petalFilm.value > 0) {
+      sky.intensity *= 1 + 0.75 * clear;
+      sky.color.lerp(new T.Color(0xffe2e2), 0.45 * clear);
+      sky.groundColor.lerp(new T.Color(0xe8b9b4), 0.6 * clear);
+    }
+    loadFilm(photograph.film, look);
     un.light.value
       .set(0xffb05e)
       .lerp(new T.Color(0xfff9ed), T.MathUtils.smoothstep(alt, 0, 0.62))
@@ -2397,6 +2416,7 @@ export function oceanLab(
         h = Math.ceil(un.res.value.y * 0.59);
       if (!pavement)
         pavement = new T.WebGLRenderTarget(w, h, {
+          type: T.HalfFloatType,
           generateMipmaps: true,
           minFilter: T.LinearMipmapLinearFilter,
         });
@@ -2646,5 +2666,33 @@ export function oceanLab(
   }
   document.addEventListener("visibilitychange", visibility);
   visibility();
+  // Development only: a fixed clock and a fixed pose, so that two versions of
+  // the renderer can be compared on the same frame. Dropped from the build.
+  if (import.meta.env.DEV) {
+    let clock = 0;
+    window.__alpeggio = {
+      uniforms: un,
+      sun,
+      sky,
+      pose: (eye, target) =>
+        api.compose({ eye, target, pin: target, anchor: [0.5, 0.5] }),
+      set: (change) => sync({ ...s, ...change }),
+      look(change) {
+        look = { ...neutral, ...change };
+        sync(s);
+      },
+      repaint() {
+        dirty = reshadow = true;
+      },
+      // Leave the loop and draw a number of frames at 60 Hz from a given time.
+      hold(from, frames = 24) {
+        r.setAnimationLoop(null);
+        clock = from * 1000;
+        before = clock - 1000 / 60;
+        for (let i = 0; i < frames; i++, clock += 1000 / 60) frame(clock);
+      },
+      resume: visibility,
+    };
+  }
   return api;
 }

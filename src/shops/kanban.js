@@ -4,7 +4,14 @@ import * as T from "three";
 import { counterArt } from "./editions.mjs";
 import { shopGraphics } from "./shop-graphics.mjs";
 import { menus } from "./orders.mjs";
-import { letters, accents, signInks, extraNames, kanbanRows } from "./mise.mjs";
+import {
+  letters,
+  accents,
+  signInks,
+  extraNames,
+  kanbanRows,
+  festival,
+} from "./mise.mjs";
 
 // Lamps sit in a lip. Frosted acrylic is brightest under their centres
 // and catches old grime mostly inside the channel at top and bottom.
@@ -263,7 +270,12 @@ export function kanban() {
     ctx.rect(-pad, -pad, cell, cell);
     ctx.clip();
     const base = (color) => rect(-pad, -pad, cell, cell, color);
-    if (i >= 64 && i < 80)
+    if (i >= festival.cell) {
+      base("#ffffff");
+      if (i === festival.cell)
+        for (const dx of [-1.6, 0, 1.6])
+          vertical(festival.words, 80 + dx, 2, 128, 156, "#000000", true);
+    } else if (i >= 64 && i < 80)
       shopGraphics(i, ctx, {
         base,
         rect,

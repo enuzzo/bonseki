@@ -11,6 +11,7 @@ import { bankShape } from "../../src/land/bank-shapes.mjs";
 import { hashCell } from "../../src/land/landform.mjs";
 import { gridSampler, populate } from "../../src/land/populate.mjs";
 import { findPlace } from "../../src/places/places.mjs";
+import { oldPlace } from "../support/old-places.mjs";
 import { treeStart, treeForms } from "../../src/plants/arboretum.mjs";
 import { pathObstacles } from "../../src/streets/ways.mjs";
 import { gardenLayout } from "../../src/plants/garden.mjs";
@@ -55,7 +56,7 @@ function surface(base, alt) {
 }
 let samples = 0;
 for (const name of ["ciliegi", "borgo", "vetro"]) {
-  const s = findPlace(name).state;
+  const s = (oldPlace(name) ?? findPlace(name)).state;
   const { bankRelief, turf } = s;
   assert(bankRelief > 0 && turf > 0);
   const count = surface(s, { ...s, bankRelief: 0 });
@@ -191,7 +192,7 @@ for (const type of [0, 1, 2, 5])
 for (let i = 0; i < grid.length; i++)
   grid[i] = 0.11 + 0.024 * (hashCell(i, 2, 375) / 2147483648 - 1);
 const flat = {
-  ...findPlace("ciliegi").state,
+  ...oldPlace("ciliegi").state,
   bankRelief: 100,
   turf: 100,
   growth: 100,

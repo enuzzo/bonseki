@@ -1,5 +1,5 @@
 import { raking, gardenPigment, gardenNormals } from "../render/raking";
-import { kanbanRows } from "../shops/mise.mjs";
+import { festival, kanbanRows } from "../shops/mise.mjs";
 import { kanban } from "../shops/kanban";
 import { pantry } from "../shops/pantry";
 import { kitchenLight } from "../shops/kitchen-light";
@@ -449,6 +449,24 @@ const storefront = `
     outgoingLight=mix(.33*(outgoingLight+diffuseColor.rgb*pool)+.24*diffuseColor.rgb,vinyl,smoothstep(.296,.339,radial));
  }else if(kind==22.||kind==25.){
     outgoingLight+=diffuseColor.rgb*(kind==22.?2.56:1.24)*ignition*lanterns;
+ }else if(kind==68.){
+    // Printed paper over a wooden frame, with one bulb in the middle.
+    vec2 uv=faceUV.xy;
+    vec2 off=vec2(uv.x-.5,(uv.y-.52)*1.25);
+    float bulb=exp(-5.2*dot(off,off));
+    float fibre=1.+.5*micro.r+.34*pat.g;
+    float ink=0.;
+    if(key>.5){
+      vec2 letter=clamp((uv-vec2(.17,.12))/vec2(.66,.76),0.,1.);
+      vec2 at=vec2(mod(${festival.cell}.,8.),floor(${festival.cell}./8.))+(vec2(16.5)+letter*159.)/192.;
+      ink=1.-texture2D(lettersMap,at/vec2(8.,${kanbanRows}.)).r;
+    }
+    vec3 sheet=diffuseColor.rgb;
+    // By day the far side of the paper passes the light of the sky.
+    outgoingLight=outgoingLight*.8+sheet*vec3(1.,.95,.9)*.3*daylight;
+    vec3 glow=mix(sheet,sheet*vec3(1.,.74,.5)+vec3(.12,.05,.015),.35+.4*bulb);
+    outgoingLight+=ignition*lanterns*glow*fibre*(.3+1.02*bulb);
+    outgoingLight*=1.-.93*ink;
  }else if(kind==23.){
     vec2 uv=faceUV.xy;
     float equator=1.-abs(uv.x*2.-1.);

@@ -5,7 +5,18 @@ import { choose } from "./choice-test.mjs";
 await streetCheck(
   "tokyo",
   18,
-  async ({ p, item, d, views, shot, read, ready, waitBricks, url }) => {
+  async ({
+    p,
+    item,
+    d,
+    views,
+    shot,
+    read,
+    ready,
+    waitBricks,
+    edited,
+    reopen,
+  }) => {
     const first = await d();
     assert.equal(first.paths, "6");
     console.log("pronto", first.houses, first.bricks, first.pathTriangles);
@@ -53,7 +64,7 @@ await streetCheck(
     await vary.scrollIntoViewIfNeeded();
     await shot("05-comandi");
     await vary.click();
-    await p.waitForURL(/progetto=/);
+    await edited();
     await waitBricks(first.bricks);
     const changed = await d();
     await shot("06-varia");
@@ -81,7 +92,7 @@ await streetCheck(
     await ready();
     assert.deepEqual((await read()).state, alt);
     assert.equal((await d()).bricks, changed.bricks);
-    await p.goto(url);
+    await reopen();
     await ready();
     assert.deepEqual((await read()).state, base);
     console.log("OK · touch, tastiera, 15 vedute, 18 portici, copia, ricetta");

@@ -7,7 +7,13 @@ import { gzipSync } from "node:zlib";
 import { extname } from "node:path";
 import { strict as assert } from "node:assert";
 import { withChrome } from "../support/browser-test.mjs";
-import { release, releaseName, compressed, size, base } from "../../tools/sito.mjs";
+import {
+  release,
+  releaseName,
+  compressed,
+  size,
+  base,
+} from "../../tools/sito.mjs";
 import { places } from "../../src/places/places.mjs";
 
 const files = await release();
@@ -70,6 +76,8 @@ const routes = [
   ["/?acqua", "Il mio diorama"],
   ["/?acqua&luogo=corallo", "Punta Corallo"],
   ["/?acqua&luogo=neon", "Tokyo · Vicoli al neon"],
+  // A link shared before two places became one.
+  ["/?acqua&luogo=ciliegi", "Via Sakura"],
 ];
 try {
   server.listen(0, "127.0.0.1");
@@ -168,7 +176,7 @@ try {
             assert.equal(await p.locator("canvas").count(), 0);
             assert.equal(
               await p.locator("#ingresso.notte").count(),
-              Number(path.endsWith("neon")),
+              Number(/neon|ciliegi/.test(path)),
             );
             assert.equal(hits.filter((f) => f.endsWith(".json")).length, 1);
           }

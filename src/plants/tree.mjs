@@ -11,7 +11,7 @@ import { hashCell } from "../land/landform.mjs";
 const { sin, cos, min, max, pow, sqrt, PI, floor } = Math;
 const polar = (a, d, y = 0) => new V(cos(a) * d, y, sin(a) * d);
 const vertical = new V(0, 1, 0);
-const bark = [0x83684b, 0x765844, 0x806758, 0x816351, 0x725441, 0x827262];
+const bark = [0x83684b, 0x765844, 0x806758, 0x816351, 0x5d534f, 0x827262];
 
 // One continuous stem, tapered root buttresses and forks. Coordinates
 // are fractions of the mature height, independent of the terrain scale.

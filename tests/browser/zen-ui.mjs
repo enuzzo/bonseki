@@ -5,7 +5,7 @@ import { choose } from "./choice-test.mjs";
 await streetCheck(
   "tokyo",
   18,
-  async ({ p, item, d, shot, read, ready, url }) => {
+  async ({ p, item, d, shot, read, ready, reopen }) => {
     const count = async (n) =>
       p.waitForFunction((k) => {
         const c = document.querySelector("canvas").dataset;
@@ -73,7 +73,7 @@ await streetCheck(
     await ready();
     await count(9);
     assert.deepEqual((await read()).state, changed);
-    await p.goto(url);
+    await reopen();
     await ready();
     await count(9);
     assert.deepEqual((await read()).state, base);
@@ -104,7 +104,7 @@ await streetCheck(
     await ready();
     await count(8);
     assert.deepEqual((await read()).state, tree);
-    await p.goto(url);
+    await reopen();
     await ready();
     await count(9);
     assert.deepEqual((await read()).state, base);

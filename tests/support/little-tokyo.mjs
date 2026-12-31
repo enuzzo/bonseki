@@ -1,6 +1,6 @@
-import { frontage, throughStreets } from "../streets/neighbourhood.mjs";
-import { plantMark } from "../plants/garden.mjs";
-import { roadDefaults } from "../streets/ways.mjs";
+import { frontage, throughStreets } from "../../src/streets/neighbourhood.mjs";
+import { plantMark } from "../../src/plants/garden.mjs";
+import { roadDefaults } from "../../src/streets/ways.mjs";
 
 // A construction recipe becomes ordinary paths, lots, brush strokes
 // and planted specimens. Only those editable parts enter the project.

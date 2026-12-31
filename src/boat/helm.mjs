@@ -1,4 +1,6 @@
 import { follow, traces } from "./movement.mjs";
+import { ferry } from "./ferry.mjs";
+import { canal } from "../land/canal.mjs";
 import { fitsHull, readPassage, sweepFits } from "./pilot.mjs";
 
 export const nauticalMile = 1852;
@@ -23,7 +25,8 @@ export function helm(submit, depths, occupied) {
     track = null,
     roll = 0,
     brake = false,
-    last = null;
+    last = null,
+    shuttle = null;
   const clear = (u, v, b) => fitsHull(depths(), occupied, u, v, b);
   const underway = (u, v, b, guide, first, end) =>
     sweepFits(depths(), occupied, guide, first, end);
@@ -61,6 +64,7 @@ export function helm(submit, depths, occupied) {
       mode = boatMode;
       if (moved || !mode) foam.clear();
       roll = 0;
+      shuttle = null;
       discard();
     }
     const change =
@@ -77,6 +81,37 @@ export function helm(submit, depths, occupied) {
       turn = voyage;
     }
     if (!boatMode) return { active: false, status: "off" };
+    // On a canal the course is known: nothing to plan, only a timetable.
+    if (boatMode === 2 && state.landform === 5) {
+      if (!shuttle) {
+        const guide = ferry(canal.course);
+        discard();
+        shuttle = follow(guide, {
+          initial: guide.nearest(x, z),
+          acceleration: 0.16,
+          braking: 0.2,
+          reverseWait: 2.4,
+        });
+      }
+      const p = shuttle.advance(dt, (knots * nauticalMile) / 3600);
+      ({ x, z, a } = p);
+      odometer += p.moved;
+      const power = p.limit ? 0.02 : p.speed / ((9 * nauticalMile) / 3600);
+      const count = foam.step(x - 3.18 * cos(a), z - 3.18 * sin(a), dt, power);
+      return {
+        active: true,
+        status: "cruise",
+        message: "",
+        x,
+        z,
+        a,
+        power,
+        count,
+        roll: 0,
+        speed: p.speed,
+      };
+    }
+    shuttle = null;
     if (!clear(x, z, a)) {
       discard();
       foam.clear();

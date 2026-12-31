@@ -1,7 +1,8 @@
 import { preview } from "vite";
 import assert from "node:assert/strict";
 import { withChrome } from "./browser-test.mjs";
-import { places } from "../../src/places/places.mjs";
+import { findPlace } from "../../src/places/places.mjs";
+import { oldPlace } from "./old-places.mjs";
 
 // A single real sandbox with an advancing clock that holds still at frame 80.
 // Read the GL pixels rather than the HTML or a compression of a screenshot.
@@ -27,7 +28,7 @@ export async function inspectSet(
           errors.push(m.text().slice(-520));
       });
 
-      const base = places.find((t) => t.id === place);
+      const base = oldPlace(place) ?? findPlace(place);
       const sampleWorld = {
         state: { ...base.state, ...patch },
         pose: { ...base.pose, ...pose },

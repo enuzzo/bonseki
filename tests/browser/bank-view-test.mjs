@@ -2,6 +2,7 @@ import { preview } from "vite";
 import { withChrome } from "../support/browser-test.mjs";
 import { strict as assert } from "node:assert";
 import { findPlace } from "../../src/places/places.mjs";
+import { oldPlace } from "../support/old-places.mjs";
 import { studio } from "../support/inquadrature.mjs";
 import { bankShape } from "../../src/land/bank-shapes.mjs";
 
@@ -22,7 +23,7 @@ try {
         errors.push(m.text().slice(-700));
     });
     const beach = process.env.MARE === "1";
-    const scene = findPlace(beach ? "corallo" : "ciliegi");
+    const scene = beach ? findPlace("corallo") : oldPlace("ciliegi");
     const counts = Object.fromEntries(
       ["wood", "gravel", "shoots"].map((kind) => [
         bankShape(kind).index.count,

@@ -1,7 +1,13 @@
 // The same oriented rectangle is used by the preview, the foundation,
 // the garden and the launch. Metres, +Z = the entrance before rotation.
 const { abs, min, max, cos, sin, round, ceil, floor, PI } = Math;
-export const styles = ["Medievale", "Giapponese", "Contemporanea", "Faro"];
+export const styles = [
+  "Medievale",
+  "Giapponese",
+  "Contemporanea",
+  "Faro",
+  "Palazzo",
+];
 export const shopNames = [
   "Abitazione",
   "Izakaya",
@@ -19,7 +25,10 @@ export const dimensions = [
   [8, 6],
   [9, 6.5],
   [5.5, 5.5],
+  [9, 8],
 ];
+// A city block climbs; the other buildings keep the height of a street.
+export const tallest = (style) => (style === 4 ? 10 : 4);
 export const defaultHome = {
   style: 0,
   finish: 0,
@@ -37,7 +46,7 @@ export function home(c, x = c.x, z = c.z, id = c.id) {
     id: max(1, floor(finite(id, 1))),
     x: coord(finite(x, 0)),
     z: coord(finite(z, 0)),
-    style: clamp(round(finite(c.style, 0)), 0, 3),
+    style: clamp(round(finite(c.style, 0)), 0, 4),
     ...(c.shop && (c.style === 1 || c.style === 2)
       ? { shop: clamp(round(finite(c.shop, 0)), 0, shopNames.length - 1) }
       : {}),
@@ -48,12 +57,16 @@ export function home(c, x = c.x, z = c.z, id = c.id) {
     w: clamp(round(finite(c.w, 6) * 2) * 0.5, 4, 14),
     d: clamp(round(finite(c.d, 6) * 2) * 0.5, 4, 14),
     angle: ((round(finite(c.angle, 180)) % 360) + 360) % 360,
-    floors: clamp(round(finite(c.floors, 2)), 1, 4),
+    floors: clamp(
+      round(finite(c.floors, 2)),
+      1,
+      tallest(clamp(round(finite(c.style, 0)), 0, 4)),
+    ),
     variant: clamp(round(finite(c.variant, 1)), 1, 99),
   };
 }
 export function dimensionsOf(h) {
-  const level = [2.76, 2.81, 3.16, 4][h.style];
+  const level = [2.76, 2.81, 3.16, 4, 2.84][h.style];
   const attic =
     h.style === 0
       ? min(4.5, h.w * 0.52)
@@ -61,7 +74,9 @@ export function dimensionsOf(h) {
         ? h.d * 0.24 + 0.21
         : h.style === 3
           ? 4
-          : 0.36;
+          : h.style === 4
+            ? 2.9
+            : 0.36;
   const walls = h.floors * level;
   return { level, attic, walls, peak: attic + walls };
 }
@@ -114,7 +129,7 @@ export function collide(f, g) {
   return !separates(f, g) && !separates(g, f);
 }
 // Includes eaves, not just the walls. Reserve a paved entrance on the long side.
-export const eave = (h) => [0.84, 0.84, 0.84, 0.84][h.style];
+export const eave = (h) => [0.84, 0.84, 0.84, 0.84, 0.84][h.style];
 export function obstacle(h, houses, except = null) {
   const f = frame(h, eave(h));
   if (abs(h.x) + f.dx > 31.99 || abs(h.z) + f.dz > 31.99) return "edge";

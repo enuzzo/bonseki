@@ -11,23 +11,52 @@ import {
   counterArt,
   prizeShop,
 } from "../../src/shops/editions.mjs";
-import { signInks, extraNames, kanbanRows } from "../../src/shops/mise.mjs";
+import {
+  signInks,
+  extraNames,
+  kanbanRows,
+  festival,
+} from "../../src/shops/mise.mjs";
 import { issue } from "../../src/shops/records.mjs";
 import { screen } from "../../src/shops/game-cabinets.mjs";
 import { drinks, lantern, stool, panel } from "../../src/shops/shop-props.mjs";
-import { neonQuarter, storefronts, varyShops } from "../../src/places/yokocho.mjs";
-import { home, eave, obstacle, foundation, frame } from "../../src/streets/lot.mjs";
+import {
+  neonQuarter,
+  storefronts,
+  varyShops,
+} from "../../src/places/yokocho.mjs";
+import {
+  home,
+  eave,
+  obstacle,
+  foundation,
+  frame,
+} from "../../src/streets/lot.mjs";
 import { connections, grade } from "../../src/streets/crossing.mjs";
 import { treeStart, treeForms } from "../../src/plants/arboretum.mjs";
-import { gridSampler, populate, populationBuffers } from "../../src/land/populate.mjs";
+import {
+  gridSampler,
+  populate,
+  populationBuffers,
+} from "../../src/land/populate.mjs";
 import { buildHome, buildDistrict } from "../../src/buildings/architecture.mjs";
-import { poolColours, streetGlow, glowSize, glowLayers } from "../../src/render/contact.mjs";
+import {
+  poolColours,
+  streetGlow,
+  glowSize,
+  glowLayers,
+} from "../../src/render/contact.mjs";
 import { MathUtils } from "three";
 import { elevation } from "../../src/land/bathymetry.mjs";
 import { fitsPlant } from "../../src/plants/garden.mjs";
-import { littleTokyo } from "../../src/places/towns.mjs";
+import { littleTokyo } from "../support/little-tokyo.mjs";
 import { seaState } from "../../src/water/seaState.mjs";
-import { onEdge, roadArea, pathAt, strokePoints } from "../../src/streets/ways.mjs";
+import {
+  onEdge,
+  roadArea,
+  pathAt,
+  strokePoints,
+} from "../../src/streets/ways.mjs";
 import {
   streets,
   frontage,
@@ -312,7 +341,8 @@ const mix = (group) =>
     { length: 8 },
     (_, i) => group.filter((h) => h.shop === i + 1).length,
   );
-assert.equal(kanbanRows * 8, counterArt.cabinet + 1);
+assert.equal(festival.cell, counterArt.cabinet + 1);
+assert.equal(kanbanRows * 8, festival.cell + 8);
 assert.equal(extraNames.length, 7);
 let signature = new Set();
 // The glass face stays continuous at the borders and on the reverse.

@@ -52,7 +52,7 @@ try {
     await p.goto(
       "http://127.0.0.1:" +
         server.httpServer.address().port +
-        "/?acqua&luogo=ciliegi",
+        "/?acqua&luogo=sakura",
     );
     const ready = () => p.waitForSelector("canvas[data-ready]");
     await ready();

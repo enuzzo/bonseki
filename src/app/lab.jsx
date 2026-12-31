@@ -968,10 +968,10 @@ function App({ book }) {
               {select(
                 "landform",
                 "Profilo",
-                ["Isole", "Falesie", "Crinale", "Baia", "Valle"],
+                ["Isole", "Falesie", "Crinale", "Baia", "Valle", "Canale"],
                 (i) => ({ islands: i ? Math.max(1, s.islands) : s.islands }),
               )}
-              {s.landform === 4
+              {s.landform >= 4
                 ? null
                 : row("islands", s.landform ? "Rilievi" : "Isole", 0, 2)}
               {row(
@@ -1250,7 +1250,12 @@ function App({ book }) {
               )}
               {!!s.boatMode && (
                 <>
-                  {select("livery", "Scafo", ["Avorio", "Corallo", "Petrolio"])}
+                  {select("livery", "Scafo", [
+                    "Avorio",
+                    "Corallo",
+                    "Petrolio",
+                    "Legno",
+                  ])}
                   {row("glassTint", "Vetro fumé", 0, 100, "%")}
                   {row("cabinLight", "Luce in cabina", 0, 100, "%")}
                   {s.boatMode === 2 && (

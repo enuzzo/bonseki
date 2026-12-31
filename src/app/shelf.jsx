@@ -24,7 +24,7 @@ import {
   selfPath,
 } from "./library";
 import "./shelf.css";
-const featured = ["corallo", "neon", "tokyo", "forra"];
+const featured = ["sakura", "neon", "corallo", "forra"];
 const inGallery = onPages
   ? [
       ...featured.map((id) => places.find((p) => p.id === id)),

@@ -26,7 +26,12 @@ export function chart(s) {
 import assert from "node:assert/strict";
 import { helm } from "../../src/boat/helm.mjs";
 import { itinerary } from "../../src/boat/itinerary.mjs";
-import { readPassage, fitsHull, safePassage, surveyPassage } from "../../src/boat/pilot.mjs";
+import {
+  readPassage,
+  fitsHull,
+  safePassage,
+  surveyPassage,
+} from "../../src/boat/pilot.mjs";
 import { courseAt, follow } from "../../src/boat/movement.mjs";
 import { readState } from "../../src/app/project-file.mjs";
 const { abs, hypot, sin, cos, min, max } = Math;
@@ -175,7 +180,10 @@ function runCourse(p, seconds, hz, v, maxKnots = 9) {
   return before;
 }
 let materialChangesCourse = false;
-for (const { id, state: s } of places.filter((t) => t.state.boatMode)) {
+for (const { id, state: s } of places.filter(
+  // The canal ferry keeps a timetable: canal-test.mjs follows it.
+  (t) => t.state.boatMode && t.state.landform !== 5,
+)) {
   const raw = chart(s),
     mask = pathObstacles(s);
   const { corrected: bed, closed, ms } = surveyWater(s, raw);
@@ -445,7 +453,8 @@ for (let seed = 1; seed <= worlds; seed++) {
     const guide = readPassage(p);
     {
       const run = follow(guide);
-      let previous = run.read(), traced = 0;
+      let previous = run.read(),
+        traced = 0;
       for (let n = 0; n < 1600; n++) {
         const now = run.advance(0.05, 3);
         assert(abs(previous.speed - now.speed) <= 0.056);
@@ -509,4 +518,5 @@ if (surveyed.length) {
 assert.equal(legal, worlds);
 assert.equal(skim, 0);
 assert(successful >= worlds * 0.95);
-if (worlds === 42 || (worlds === 640 && process.env.SURVEY)) assert.equal(successful, worlds);
+if (worlds === 42 || (worlds === 640 && process.env.SURVEY))
+  assert.equal(successful, worlds);

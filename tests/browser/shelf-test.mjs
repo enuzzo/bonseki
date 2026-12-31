@@ -130,11 +130,14 @@ try {
     assert(await title.evaluate((b) => b === document.activeElement));
     await title.press("Enter");
     await sheet.waitFor();
-    await go(() => name("Il ponte dei ciliegi").click());
-    assert(page.url().endsWith("luogo=ciliegi"));
-    await shot("ciliegi-aperto");
+    await go(() => name("Via Sakura").click());
+    assert(page.url().endsWith("luogo=sakura"));
+    await shot("sakura-aperta");
     await untouched();
-    assert.equal(await page.locator("canvas").getAttribute("data-houses"), "1");
+    assert.equal(
+      await page.locator("canvas").getAttribute("data-houses"),
+      String(places[0].state.houses.length),
+    );
     await page.locator("aside button").nth(2).click();
     await choose(page, "Stagione", "Autunno");
     await page.waitForURL(/progetto=/);
@@ -145,7 +148,7 @@ try {
     console.log("copia aperta");
     const changed = decodeProject((await read()).toString());
     assert.equal(changed.state.season, 3);
-    assert.equal(changed.state.houses.length, 1);
+    assert.equal(changed.state.houses.length, places[0].state.houses.length);
     assert.equal(await page.locator(".fileRow").count(), 1);
     assert.deepEqual(changed.pose.pin, places[0].pose.pin);
     console.log(
@@ -168,7 +171,7 @@ try {
     const payload = decodeProject(bytes.toString());
     assert.equal(payload.name, "Il ponte – sera");
     assert.deepEqual(payload.state, changed.state);
-    await go(() => name("Il ponte dei ciliegi").click());
+    await go(() => name("Via Sakura").click());
     await open();
     const pristine = decodeProject((await read()).toString());
     assert.equal(pristine.state.season, 1);
@@ -188,7 +191,7 @@ try {
       ),
     );
     await sheet.getByRole("alert").waitFor();
-    assert(page.url().endsWith("luogo=ciliegi"));
+    assert(page.url().endsWith("luogo=sakura"));
     await go(() => ingest(bytes));
     await untouched();
     await open();

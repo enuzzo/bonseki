@@ -2,6 +2,7 @@ import { hullMotion } from "./response.mjs";
 import { helm } from "./helm.mjs";
 import * as T from "three";
 import { hull } from "./hull.mjs";
+import { wasen } from "./wasen.mjs";
 import { wavePoint } from "../render/material";
 import { rigVertex, rigShadow, rigShadows, seaGlass } from "./marine";
 import { airInRain } from "../water/swash";
@@ -252,12 +253,17 @@ export function launch(scene, un, renderer, occupied, submit, depths) {
     wash: { value: 0.78 },
     drive: { value: new T.Vector3() },
     hullColor: { value: new T.Color() },
+    wooden: { value: 0 },
     glazing: { value: 0.34 },
     nightCabin: { value: 1 },
     reflectionMap: { value: mirror.texture },
   });
   const [geo, panes] = hull();
   const drawRig = rigShadows(geo, un, vertex);
+  const bodies = [],
+    glazed = [];
+  let shell = geo,
+    barge;
   function mesh(reflect, glass = false, far = false) {
     const m = new T.Mesh(
       glass ? panes : geo,
@@ -277,6 +283,7 @@ export function launch(scene, un, renderer, occupied, submit, depths) {
       }),
     );
     m.frustumCulled = false;
+    (glass ? glazed : bodies).push(m);
     m.renderOrder = glass ? (far ? 1 : 2) : 0;
     return m;
   }
@@ -303,13 +310,21 @@ export function launch(scene, un, renderer, occupied, submit, depths) {
     un.wash.value = (state.wake ?? 78) * 0.01;
     un.glazing.value = (state.glassTint ?? 34) * 0.01;
     un.nightCabin.value = (state.cabinLight ?? 82) / 82;
-    un.hullColor.value.set([0xfff9ec, 0xba3620, 0x126c77][livery]);
+    un.hullColor.value.set([0xfff9ec, 0xba3620, 0x126c77, 0x8a6040][livery]);
+    const timber = livery === 3;
+    un.wooden.value = Number(timber);
+    const wanted = timber ? (barge ??= wasen()) : geo;
+    if (shell !== wanted) {
+      shell = wanted;
+      for (const m of bodies) m.geometry = shell;
+    }
+    for (const m of glazed) m.visible = !timber;
     if (un.river.value) {
       un.riverSupport.value.set(...motion(stream, mooring, dt, x, z, a));
     }
     renderer.setRenderTarget(support);
     renderer.render(probe, camera);
-    drawRig(renderer);
+    drawRig(renderer, shell);
     renderer.setRenderTarget(mirror);
     renderer.render(reflected, camera);
     renderer.setRenderTarget(null);

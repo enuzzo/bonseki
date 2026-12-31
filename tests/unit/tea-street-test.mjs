@@ -1,25 +1,34 @@
 import assert from "node:assert/strict";
 import { connections } from "../../src/streets/crossing.mjs";
-import { littleTokyo } from "../../src/places/towns.mjs";
+import { littleTokyo } from "../support/little-tokyo.mjs";
 import {
   decodeProject,
   encodeProject,
   readFrame,
   readState,
 } from "../../src/app/project-file.mjs";
-import { gardenGates, thresholdPlan, varyGates } from "../../src/streets/stone-street.mjs";
+import {
+  gardenGates,
+  thresholdPlan,
+  varyGates,
+} from "../../src/streets/stone-street.mjs";
 import { whichSett, hiddenSetts } from "../../src/land/hidden-stones.mjs";
 import { porchSteps } from "../../src/buildings/tea-door.mjs";
 import { foundation, frame, collide } from "../../src/streets/lot.mjs";
-import { pathAt, trackField, roadArea, roadDefaults } from "../../src/streets/ways.mjs";
+import {
+  pathAt,
+  trackField,
+  roadArea,
+  roadDefaults,
+} from "../../src/streets/ways.mjs";
 import { streetViews } from "../../src/places/street-views.mjs";
 import { elevation } from "../../src/land/bathymetry.mjs";
 import { gridSampler } from "../../src/land/populate.mjs";
 import { MathUtils } from "three";
-import { places } from "../../src/places/places.mjs";
+import { oldPlace } from "../support/old-places.mjs";
 
 const s = readState(littleTokyo());
-const { state, pose } = places.find((p) => p.id === "tokyo");
+const { state, pose } = oldPlace("tokyo");
 assert.deepEqual(state, s);
 assert.equal(s.houses.length, 18);
 assert.equal(s.paths.length, 6);

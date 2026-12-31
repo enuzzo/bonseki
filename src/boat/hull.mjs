@@ -1,15 +1,12 @@
 import * as T from "three";
 // Local +X is the bow. Two batches, opaque fittings and glazing.
-export function hull() {
+// Triangles with a colour and a kind, shared by every boat of the harbour.
+const steel = 0x99a6a4,
+  white = 0xa2aeac;
+export function shipwright() {
   const xyz = [],
     rgb = [],
     kinds = [];
-  const ivory = 0xfff1cc,
-    white = 0xa2aeac,
-    blue = 0x143948,
-    teak = 0x945f40,
-    steel = 0x99a6a4,
-    red = 0x843423;
   function push(p, col, kind = 0) {
     if (kind === 0 && (col === steel || col === white)) kind = 4;
     xyz.push(...p);
@@ -47,6 +44,59 @@ export function hull() {
     const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
     part(new T.TubeGeometry(path, n, r, 6, false), col, 0, 0, 0);
   }
+  function patch(c, a, b, d, e, k = 0) {
+    for (let p of [a, b, d, d, e, a]) push(p, c, k);
+  }
+  function geometry(glass) {
+    const g = new T.BufferGeometry();
+    for (const [name, arr, size] of [
+      ["position", xyz, 3],
+      ["pigment", rgb, 3],
+      ["kind", kinds, 1],
+    ])
+      g.setAttribute(
+        name,
+        new T.Float32BufferAttribute(
+          arr.filter((_, i) => (kinds[Math.floor(i / size)] === 2) === glass),
+          size,
+        ),
+      );
+    g.computeVertexNormals();
+    // Average only matching gelcoat and steel vertices. Keep other seams sharp.
+    if (!glass) {
+      const { normal, position, kind } = g.attributes;
+      const smooth = new Map(),
+        lookup = [];
+      for (let i = 0; i < kind.count; i++) {
+        if (kind.getX(i) !== 1 && kind.getX(i) !== 4) continue;
+        const key =
+          kind.getX(i) +
+          ":" +
+          new T.Vector3().fromBufferAttribute(position, i).toArray().join(",");
+        let v = smooth.get(key);
+        if (!v) {
+          v = new T.Vector3();
+          smooth.set(key, v);
+        }
+        const face = new T.Vector3().fromBufferAttribute(normal, i);
+        v.addScaledVector(face, face.dot(v) < 0 ? -1 : 1);
+        lookup.push([i, v]);
+      }
+      for (const [i, v] of lookup) {
+        v.normalize();
+        normal.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
+    return g;
+  }
+  return { push, part, box, pole, beam, line, patch, geometry };
+}
+export function hull() {
+  const { push, part, box, pole, beam, line, patch, geometry } = shipwright();
+  const ivory = 0xfff1cc,
+    blue = 0x143948,
+    teak = 0x945f40,
+    red = 0x843423;
   function cleat(x, y, z) {
     box(steel, x, y + 0.007, z, 0.157, 0.014, 0.074);
     for (const dir of [-1, 1]) {
@@ -58,9 +108,6 @@ export function hull() {
       );
       beam(steel, [x, y + 0.047, z], [x + dir * 0.113, y + 0.064, z], 0.014);
     }
-  }
-  function patch(c, a, b, d, e, k = 0) {
-    for (let p of [a, b, d, d, e, a]) push(p, c, k);
   }
   function width(t) {
     return (
@@ -287,15 +334,29 @@ export function hull() {
     // Follow the raked front pane. The rubber touches the glass, the
     // carrier sits above it and the pivot passes through the header.
     const screen = (y, lateral, gap) => [
-      1.637 - ((y - 1.148) * 0.424) / 0.843 + gap, y, lateral * z,
+      1.637 - ((y - 1.148) * 0.424) / 0.843 + gap,
+      y,
+      lateral * z,
     ];
     const pivot = screen(1.953, 0.346, 0.059);
     const joint = screen(1.38, 0.265, 0.044);
     beam(trim, screen(1.953, 0.346, -0.01), pivot, 0.03, true);
     part(new T.SphereGeometry(0.016, 8, 5), steel, ...pivot);
     beam(trim, pivot, joint, 0.013);
-    beam(rubber, screen(1.33, 0.059, 0.008), screen(1.43, 0.471, 0.008), 0.009, true);
-    beam(trim, screen(1.33, 0.059, 0.024), screen(1.43, 0.471, 0.024), 0.011, true);
+    beam(
+      rubber,
+      screen(1.33, 0.059, 0.008),
+      screen(1.43, 0.471, 0.008),
+      0.009,
+      true,
+    );
+    beam(
+      trim,
+      screen(1.33, 0.059, 0.024),
+      screen(1.43, 0.471, 0.024),
+      0.011,
+      true,
+    );
     beam(trim, screen(1.38, 0.265, 0.019), joint, 0.022);
     part(new T.SphereGeometry(0.012, 8, 5), steel, ...joint);
     for (const x of [-0.965, 0.74])
@@ -351,8 +412,12 @@ export function hull() {
   );
   beam(trim, [0.78, 1.358, 0.308], [0.97, 1.358, 0.308], 0.038);
   for (const angle of [-1.57, 0.32, Math.PI - 0.32])
-    beam(steel, [0.79, 1.358, 0.308],
-      [0.78, 1.358 + 0.154 * Math.sin(angle), 0.308 + 0.154 * Math.cos(angle)], 0.009);
+    beam(
+      steel,
+      [0.79, 1.358, 0.308],
+      [0.78, 1.358 + 0.154 * Math.sin(angle), 0.308 + 0.154 * Math.cos(angle)],
+      0.009,
+    );
   for (const z of [-0.39, 0.34]) {
     pole(trim, 0.074, 1.247, z, 0.052, 0.23);
     part(
@@ -480,48 +545,6 @@ export function hull() {
       1.378,
       -0.548,
     );
-  }
-  function geometry(glass) {
-    const g = new T.BufferGeometry();
-    for (const [name, arr, size] of [
-      ["position", xyz, 3],
-      ["pigment", rgb, 3],
-      ["kind", kinds, 1],
-    ])
-      g.setAttribute(
-        name,
-        new T.Float32BufferAttribute(
-          arr.filter((_, i) => (kinds[Math.floor(i / size)] === 2) === glass),
-          size,
-        ),
-      );
-    g.computeVertexNormals();
-    // Average only matching gelcoat and steel vertices. Keep other seams sharp.
-    if (!glass) {
-      const { normal, position, kind } = g.attributes;
-      const smooth = new Map(),
-        lookup = [];
-      for (let i = 0; i < kind.count; i++) {
-        if (kind.getX(i) !== 1 && kind.getX(i) !== 4) continue;
-        const key =
-          kind.getX(i) +
-          ":" +
-          new T.Vector3().fromBufferAttribute(position, i).toArray().join(",");
-        let v = smooth.get(key);
-        if (!v) {
-          v = new T.Vector3();
-          smooth.set(key, v);
-        }
-        const face = new T.Vector3().fromBufferAttribute(normal, i);
-        v.addScaledVector(face, face.dot(v) < 0 ? -1 : 1);
-        lookup.push([i, v]);
-      }
-      for (const [i, v] of lookup) {
-        v.normalize();
-        normal.setXYZ(i, v.x, v.y, v.z);
-      }
-    }
-    return g;
   }
   return [geometry(false), geometry(true)];
 }

@@ -4,6 +4,7 @@ import { withChrome } from "../support/browser-test.mjs";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { decodeProject } from "../../src/app/project-file.mjs";
+import { oldPlace } from "../support/old-places.mjs";
 export async function streetCheck(place, lots, visit) {
   const server = await preview({
     preview: { port: 0, open: false, host: "127.0.0.1" },
@@ -98,11 +99,27 @@ export async function streetCheck(place, lots, visit) {
       return decodeProject(bytes.toString());
     };
     try {
+      // A retired place opens as the visitor's own diorama.
+      const own = oldPlace(place);
+      if (own)
+        await p.addInitScript(
+          ({ state, pose }) => {
+            // The first visit, and every return to the untouched original.
+            const { href } = location;
+            if (href.endsWith("&originale")) {
+              localStorage.clear();
+              history.replaceState(null, "", href.replace("&originale", ""));
+            }
+            localStorage["isola.lab1"] ??= JSON.stringify(state);
+            localStorage["isola.lab1.camera"] ??= JSON.stringify(pose);
+          },
+          { state: own.state, pose: own.pose },
+        );
       const url =
         "http://127.0.0.1:" +
         server.httpServer.address().port +
-        "/?acqua&luogo=" +
-        place;
+        "/?acqua" +
+        (own ? "" : "&luogo=" + place);
       await p.goto(url);
       await ready();
       const waitBricks = async (old) =>
@@ -110,7 +127,22 @@ export async function streetCheck(place, lots, visit) {
           const c = document.querySelector("canvas").dataset;
           return c.population === "ready" && c.bricks !== val;
         }, old);
-      await visit({ p, item, d, views, shot, read, ready, waitBricks, url });
+      // A catalogue place answers an edit with a copy at its own address. The
+      // visitor's own diorama changes where it is.
+      const edited = () => (own ? null : p.waitForURL(/progetto=/));
+      const reopen = () => p.goto(url + (own ? "&originale" : ""));
+      await visit({
+        p,
+        item,
+        d,
+        views,
+        shot,
+        read,
+        ready,
+        waitBricks,
+        edited,
+        reopen,
+      });
     } catch (e) {
       await p
         .screenshot({ path: out + "/error.jpg", quality: 90 })

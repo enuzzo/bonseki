@@ -1,5 +1,6 @@
 import { optics } from "./optics.mjs";
 import * as T from "three";
+import { filmShader, filmUniforms } from "./film.mjs";
 
 // Convert the hardware depth to inverse axial distance once. This is linear
 // in the stored value. The tilted plane is linear in screen Y in that space.
@@ -41,6 +42,13 @@ void main(){
 }`;
 const shared = `
 uniform sampler2D distances,film;
+// One undefined or infinite sample must not grow into a white square.
+vec4 shot(vec2 uv){
+  vec4 c=texture2D(film,uv);
+  if(c.r<64.&&c.g<64.&&c.b<64.&&c.r>=0.&&c.g>=0.&&c.b>=0.)return vec4(min(c.rgb,vec3(12.)),c.a);
+  c=texture2D(film,uv+vec2(2.5/float(textureSize(film,0).x),0.));
+  return vec4(clamp(c.rgb,0.,1.),1.);
+}
 uniform vec2 res;
 uniform vec4 plane,lensRange;
 varying vec3 coc;
@@ -67,7 +75,7 @@ void main(){
                    radiusAt(uv+vec2(shift.x,-shift.y)),radiusAt(uv+vec2(-shift.x,shift.y)));
   float nearest=max(max(around.x,around.y),max(around.z,around.w));
   if(abs(r)<1.55 && nearest<1.8){
-    gl_FragColor=texture2D(film,uv);
+    gl_FragColor=shot(uv);
     foreground=vec4(0.);
     return;
   }
@@ -82,7 +90,7 @@ void main(){
     float dist=length(delta);
     vec2 tap=uv+delta/res;
     float t=radiusAt(tap);
-    vec4 rgba=texture2D(film,tap);
+    vec4 rgba=shot(tap);
     float nearWeight=smoothstep(dist-.82,dist+.82,t)*smoothstep(1.5,2.4,t)
                         *cell/max(2.25,t*t);
     front+=nearWeight*rgba.rgb;
@@ -93,9 +101,10 @@ void main(){
     total+=farWeight;
   }
   foreground=vec4(front/max(1.,coverage),min(1.,coverage));
-  gl_FragColor=total>.001?farSum/total:texture2D(film,uv);
+  gl_FragColor=total>.001?farSum/total:shot(uv);
 }`;
 const composite =
+  filmShader +
   shared +
   `
 uniform sampler2D background,foreground;
@@ -103,14 +112,14 @@ uniform float guide;
 uniform vec3 reticle;
 void main(){
   vec2 uv=gl_FragCoord.xy/res;
-  vec4 pixel=texture2D(film,uv);
+  vec4 pixel=shot(uv);
   float r=radiusAt(uv),size=abs(r);
   if(size<2.6 && pixel.a>.95){
     // Compact optical footprint. A focused pixel keeps almost all its contrast.
     vec2 f=vec2(clamp(.41*size,.35,.92))/res;
     vec2 g=vec2(f.x,-f.y);
-    vec3 a=texture2D(film,uv+f).rgb,b=texture2D(film,uv-f).rgb;
-    vec3 c=texture2D(film,uv+g).rgb,e=texture2D(film,uv-g).rgb;
+    vec3 a=shot(uv+f).rgb,b=shot(uv-f).rgb;
+    vec3 c=shot(uv+g).rgb,e=shot(uv-g).rgb;
     vec3 span=max(max(a,b),max(c,e))-min(min(a,b),min(c,e));
     float aa=.63*smoothstep(.045,.20,max(max(span.x,span.y),span.z));
     pixel.rgb=mix(pixel.rgb,.25*(a+b+c+e),mix(aa,.92,smoothstep(.62,1.95,size)));
@@ -135,7 +144,9 @@ void main(){
   }
   // Coverage is premultiplied in linear light. Convert the colour alone,
   // then restore premultiplication for the browser's transparent canvas.
-  gl_FragColor=vec4(pixel.rgb/max(.0001,pixel.a),pixel.a);
+  vec3 light=pixel.rgb/max(.0001,pixel.a);
+  if(guide<.5)light=develop(light,gl_FragCoord.xy);
+  gl_FragColor=vec4(light,pixel.a);
   #include <colorspace_fragment>
   gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(1.))*pixel.a;
 }`;
@@ -143,8 +154,8 @@ void main(){
 export function miniatureLens(renderer, un) {
   const film = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1),
+    type: T.HalfFloatType,
   });
-  film.texture.colorSpace = T.SRGBColorSpace;
   const blur = new T.WebGLRenderTarget(1, 1, {
     depthBuffer: false,
     count: 2,
@@ -172,6 +183,7 @@ export function miniatureLens(renderer, un) {
     background: { value: blur.textures[0] },
     foreground: { value: blur.textures[1] },
     guide: { value: 0 },
+    ...filmUniforms(),
   };
   const camera = new T.Camera();
   const geometry = new T.PlaneGeometry(2, 2);
@@ -278,6 +290,7 @@ export function miniatureLens(renderer, un) {
     renderer.setRenderTarget(null);
     renderer.render(resolve, camera);
   }
+  render.film = uniforms;
   render.edges = (samples) => {
     if (film.samples === samples) return;
     film.dispose();

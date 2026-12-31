@@ -1,7 +1,7 @@
 import { preview } from "vite";
 import { withChrome } from "../support/browser-test.mjs";
 import { studio } from "../support/inquadrature.mjs";
-import { findPlace } from "../../src/places/places.mjs";
+import { oldPlace } from "../support/old-places.mjs";
 import { strict as assert } from "node:assert";
 import { closest } from "../../src/render/optics.mjs";
 const server = await preview({
@@ -22,7 +22,7 @@ try {
       if (m.type() === "error" || m.text().includes("GL_INVALID"))
         errors.push(m.text());
     });
-    const place = findPlace("ciliegi");
+    const place = oldPlace("ciliegi");
     await p.addInitScript(
       ({ s, pose }) => {
         localStorage["isola.lab1"] ??= JSON.stringify(s);

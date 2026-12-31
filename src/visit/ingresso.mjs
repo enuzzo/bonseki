@@ -10,7 +10,8 @@ export function ingresso(places) {
   const query = new URLSearchParams(location.search);
   const own = ["progetto", "scatto"].some((k) => query.has(k));
   const key = query.get("luogo") ?? (query.has("acqua") ? "" : "corallo");
-  const place = !own && places.find((p) => p.id === key);
+  const place =
+    !own && places.find((p) => p.id === key || p.formerly?.includes(key));
   const controller = new AbortController();
   const options = { signal: controller.signal };
   root.inert = true;

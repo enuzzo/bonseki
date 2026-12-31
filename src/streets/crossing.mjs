@@ -2,6 +2,8 @@ import { chain, roadDefaults, trackField, onEdge } from "./ways.mjs";
 import { hiddenSetts } from "../land/hidden-stones.mjs";
 import { teaLanes } from "./stone-street.mjs";
 import { streetDetails } from "./street-dressing.mjs";
+import { embankment } from "./embankment.mjs";
+import { bonbori, pinks } from "./bonbori.mjs";
 import { frame } from "./lot.mjs";
 import { MAT, joinery } from "../buildings/joinery.mjs";
 
@@ -266,9 +268,9 @@ function outlet(q, a, b, path, bed) {
   }
 }
 
-function canalBridge(g, q, a, b, r, bed, foot, support, rail) {
+function canalBridge(g, q, a, b, r, bed, foot, support, rail, clear) {
   const girder = 0x284552,
-    vermilion = 0xa63826,
+    paint = clear ? 0x2a5fb0 : 0xa63826,
     trim = 0xc08843;
   const deck = r + 0.57;
   const length = q[b].at - q[a].at;
@@ -296,14 +298,14 @@ function canalBridge(g, q, a, b, r, bed, foot, support, rail) {
         y,
         y > 0.8 ? 0.064 : 0.043,
         MAT.metal,
-        vermilion,
+        paint,
       );
     for (let i = 0; i <= n; i++) {
       const p = station((0.095 + ((length - 0.19) * i) / n) / length);
       const steel = i === 0 || i === n;
       const pt = (y) => p3(p, x, y);
       const w = steel ? 0.129 : 0.08;
-      g.rod(pt(0.05), pt(0.886), w, MAT.metal, vermilion, 6);
+      g.rod(pt(0.05), pt(0.886), w, MAT.metal, paint, 6);
       g.rod(pt(0.066), pt(0.156), w * 1.52, MAT.castIron, girder, 6);
       g.rod(pt(0.851), pt(0.903), w * 1.18, MAT.metal, trim, 6);
       if (i === 0 || i === n) {
@@ -315,6 +317,7 @@ function canalBridge(g, q, a, b, r, bed, foot, support, rail) {
       }
     }
   }
+  if (clear) return;
   // Twin pilings register as obstacles for any boat in the edited world.
   for (let j = 1; j <= ceil(length / 7); j++) {
     const p = station((j - 0.48) / ceil(length / 7));
@@ -451,7 +454,7 @@ function walk(g, q, a, b, r, bed, planks, foot) {
     }
   }
 }
-function bents(g, q, a, b, r, bed, foot, vermilion, support) {
+function bents(g, q, a, b, r, bed, foot, paint, support, clear) {
   const n = max(1, ceil((q[b].at - q[a].at) / 2.75));
   const w = r * 0.743;
   for (const s of [-1, 1]) {
@@ -466,7 +469,7 @@ function bents(g, q, a, b, r, bed, foot, vermilion, support) {
       -0.073,
       0.195,
       MAT.wood,
-      vermilion ? 0x923727 : 0x72503a,
+      paint ? 0x923727 : 0x72503a,
     );
   }
   if (r > 1) beams(g, q, a, b, -0.071, 0.071, -0.073, 0.18, MAT.wood, 0x774e34);
@@ -475,6 +478,7 @@ function bents(g, q, a, b, r, bed, foot, vermilion, support) {
       p = (u, z = 0) => p3(t, u, z);
     g.rod(p(-r, -0.295), p(r, -0.295), 0.155, MAT.wood, 0x79543b);
     for (const s of [-1, 1]) {
+      if (clear) continue;
       const x = s * w,
         B = p(x, -0.35),
         y = bed(B[0], B[2]) - 0.27;
@@ -486,6 +490,24 @@ function bents(g, q, a, b, r, bed, foot, vermilion, support) {
       if (B[1] - y > 1.17)
         g.rod(p(x, -1.03), p(x * 0.25, -0.36), 0.105, MAT.wood, 0x835b40);
     }
+  }
+}
+// Raking struts seated in the walls carry the deck where boats must pass.
+function struts(g, q, a, b, r) {
+  const length = b - a;
+  for (const dir of [1, -1]) {
+    const from = at(q, dir > 0 ? a + length * 0.07 : b - length * 0.07);
+    for (const s of [-1, 1])
+      for (const [reach, drop] of [
+        [0.36, 1.5],
+        [0.21, 1.05],
+      ]) {
+        const to = at(q, dir > 0 ? a + length * reach : b - length * reach);
+        const x = s * r * 0.743;
+        const p = p3(from, x, -drop),
+          v = p3(to, x, -0.27);
+        g.rod(p, v, 0.17, MAT.wood, 0x8b3425, 8);
+      }
   }
 }
 function arches(g, q, a, b, r, bed, foot, support) {
@@ -703,6 +725,33 @@ function canalView(q, a, b, r, sea, bed, buildings, best) {
   return best;
 }
 
+// Festival lanterns under the edge of an arched bridge, doubled by the water.
+function garland(g, q, a, b, r) {
+  const span = q[b].at - q[a].at,
+    count = Math.max(3, Math.round(span / 0.92));
+  for (let k = 1; k < count; k++) {
+    const at = q[a].at + (span * k) / count;
+    let i = a;
+    while (i < b - 1 && q[i + 1].at < at) i++;
+    const p = q[i],
+      n = q[i + 1],
+      t = (at - p.at) / (n.at - p.at);
+    const x = p.x + (n.x - p.x) * t,
+      y = p.y + (n.y - p.y) * t,
+      z = p.z + (n.z - p.z) * t;
+    for (const s of [-1, 1])
+      bonbori(
+        g,
+        x - s * p.dz * (r + 0.24),
+        y - 0.12,
+        z + s * p.dx * (r + 0.24),
+        Math.atan2(p.dz, -p.dx),
+        0.82,
+        pinks[k % 3],
+        k % 2 ? 3 : 0,
+      );
+  }
+}
 export function connections(
   s,
   bed,
@@ -712,23 +761,27 @@ export function connections(
   stage = null,
 ) {
   const roads = s.paths ?? [];
-  const key = roads.length
-    ? JSON.stringify([
-        roads,
-        s.seed,
-        s.houses,
-        roads.some(
-          (p) =>
-            p.paving === 3 && (p.rail ?? roadDefaults.rail) && p.width > 2.6,
-        )
-          ? s.garden
-          : null,
-        s.level,
-        revision,
-        stage ? s.springs : null,
-      ])
-    : "";
-  if (!roads.length) return { key, count: 0, spans: 0, mask: null, mesh: null };
+  const walls = s.landform === 5;
+  const key =
+    roads.length || walls
+      ? JSON.stringify([
+          walls ? s.relief : 0,
+          roads,
+          s.seed,
+          s.houses,
+          roads.some(
+            (p) =>
+              p.paving === 3 && (p.rail ?? roadDefaults.rail) && p.width > 2.6,
+          )
+            ? s.garden
+            : null,
+          s.level,
+          revision,
+          stage ? s.springs : null,
+        ])
+      : "";
+  if (!roads.length && !walls)
+    return { key, count: 0, spans: 0, mask: null, mesh: null };
   const cached = key === prior?.key;
   const contacts = [],
     piers = cached ? prior.piers : [];
@@ -743,13 +796,11 @@ export function connections(
 
   const g = cached
     ? null
-    : joinery(
-        845 + s.seed,
-        roads.some((p) => p.paving === 3),
-      );
+    : joinery(845 + s.seed, walls || roads.some((p) => p.paving === 3));
   const buildings = (s.houses ?? []).map((h) => frame(h));
   const granitePaths = new Map();
   const levels = new Map();
+  if (g && walls) embankment(g, s, bed, foot);
   const mask = cached ? null : trackField(roads);
   const views = [];
   const furnish = streetDetails(g, s, bed, buildings, foot, mask, views);
@@ -786,9 +837,13 @@ export function connections(
         }
     }
     for (const [a, b] of bridges) {
-      if (q[a].outlet) {
+      const clear = walls && q[b].at - q[a].at < 15;
+      // Between two streets at one height the girders run level.
+      if (clear && path.bridge === 0)
+        for (let i = a, h = max(q[a].y, q[b].y); i <= b; i++) q[i].y = h;
+      if (q[a].outlet || (clear && path.bridge === 0 && path.paving === 3)) {
         g.isolated(0, () =>
-          canalBridge(g, q, a, b, r, bed, foot, support, path.rail),
+          canalBridge(g, q, a, b, r, bed, foot, support, path.rail, clear),
         );
         continue;
       }
@@ -797,10 +852,12 @@ export function connections(
         if (path.paving === 4)
           canal = canalView(q, a, b, r, s.level, bed, buildings, canal);
       } else {
-        bents(g, q, a, b, r, bed, foot, path.bridge === 2, support);
+        bents(g, q, a, b, r, bed, foot, path.bridge === 2, support, clear);
+        if (clear) struts(g, q, a, b, r);
         boards(g, q, a, b, r);
       }
       if (path.rail) railing(g, q, a, b, r, path.bridge);
+      if (clear && path.bridge === 2) garland(g, q, a, b, r);
     }
     if (path.paving === 1 || path.paving === 2)
       for (let [a, b] of flats) {

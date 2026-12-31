@@ -7,9 +7,21 @@ miniature, from the whole plate down to a pebble, and still moves at 60 fps whil
 ## Foundations first, then magical places
 
 enuzzo asked to start from primitives (water, earth, stones, plants, houses, roads) so that they become the constitution on
-which magical corners of the world are built. The eight places of today are trials of those primitives, not the
+which magical corners of the world are built. The seven places of today are trials of those primitives, not the
 destination, and he finds them few and not varied enough. So improve the primitive, in its folder under `src/`, instead of
 patching one place; and judge a primitive by the new places it makes possible.
+
+Every place starts from a real one that people already find enchanting, studied on photographs before anything is modelled
+(enuzzo, 2026-12-31, about a red bridge that led from a doorstep across a corner of water one could walk around). Each
+object needs its reason to be there: a bridge joins two streets, a path leads somewhere, a house faces its street or its
+river. "A random house with a random bridge" is a failure even when it is beautifully lit. The first place made
+this way is Via Sakura (`src/places/sakura.mjs`), after the Meguro river in Tokyo; its study is in
+`$PAYLOAD_DIR/traguardi/canale-ciliegi/`. It took over from two older places, whose links still open it (`formerly`), and
+Tokyo stays at two: this one and the alleys at night. Its palette is the owner's: the sweetest cherry pink, emerald ivy
+falling down the canal walls, petals on the water, the blue of some railings.
+
+A place opens on its most decorated point, at its best (enuzzo, 2026-12-31). Photographs studied for a place are archived
+with their credits in its folder in the payload, never only on one Mac.
 
 ## The picture we are after
 
@@ -19,6 +31,8 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
 - Lenses are to be mastered: focal length, aperture, focus, and true macro when the camera comes near. Everything must
   hold up close, down to the pebbles of a river bed.
 - Colour carries the mood: exposure, HDR, film stocks and LUTs are ours to choose, and are judged on whole scenes.
+- Plates need not share one size, height or zoom (enuzzo, 2026-12-31): from a 10 x 10 m garden to a 250 m street of
+  skyscrapers. The engine still assumes 64 x 64 m in about eighty files; new code must not add to them.
 - A place can be small. Fifty metres of one quiet street, done completely, are worth more than a district. The first such
   goal is parked in `$PAYLOAD_DIR/traguardi/strada-neve/`: a street at night in the snow, for when the primitives are ready.
 
@@ -74,4 +88,4 @@ about how something looks is put to him as pictures on a page, not in words.
 
 - Whether the payload stays where it is, and what happens to its exact duplicates (more than half of its weight).
 
-Last visit: 2026-12-30
+Last visit: 2026-12-31

@@ -90,4 +90,19 @@ vec4 banks(vec3 ray) {
   dy*=sqrt(1.+spread*spread/max(.000000001,dot(dy,dy)));
   return textureGrad(reflectedLand,lookup,dx,dy)*visible;
 }
+// Ripples too small to draw stretch each lamp into a column of light.
+vec3 lampColumns(vec3 ray,float broken) {
+  vec2 start=.5+.5*mirroredClip.xy/max(.1,mirroredClip.z);
+  vec2 dir=mirrorDirection(ray,mat3(viewMatrix),
+          vec2(projectionMatrix[0][0],projectionMatrix[1][1]))-start;
+  vec3 sum=vec3(0.);
+  for(int i=-6;i<=6;i++) {
+    float f=float(i);
+    vec2 at=start+vec2(dir.x*.45,dir.y*.3+f*.034);
+    vec3 c=textureLod(reflectedLand,at,1.5).rgb;
+    float inside=step(abs(at.y-.5),.5)*step(abs(at.x-.5),.5);
+    sum+=c*c*smoothstep(.42,.9,max(c.r,max(c.g,c.b)))*exp(-.3*abs(f))*inside;
+  }
+  return sum*broken;
+}
 `;

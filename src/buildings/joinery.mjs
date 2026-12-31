@@ -70,6 +70,7 @@ export const MAT = {
   asphalt: 65,
   coping: 66,
   signCase: 67,
+  washi: 68,
 };
 const { cos, sin, hypot, PI } = Math;
 const cross = (a, b) => [

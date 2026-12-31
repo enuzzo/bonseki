@@ -1,6 +1,7 @@
 import { courtLevel, dryBed } from "../buildings/court-site.mjs";
 import { canFloat, patch } from "./watergarden.mjs";
 import { hashCell } from "../land/landform.mjs";
+import { waterward } from "./lean.mjs";
 import { createTree, growTrees, heights, radii } from "./arboretum.mjs";
 import { tuft } from "./undergrowth.mjs";
 import { palmCentre } from "./botany.mjs";
@@ -116,13 +117,19 @@ export function paintPlot(
   add,
   shadeFoot = () => {},
   excluded = () => false,
+  stance,
 ) {
   const [k, x, z, size, r, id] = mark;
   const y = at(x, z);
   if (!k || k === dryBed) return;
   if (k === 9) return patch(mark, at, level, add, excluded);
   if (k <= 4 || k === blackPine) {
-    growTrees([createTree(treeKind(k), x, y, z, id, size)], add, shadeFoot);
+    growTrees(
+      [createTree(treeKind(k), x, y, z, id, size)],
+      add,
+      shadeFoot,
+      stance,
+    );
   } else if (k === 5) {
     let i = 0;
     const rand = () => hashCell(id, i++, 7416) / 4294967296;
@@ -195,6 +202,7 @@ function circles() {
 }
 export function gardenLayout(s, at, blocked = () => false) {
   const marks = s.garden ?? [];
+  const stance = waterward(s);
   const clearing = circles(),
     trees = circles(),
     small = circles();
@@ -273,6 +281,7 @@ export function gardenLayout(s, at, blocked = () => false) {
         isSapling(mark[0]) ? add : low,
         shadeFoot,
         (x, z) => meadowBed(x, z, i),
+        stance,
       );
     }
     return planted;

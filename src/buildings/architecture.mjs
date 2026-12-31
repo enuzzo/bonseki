@@ -2,6 +2,7 @@ import { teaLantern, cottonRail, porchSteps } from "./tea-door.mjs";
 import { shopEditions } from "../shops/editions.mjs";
 import { storefront } from "../shops/shopfront.mjs";
 import { lighthouse } from "./faro.mjs";
+import { mansion } from "./mansion.mjs";
 import { tileSheet } from "./kawara.mjs";
 import { joinery, MAT } from "./joinery.mjs";
 import {
@@ -102,10 +103,11 @@ function substructure(g, h, site, k, gate) {
   const { box, rod } = g;
   const { lo, piers, piles } = site;
   const { w, d, style } = h;
-  const slab = style === 2 ? concrete : stone;
+  const cast = style === 2 || style === 4;
+  const slab = cast ? concrete : stone;
   if (piles) {
     for (const [x, z, y] of piers) {
-      const t = style === 2 ? 0.35 : 0.23;
+      const t = cast ? 0.35 : 0.23;
       if (y < -0.22)
         box(
           x,
@@ -114,8 +116,8 @@ function substructure(g, h, site, k, gate) {
           t,
           -y - 0.03,
           t,
-          style === 2 ? concrete : wood,
-          style === 2 ? 0xb7b4a9 : k.oak,
+          cast ? concrete : wood,
+          cast ? 0xb7b4a9 : k.oak,
         );
       box(x, y + 0.075, z, t + 0.21, 0.36, t + 0.21, stone, 0x908a7e);
       if (y < -0.5) box(x, -0.344, z, t + 0.09, 0.145, t + 0.09, metal, iron);
@@ -125,7 +127,7 @@ function substructure(g, h, site, k, gate) {
         [b, v, t] = piers[i];
       if (z !== v) continue;
       box((a + b) / 2, -0.32, z, b - a + 0.18, 0.19, 0.18, wood, k.oak);
-      if (max(y, t) < -1.75 && style !== 2) {
+      if (max(y, t) < -1.75 && !cast) {
         const end = max(y, t, -2.61) + 0.36;
         rod([a, end, z], [b, -0.44, z], 0.097, wood, k.pine);
         rod([a, -0.44, z - 0.065], [b, end, z - 0.065], 0.084, wood, k.pine);
@@ -141,7 +143,7 @@ function substructure(g, h, site, k, gate) {
       height,
       d - 0.24,
       slab,
-      style === 2 ? 0xb7afa4 : 0xa99c86,
+      cast ? 0xb7afa4 : 0xa99c86,
     );
     if (-lo > 0.9 && style === 0)
       for (const x of [-1, 1])
@@ -160,7 +162,7 @@ function substructure(g, h, site, k, gate) {
             );
         }
   }
-  box(0, -0.133, 0, w, 0.215, d, slab, style === 2 ? 0xd4cdc1 : 0x958975);
+  box(0, -0.133, 0, w, 0.215, d, slab, cast ? 0xd4cdc1 : 0x958975);
   box(
     0,
     -0.026,
@@ -233,7 +235,7 @@ function substructure(g, h, site, k, gate) {
         top - 0.054 - bottom,
         deep - 0.035,
         tread,
-        style === 2 ? 0xa9a397 : 0x938776,
+        cast ? 0xa9a397 : 0x938776,
       );
       box(
         x,
@@ -243,7 +245,7 @@ function substructure(g, h, site, k, gate) {
         0.057,
         deep,
         tread,
-        style === 2 ? 0xd4cdc1 : 0xc2b7a3,
+        cast ? 0xd4cdc1 : 0xc2b7a3,
       );
     }
   }
@@ -1455,7 +1457,7 @@ export function buildHome(h, site, gate = false) {
   const k = skins(h);
   substructure(g, h, site, k, gate);
   if (h.shop) storefront(g, h, k, site);
-  [medieval, machiya, modern, lighthouse][h.style](g, h, k, gate);
+  [medieval, machiya, modern, lighthouse, mansion][h.style](g, h, k, gate);
   return g.finish();
 }
 export function buildDistrict(

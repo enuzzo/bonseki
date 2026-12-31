@@ -108,8 +108,9 @@ export function wildTrees(s, surfaceAt, blocked = () => false) {
   }
   return trees;
 }
-export function growTrees(trees, add, shadeFoot) {
+export function growTrees(trees, add, shadeFoot, stance) {
   for (const t of trees) {
+    const lean = stance?.(t);
     shadeFoot(t.x, t.z, 0.14 + t.h * 0.071, 0.97);
     shadeFoot(t.x, t.z, 0.33 + t.size * 1.14, 0.28);
     if (t.kind === 5) shadeFoot(t.x, t.z, 0.174 * t.h, 0.71);
@@ -119,10 +120,11 @@ export function growTrees(trees, add, shadeFoot) {
       t.x,
       t.y - 0.016 * t.h,
       t.z,
-      t.wide,
+      t.wide * (lean?.reach ?? 1),
       t.h,
       t.depth,
-      t.angle,
+      lean?.angle ?? t.angle,
+      lean?.tilt ?? 0,
     );
   }
 }

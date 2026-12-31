@@ -5,7 +5,6 @@ import { places } from "../../src/places/places.mjs";
 // Pin the entire original catalogue. Additional locations can use the
 // full 31-bit seed range and must pass the same millimetre test below.
 const legacy = {
-  ciliegi: 6,
   borgo: 7,
   vetro: 10,
   corallo: 12,

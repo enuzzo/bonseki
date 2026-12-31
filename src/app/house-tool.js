@@ -6,6 +6,7 @@ import {
   obstacle,
   stretch,
   dimensionsOf,
+  tallest,
   towerRadii,
   estimate,
 } from "../streets/lot.mjs";
@@ -279,7 +280,10 @@ export function houseTool({
     if (!changed && controls[axis]) {
       dst = home({
         ...source,
-        [axis]: axis === "floors" ? (source.floors % 4) + 1 : source.angle + 90,
+        [axis]:
+          axis === "floors"
+            ? (source.floors % tallest(source.style)) + 1
+            : source.angle + 90,
       });
       const problem = check(dst, source.id);
       if (problem) {
@@ -312,7 +316,7 @@ export function houseTool({
     if (src)
       change(
         axis === "floors"
-          ? { floors: (src.floors % 4) + 1 }
+          ? { floors: (src.floors % tallest(src.style)) + 1 }
           : { angle: src.angle + 90 },
       );
   }

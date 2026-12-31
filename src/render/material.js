@@ -1,3 +1,4 @@
+import { fallenPetal, petalFilm, petalLitter } from "../water/petal-film.mjs";
 import { seaLookups, foamOptics } from "../water/foam-film.mjs";
 import { foothold } from "../land/pebble-light.mjs";
 import { littoral } from "../land/littoral";
@@ -408,6 +409,7 @@ export function stone(u) {
     s.uniforms.footMap = u.footMap;
     s.uniforms.rootMat = u.rootMat;
     s.uniforms.trackMap = u.trackMap;
+    s.uniforms.petalFilm = u.petalFilm;
     s.uniforms.hiddenSetts = u.hiddenSetts;
     s.uniforms.showTrack = u.showTrack;
     s.uniforms.spillMap = u.spillMap;
@@ -434,6 +436,8 @@ export function stone(u) {
       tactile +
       microRelief +
       "uniform float hasCascade;varying float eroded,reachHeight;uniform sampler2D trackMap,footMap,rootMat,gravelMap,spillMap; uniform float showTrack,occlude,naturalLight,rooms; varying vec4 paint;varying vec3 worldP;uniform float sea,biome,rain;uniform sampler2D noiseMap;\n" +
+      fallenPetal +
+      petalLitter +
       noise +
       fans +
       matrixField +
@@ -672,6 +676,7 @@ export function stone(u) {
  float blade=sward*(1.-outcrop);
  detailHeight+=.0024*grains.b+.006*c+.016*b+blade*(.008*grains.g+.031*c+.048*b)
    +outcrop*stoneHeight;
+ float gutter=0.;
  if(showTrack>.5){
    vec4 pathData=texture2D(trackMap,q/64.+.5);
    float belt=pathData.r;
@@ -721,17 +726,24 @@ export function stone(u) {
       float cracks=1.-smoothstep(.0,.027+px*.017,abs(fract(.68*station+.094*grit.b+.158*b)-.5));
       float wear=mix(.67+grit.g*.73+pits*.46,.75+.57*binder.g,sidewalk);
       vec3 road=mix(vec3(.026,.031,.042),vec3(.113,.125,.146),film);
+      // Worn asphalt on a dry spring day is warmer and paler than at night.
+      road=mix(road,road*vec3(1.75,1.55,1.3)+.012,min(1.,petalFilm)*naturalLight);
       road=mix(road,vec3(.645,.623,.549)*(.44+.95*film),line*smoothstep(.225,.52,film));
       road=mix(road,vec3(.214,.194,.168)*(.46+.83*film)*(1.-.56*seam),sidewalk);
       road=mix(road,vec3(.24,.24,.25)*(.62+.76*film),kerb);
       road*=1.-.71*edge;
       road*=wear*(1.-.32*cracks*kerb)*(1.-.48*rain);
       diffuseColor.rgb=mix(diffuseColor.rgb,road,surface);
+      gutter=surface*(1.-smoothstep(.06,.62,margin))*smoothstep(-.3,.1,margin);
       detailHeight=mix(detailHeight,.009*film+.003*binder.r-.014*edge+.014*kerb+.019*sidewalk-.014*seam*sidewalk,surface);
       litSand=mix(litSand,1.,surface);
       sandGlaze*=1.-surface;
       blade*=1.-surface;
    }
+ }
+ if(petalFilm>0. && h>.2){
+   vec4 fallen=petalsOnGround(q,gutter,max(length(dFdx(q)),length(dFdy(q))));
+   diffuseColor.rgb=mix(diffuseColor.rgb,fallen.rgb,fallen.a*.92);
  }
  float flake=0.;
  if(snow>0.){
@@ -931,7 +943,7 @@ export function surface(uniforms, side) {
       trace +
       reflectionLaw +
       seaLookups +
-      (side ? "" : projectedMirror + wake + foamOptics) +
+      (side ? "" : projectedMirror + wake + foamOptics + petalFilm) +
       `
  void main(){
  vec2 uv=gl_FragCoord.xy/res;
@@ -1256,10 +1268,12 @@ export function surface(uniforms, side) {
  vec3 env;
  vec3 skyDome=mix(sky,vec3(.11,.26,.45)*(.23+.77*day),golden*(1.-smoothstep(.2,.94,spec)));
  float glint=1./(1.+85.*unresolved);
+ // Under the crowns the low key light never reaches the canal.
+ float roofed=${side ? "1." : "1.-min(1.,petalFilm)*mix(.97,.6,day)"};
  if(roughSea<.5){
  env=mix(horizon,skyDome,smoothstep(.0,.68,ref.y));
  env=mix(env,horizon,(.15+cloud*.73)*smoothstep(.38,.72,n(ref.xz*8.+time*.016)));
- env+=light*beam*(1.-cloud)*(.22+.78*day)*(1.-.75*golden)*(pow(spec,610.*glint)*14.*glint+pow(spec,32.)*1.08);
+ env+=roofed*light*beam*(1.-cloud)*(.22+.78*day)*(1.-.75*golden)*(pow(spec,610.*glint)*14.*glint+pow(spec,32.)*1.08);
  }else{
     float facing=clamp(dot(N,sight),.0,1.);
     float soft=.027+.36*pow(1.-facing,3.);
@@ -1284,7 +1298,10 @@ export function surface(uniforms, side) {
    float skyBand=smoothstep(.15,.65,ref.y+.16*(gap-.5));
    vec3 zenith=mix(vec3(.12,.32,.49),vec3(.31,.38,.45),cloud)*(.065+.935*day);
    env=mix(env,mix(horizon*(1.12+.25*gap),zenith,skyBand),.54);
+   // Blossom closes most of the sky over a canal.
+   float vault=1.-.5*min(1.,petalFilm);
    env+=horizon*(.47+.29*gap)*smoothstep(.07,.17,ref.y)*(1.-smoothstep(.21,.42,ref.y));
+   env*=vault*mix(.55,1.,day);
    // Suspended fines attenuate the green bed even over a shallow shelf.
    float silt=smoothstep(.45,.56,absorb.r);
    vec3 body=mix(vec3(.014,.092,.093),vec3(.163,.138,.093),silt);
@@ -1298,6 +1315,10 @@ export function surface(uniforms, side) {
    // the bright tail of daylight at grazing incidence in a clear lake.
    float exposure=lake*day*(1.-cloud)*smoothstep(.16,.88,beam);
    env*=1.+exposure*(.09+1.69*smoothstep(.22,.91,spec));
+   if(petalFilm>0.&&day<.8){
+     float broken=.35+1.1*n(vec2(q.x*1.1,q.y*4.2-time*.35));
+     reflected.rgb+=lampColumns(ref,broken)*vec3(1.05,.5,.55)*(1.-smoothstep(.1,.8,day));
+   }
    vec3 mirror=reflected.rgb*(1.+exposure*(.58+2.6*reflected.rgb));
    env+=shimmer*(mirror-reflected.a*env)*(1.-inland);
  }
@@ -1323,13 +1344,13 @@ export function surface(uniforms, side) {
    env=mix(env,wooded,inland*occlusion);
  }
  if(golden>0.){
-   float glow=beam*pow(max(0.,dot(ref,sun)),16.);
+   float glow=roofed*beam*pow(max(0.,dot(ref,sun)),16.);
    env+=golden*light*(.005+.27*glow);
    vec2 shift=uv-.5;
    vec2 right=normalize(vec2(sight.z,-sight.x)+.0001);
    float pathX=dot(sun.xz,right);
    float sparkle=exp(-abs(shift.x-pathX*.39+dot(slope,right)*1.44)*24.);
-   sparkle*=.34+1.26*smoothstep(.15,.83,n(q*vec2(.73,3.)+time*.07));
+   sparkle*=roofed*(.34+1.26*smoothstep(.15,.83,n(q*vec2(.73,3.)+time*.07)));
    col+=light*golden*sparkle*(.005+glow*1.41)*smoothstep(.0,.44,depth)*radiance.y;
  }
  vec2 grains=seaNoise((q*3.2+slope*3.-breeze*time*.94)/256.).xy;
@@ -1462,6 +1483,14 @@ export function surface(uniforms, side) {
  }
  boatWater(col,env,q,slope,grain,lux,radiance.y,depth,refract(-sight,N,1./${waterIndex}),propeller);
  col=mix(col,env,min(.98,fres));
+ if(petalFilm>0.&&river>.5){
+   vec4 carpet=petalCarpet(q,channel.xy,flowPhase,footprint,propeller*1.4);
+   vec3 lit=lux*(.40+.62*radiance.y)*mix(vec3(.93,.96,1.06),vec3(1.),radiance.y);
+   // By lamplight the petals sink into the dark water between the columns.
+   float dusk=1.-smoothstep(.1,.8,day);
+   lit*=mix(vec3(1.),vec3(.92,.6,.68),dusk);
+   col=mix(col,carpet.rgb*lit,carpet.a*(.96-.4*dusk));
+ }
  col=mix(col,mix(vec3(.51,.76,.79),vec3(.96,.994,1.),smoothstep(.0,.77,grain))*lux,clamp(foam,0.,1.));
  #endif
  if(inspect<.5)col=throughRain(col,pos,rain,day,cloud,sea);

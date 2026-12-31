@@ -4,7 +4,7 @@ import { choose } from "./choice-test.mjs";
 await streetCheck(
   "neon",
   24,
-  async ({ p, item, d, views, shot, read, ready, waitBricks, url }) => {
+  async ({ p, item, d, views, shot, read, ready, waitBricks, reopen }) => {
     const first = await d();
     console.log("ready", first.houses, first.bricks, first.visibleHouses);
     assert.equal(await p.locator("aside button").nth(2).innerText(), "22:15");
@@ -84,7 +84,7 @@ await streetCheck(
     const loaded = await read();
     assert.deepEqual(loaded.state, alt);
     assert.equal((await d()).bricks, changed.bricks);
-    await p.goto(url);
+    await reopen();
     await ready();
     const clean = await read();
     assert.deepEqual(clean.state, base);

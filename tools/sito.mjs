@@ -35,7 +35,8 @@ export function releaseName(name) {
     staticFiles.includes(name) ||
     name === "index.html" ||
     name === "licenze.txt" ||
-    /^luoghi\/[a-z]+-[a-f0-9]{12}\.json$/.test(name) ||
+    // Photographs too, or a retired place would block the next build.
+    /^luoghi\/[a-z]+(?:\.jpg|-[a-f0-9]{12}\.json)$/.test(name) ||
     /^assets\/[a-zA-Z0-9._-]+-[a-zA-Z0-9_-]{8}\.(?:js|css|png|woff2)$/.test(
       name,
     )
@@ -118,6 +119,7 @@ export async function release() {
     return {
       id: place.id,
       name: place.name,
+      ...(place.formerly && { formerly: place.formerly }),
       night: hour >= 18.5 || hour < 6,
       src,
     };

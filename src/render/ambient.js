@@ -94,7 +94,10 @@ void main(){
 }
 `;
 export function nearShade(target) {
-  const film = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const film = new T.WebGLRenderTarget(1, 1, {
+    depthBuffer: false,
+    type: T.HalfFloatType,
+  });
   const visibility = new T.WebGLRenderTarget(1, 1, {
     depthBuffer: false,
     format: T.RedFormat,

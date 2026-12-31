@@ -1,0 +1,81 @@
+// From scene light to the picture. The scene is rendered in linear light with
+// room above white; here it is exposed, compressed like a negative and graded.
+// `curve` 0 returns the untouched scene, clipped at white.
+import { Vector3, Vector4 } from "three";
+
+export const neutral = {
+  // Ratio of the two sources in clear daylight. The key carries the picture,
+  // the sky only opens the shadows, tinted by what it really is: blue above,
+  // the colour of the ground below.
+  key: 1,
+  fill: 1,
+  zenith: 0xe4f3ff,
+  ground: 0x93aaad,
+  // Stops of exposure, contrast around middle grey, saturation.
+  stops: 0,
+  contrast: 1,
+  saturation: 1,
+  // 0 none, 1 negative (AgX), 2 slide (true colours up to a
+  // shoulder for the brightest fifth, darks untouched).
+  curve: 0,
+  // Added to the darkest and to the brightest tones, in display units.
+  shadow: [0, 0, 0],
+  high: [0, 0, 0],
+};
+
+export function filmUniforms() {
+  return {
+    grade: { value: new Vector4(1, 1, 1, 0) },
+    shadowTone: { value: new Vector3() },
+    highTone: { value: new Vector3() },
+  };
+}
+
+export function loadFilm(uniforms, look) {
+  uniforms.grade.value.set(
+    2 ** look.stops,
+    look.contrast,
+    look.saturation,
+    look.curve,
+  );
+  uniforms.shadowTone.value.fromArray(look.shadow);
+  uniforms.highTone.value.fromArray(look.high);
+}
+
+// AgX (Troy Sobotka's transform, as shipped with three.js) keeps the hue of a
+// bright lamp while it burns towards white. The grade works on display values.
+export const filmShader = `
+#include <tonemapping_pars_fragment>
+uniform vec4 grade;
+uniform vec3 shadowTone,highTone;
+// Compress the peak channel only, so a tint keeps its hue, then let what is far
+// above white lose colour as an overexposed film does.
+vec3 slide(vec3 v){
+  const float start=.72;
+  float peak=max(v.r,max(v.g,v.b));
+  if(peak<start)return v;
+  float d=1.-start;
+  float held=1.-d*d/(peak+d-start);
+  v*=held/peak;
+  return mix(vec3(held),v,1./(.15*(peak-held)+1.));
+}
+vec3 develop(vec3 light,vec2 at){
+  if(grade.w<=0.)return light;
+  vec3 v=light*grade.x;
+  v=grade.w<1.5?AgXToneMapping(v):slide(v);
+  v=pow(max(v,vec3(0.)),vec3(1./2.2));
+  const float pivot=.46;
+  // An S around the pivot: a toe below, a shoulder above, equal slope between.
+  v=clamp(v,0.,1.);
+  vec3 toe=pivot*pow(v/pivot,vec3(grade.y));
+  vec3 shoulder=1.-(1.-pivot)*pow((1.-v)/(1.-pivot),vec3(grade.y));
+  v=mix(toe,shoulder,step(vec3(pivot),v));
+  float l=dot(v,vec3(.2126,.7152,.0722));
+  v=l+(v-l)*grade.z;
+  v+=shadowTone*(1.-smoothstep(0.,.55,l))+highTone*smoothstep(.45,1.,l);
+  // Half a code value of noise: no bands in a dark, smooth gradient.
+  float n=fract(52.9829189*fract(dot(at,vec2(.06711056,.00583715))))-.5;
+  v=clamp(v+n/255.,0.,1.);
+  return pow(v,vec3(2.2));
+}
+`;

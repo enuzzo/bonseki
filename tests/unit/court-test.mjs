@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { courtLevel, dryBed } from "../../src/buildings/court-site.mjs";
-import { gardenLayout, fitsPlant, plantMark, hedgerow } from "../../src/plants/garden.mjs";
+import {
+  gardenLayout,
+  fitsPlant,
+  plantMark,
+  hedgerow,
+} from "../../src/plants/garden.mjs";
 import { courtPacket, courtyardSites } from "../../src/buildings/courtyard.mjs";
 import { MAT } from "../../src/buildings/joinery.mjs";
-import { places } from "../../src/places/places.mjs";
+import { oldPlace } from "../support/old-places.mjs";
 import {
   readFrame,
   readState,
@@ -13,7 +18,7 @@ import {
 import { pathObstacles } from "../../src/streets/ways.mjs";
 import { streetViews } from "../../src/places/street-views.mjs";
 
-const { state, pose } = places.find((p) => p.id === "tokyo");
+const { state, pose } = oldPlace("tokyo");
 const nil = () => {},
   flat = () => 1.02,
   clear = () => false;
@@ -185,9 +190,17 @@ for (const r of [0.45, 0.604, 1, 1.526, 1.8, 2.38, 2.66, 3.8]) {
 
 // Branches can cross eaves even with all vertices outside the roof.
 // Test the separating axes, including a rotation and a narrow miss.
-import { treeClearance, treeOutline, crownBoxes } from "../../src/plants/tree-envelope.mjs";
+import {
+  treeClearance,
+  treeOutline,
+  crownBoxes,
+} from "../../src/plants/tree-envelope.mjs";
 import { frame, eave } from "../../src/streets/lot.mjs";
-import { treeStart, treeForms, wildTrees } from "../../src/plants/arboretum.mjs";
+import {
+  treeStart,
+  treeForms,
+  wildTrees,
+} from "../../src/plants/arboretum.mjs";
 import { treeGeometry } from "../../src/plants/tree.mjs";
 import { gardenShade } from "../../src/plants/shade-trees.mjs";
 const outline = [
