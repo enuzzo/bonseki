@@ -432,6 +432,9 @@ export default function Scelta({
           </div>
         )}
       </div>
+      <small className="ro-rilascio" title="Versione pubblicata">
+        {releaseLabel}
+      </small>
       <div className="ro-basso">
         {negozi > 0 && modello && (
           <div className="ro-esito" id={id + "-effetto"}>
