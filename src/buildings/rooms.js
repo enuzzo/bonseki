@@ -179,8 +179,11 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
        vec3 q=o+v*h;
        if(q.z>5.*textureLod(roomMasks,vec3(plateOf(q),layer),lod).b+.02)wall=h;else before=h;
      }
-     end=wall;
-     p=o+v*wall;
+     // Seen along a side wall, a hand of error in depth is a metre along the
+     // wall: shelves fold like a fan. What hangs there is kept flat on it.
+     float hang=far.x<min(far.y,far.z)?2.315-abs((o+v*wall).x):9.;
+     end=mix(T,wall,smoothstep(.42,.6,hang));
+     p=o+v*end;
    }
  }
  // The pictures have half as many pixels again as the masks.
