@@ -44,9 +44,9 @@ for pair in sys.argv[2:]:
     t = t * t * (3 - 2 * t)
     body = a[:, :W].copy()
     body[:, :SEAM] = a[:, W:] * (1 - t) + body[:, :SEAM] * t
-    # A little noise, so that a slow gradient does not break into bands.
-    body += np.random.default_rng(7).normal(0, 0.7, body.shape[:2])[..., None]
-    Image.fromarray(body.clip(0, 255).astype(np.uint8)).save(
-        out / f"{name}.webp", quality=100 if name in SHARP else 95, method=6
+    # Lossless: a few of these pixels fill the screen, and a lossy file shows its
+    # squares there. The shader smooths between them, and the film adds the grain.
+    Image.fromarray((body + 0.5).clip(0, 255).astype(np.uint8)).save(
+        out / f"{name}.webp", lossless=True, quality=100, method=6
     )
     print(name, im.size, (out / f"{name}.webp").stat().st_size // 1024, "kB")

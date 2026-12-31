@@ -44,11 +44,21 @@ vec3 lit(vec3 v){
   float y=max(v.r,max(v.g,v.b));
   return v*(1.+3.*y*y*y*y*y*y);
 }
+// A few pixels of the picture fill the whole screen: a cubic curve runs through
+// them where straight lines would show squares.
+vec3 soft(sampler2D sky,vec2 uv){
+  vec2 size=vec2(textureSize(sky,0)),p=uv*size-.5,f=fract(p);
+  p-=f;
+  vec2 g=1.-f,a=g*g*g/6.,b=(4.-6.*f*f+3.*f*f*f)/6.,c=(4.-6.*g*g+3.*g*g*g)/6.,d=f*f*f/6.;
+  vec2 s=a+b,t=c+d,u=(p-.5+b/s)/size,v=(p+1.5+d/t)/size;
+  return (textureLod(sky,u,0.).rgb*s.x+textureLod(sky,vec2(v.x,u.y),0.).rgb*t.x)*s.y
+    +(textureLod(sky,vec2(u.x,v.y),0.).rgb*s.x+textureLod(sky,v,0.).rgb*t.x)*t.y;
+}
 vec3 backdrop(vec3 way,float turn){
   vec2 uv=vec2(atan(way.z,way.x)/6.2831853+turn,.5+asin(clamp(way.y,-1.,1.))/3.1415927);
   // The seam of the angle is not a seam of the picture: no derivatives there.
-  vec3 a=lit(textureLod(skyA,uv+vec2(skyTurn.x,0.),0.).rgb)*skyMix.y;
-  if(skyMix.x>.001)a=mix(a,lit(textureLod(skyB,uv+vec2(skyTurn.y,0.),0.).rgb)*skyMix.z,skyMix.x);
+  vec3 a=lit(soft(skyA,uv+vec2(skyTurn.x,0.)))*skyMix.y;
+  if(skyMix.x>.001)a=mix(a,lit(soft(skyB,uv+vec2(skyTurn.y,0.)))*skyMix.z,skyMix.x);
   float y=dot(a,vec3(.3,.55,.15));
   return mix(a,vec3(.9,.97,1.05)*mix(y,.62*skyMix.y,.55),.8*skyMix.w);
 }
