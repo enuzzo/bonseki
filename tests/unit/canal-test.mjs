@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { across, canal } from "../../src/land/canal.mjs";
+import { across, canal, canalCourse } from "../../src/land/canal.mjs";
+import { plate } from "../../src/land/plate.mjs";
 import { ferry } from "../../src/boat/ferry.mjs";
 import { findPlace, places } from "../../src/places/places.mjs";
 import { eave, frame, home, tallest } from "../../src/streets/lot.mjs";
@@ -9,21 +10,30 @@ const place = findPlace("sakura");
 for (const id of place.formerly) assert.equal(findPlace(id), place);
 assert.equal(new Set(places.map((p) => p.id)).size, places.length);
 
-// The hull never touches the walls, over the whole timetable.
-const guide = ferry(canal.course);
+// The hull never touches the walls, over the whole timetable, however long
+// the plate is. A longer canal keeps the bends of the shorter one.
 let widest = 0;
-for (let d = 0; d < guide.lap; d += 0.1) {
-  const p = guide(d);
-  for (const [u, v] of [
-    [3.55, 0],
-    [-3.4, 0.7],
-    [-3.4, -0.7],
-    [2, 0.9],
-    [2, -0.9],
-  ]) {
-    const x = p.x + u * cos(p.a) - v * sin(p.a),
-      z = p.z + u * sin(p.a) + v * cos(p.a);
-    widest = max(widest, abs(across(x, z)));
+for (const length of [20, 46, 64, 100, 240]) {
+  const board = plate({ width: 48, length }),
+    course = canalCourse(board);
+  assert(course[0][1] < -board.hz && course.at(-1)[1] > board.hz);
+  for (const z of [-15, 0, 15])
+    if (abs(z) < board.hz)
+      assert(abs(across(2, z, course) - across(2, z)) < 1e-9);
+  const guide = ferry(board);
+  for (let d = 0; d < guide.lap; d += 0.1) {
+    const p = guide(d);
+    for (const [u, v] of [
+      [3.55, 0],
+      [-3.4, 0.7],
+      [-3.4, -0.7],
+      [2, 0.9],
+      [2, -0.9],
+    ]) {
+      const x = p.x + u * cos(p.a) - v * sin(p.a),
+        z = p.z + u * sin(p.a) + v * cos(p.a);
+      widest = max(widest, abs(across(x, z, course)));
+    }
   }
 }
 assert(widest < canal.half - 0.3, "barca contro il muro " + widest);

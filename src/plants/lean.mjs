@@ -1,19 +1,22 @@
 // A tree on the edge of a canal grows towards the light over the water: the
 // trunk leans out and the crown spreads on that side. Same tree, same forms,
 // only its stance changes.
-import { across, canal } from "../land/canal.mjs";
+import { across, canal, canalCourse } from "../land/canal.mjs";
+import { plate } from "../land/plate.mjs";
 import { hashCell } from "../land/landform.mjs";
 const { abs, atan2, hypot, max, min, round, PI } = Math;
 
 export function waterward(s) {
   if (s?.landform !== 5) return;
+  const course = canalCourse(plate(s));
+  const off = (x, z) => abs(across(x, z, course));
   return (t) => {
-    const d = abs(across(t.x, t.z)) - canal.half;
+    const d = off(t.x, t.z) - canal.half;
     const near = max(0, min(1, (3.2 - d) / 1.6));
     if (d < 0 || !near) return;
     const h = 0.05;
-    const gx = abs(across(t.x + h, t.z)) - abs(across(t.x - h, t.z)),
-      gz = abs(across(t.x, t.z + h)) - abs(across(t.x, t.z - h)),
+    const gx = off(t.x + h, t.z) - off(t.x - h, t.z),
+      gz = off(t.x, t.z + h) - off(t.x, t.z - h),
       l = hypot(gx, gz) || 1;
     const id = hashCell(round(t.x * 100), round(t.z * 100), 5);
     const a = (id % 1024) / 1024,

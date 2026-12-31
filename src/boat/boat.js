@@ -1,3 +1,4 @@
+import { plateGLSL } from "../land/plate.mjs";
 import { hullMotion } from "./response.mjs";
 import { helm } from "./helm.mjs";
 import * as T from "three";
@@ -19,7 +20,7 @@ uniform vec3 drive;
 uniform vec4 vessel;
 ` +
   wavePoint +
-  `
+  `${plateGLSL}
 uniform vec3 riverSupport;
 float heightAt(vec2 q){
  float crest;
@@ -29,7 +30,7 @@ float heightAt(vec2 q){
 }
 void main(){
  vec2 q=vessel.xy,f=vessel.zw,r=vec2(-f.y,f.x);
- if(river>.5 && (hasCascade<.5 || texture2D(cascades,q*(2.5/161.)+.5).r<.001)){
+ if(river>.5 && (hasCascade<.5 || texture2D(cascades,nodeUV(q)).r<.001)){
    gl_FragColor=vec4(vec3(sea,0.,drive.z)+riverHeight*riverSupport,1.);
    return;
  }

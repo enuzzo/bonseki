@@ -1,3 +1,5 @@
+import { plate } from "../land/plate.mjs";
+import { plateOf } from "../render/ground-ray.mjs";
 import { courtLevel, dryBed } from "../buildings/court-site.mjs";
 import { canFloat, patch } from "./watergarden.mjs";
 import { hashCell } from "../land/landform.mjs";
@@ -60,14 +62,14 @@ export function fitsPlant(mark, level, at, blocked = () => false) {
   if (!k) return true;
   if (k === dryBed) return courtLevel(mark, level, at, blocked) !== undefined;
   const high = at(x, z) - level;
-  if (k === 9) return canFloat(x, z, -high) && !blocked(x, z);
+  if (k === 9) return canFloat(x, z, -high, plateOf(at)) && !blocked(x, z);
   if (
     high < (k === 7 ? 0.015 : isSapling(k) ? 0.14 : 0.055) ||
     blocked(x, z, k === 5 ? 0.19 * size : 0)
   )
     return false;
   const limit = isSapling(k) ? max(0.34, crown(k, size) * 0.31) : 0.16;
-  if (max(abs(x), abs(z)) > 32 - limit) return false;
+  if (plateOf(at).margin(x, z) < limit) return false;
   const slope = hypot(
     at(x + 0.3, z) - at(x - 0.3, z),
     at(x, z + 0.3) - at(x, z - 0.3),
@@ -158,7 +160,7 @@ export function paintPlot(
         h = at(u, v);
       if (
         h - level < (k === 7 ? 0.015 : 0.055) ||
-        max(abs(u), abs(v)) > 31.85 ||
+        plateOf(at).margin(u, v) < 0.15 ||
         excluded(u, v)
       )
         continue;
@@ -180,17 +182,20 @@ export function paintPlot(
 // Sparse 4 m bins keep a long brush stroke local. Read marks backwards:
 // a clearing suppresses the older roots inside it, but the next seed can
 // grow in precisely the same location. Empty sites remain stored under water.
-function circles() {
-  const cells = new Array(256);
-  const cell = (x) => min(15, max(0, floor((x + 32) * 0.25)));
+function circles(p) {
+  const across = Math.ceil(p.width / 4),
+    along = Math.ceil(p.length / 4);
+  const cells = new Array(across * along);
+  const column = (x) => min(across - 1, max(0, floor((x + p.hx) * 0.25))),
+    line = (z) => min(along - 1, max(0, floor((z + p.hz) * 0.25)));
   function put(x, z, r, i) {
     const entry = [x, z, r * r, i];
-    for (let b = cell(z - r); b <= cell(z + r); b++)
-      for (let a = cell(x - r); a <= cell(x + r); a++)
-        (cells[a + b * 16] ??= []).push(entry);
+    for (let b = line(z - r); b <= line(z + r); b++)
+      for (let a = column(x - r); a <= column(x + r); a++)
+        (cells[a + b * across] ??= []).push(entry);
   }
   function inside(x, z, index = -1) {
-    const list = cells[cell(x) + cell(z) * 16];
+    const list = cells[column(x) + line(z) * across];
     if (!list) return false;
     for (const c of list) {
       if (c[3] <= index) break;
@@ -202,15 +207,16 @@ function circles() {
 }
 export function gardenLayout(s, at, blocked = () => false) {
   const marks = s.garden ?? [];
-  const stance = waterward(s);
-  const clearing = circles(),
-    trees = circles(),
-    small = circles();
+  const stance = waterward(s),
+    p = plate(s);
+  const clearing = circles(p),
+    trees = circles(p),
+    small = circles(p);
   const live = [],
     saplings = [],
     courts = [],
-    gravel = circles(),
-    erased = circles();
+    gravel = circles(p),
+    erased = circles(p);
   for (let i = marks.length - 1; i >= 0; i--) {
     const mark = marks[i],
       [k, x, z, size, r] = mark;

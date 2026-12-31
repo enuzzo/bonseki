@@ -1,5 +1,6 @@
+import { plateGLSL } from "./plate.mjs";
 import { fadeStart } from "../plants/riparian.mjs";
-import { columns, cellCount, radius } from "./pebble-index.mjs";
+import { columns, radius } from "./pebble-index.mjs";
 import { DataTexture, FloatType, RGBAFormat } from "three";
 
 export function pebbleTexture() {
@@ -18,7 +19,7 @@ export function pebbleTexture() {
   return { map, update };
 }
 
-export const foothold = `
+export const foothold = `${plateGLSL}
  varying float clastFocal;
  uniform highp sampler2D clasts;
  vec4 clastFetch(int i){
@@ -29,8 +30,9 @@ export const foothold = `
  // this grain can see the sun. Keep each term in its own lighting pass.
  vec2 clastLight(vec3 p,vec3 sun,float footprint,float gain){
    if(gain<=0.||textureSize(clasts,0).x==1)return vec2(1.);
-   ivec2 cell=clamp(ivec2(floor((p.xz+32.)*${cellCount / 64}.)),ivec2(0),ivec2(${cellCount - 1}));
-   int key=cell.y*${cellCount}+cell.x;
+   ivec2 cells=ivec2(ceil(plateSpan.xy*4.));
+   ivec2 cell=clamp(ivec2(floor((p.xz+plateSpan.xy)*2.)),ivec2(0),cells-1);
+   int key=cell.y*cells.x+cell.x;
    vec4 limits=clastFetch(key>>1);
    ivec2 range=ivec2((key&1)==0?limits.xy:limits.zw);
    vec2 blocked=vec2(0.);

@@ -136,22 +136,23 @@ export function cameraHand(
   // The target may be off centre, but a long swipe cannot lose the entire
   // square. Move both ends of the arm together to keep the viewing angle.
   controls.addEventListener("change", () => {
-    const [span, level, clearance] = bounds();
+    const [span, level, clearance, depth = span] = bounds();
+    const reach = Math.max(span, depth);
     const t = controls.target;
     const dx = MathUtils.clamp(t.x, -span, span) - t.x;
-    const dz = MathUtils.clamp(t.z, -span, span) - t.z;
+    const dz = MathUtils.clamp(t.z, -depth, depth) - t.z;
     // After dollying in, keep a slice of the horizon available even
     // when the camera is almost level and the user pans straight up.
     const limit =
       camera.isPerspectiveCamera && !freeHeight?.()
         ? Math.min(
-            span * 0.43,
+            reach * 0.43,
             controls.getDistance() *
               Math.tan((camera.fov * Math.PI) / 360) *
               0.94 +
               Math.abs(camera.position.y - t.y) * 0.65,
           )
-        : span * 0.43;
+        : reach * 0.43;
     const dy = Math.max(
       clearance == null ? -Infinity : level + clearance - camera.position.y,
       MathUtils.clamp(t.y, level - limit, level + limit) - t.y,

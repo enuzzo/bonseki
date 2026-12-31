@@ -1,8 +1,10 @@
 // The timetable of a poled boat on a canal: out along the middle, a slow turn
 // on the spot, back again. It reads like any other guide in movement.mjs.
+import { canalCourse } from "../land/canal.mjs";
 const { atan2, hypot, min, max, PI } = Math;
 
-export function ferry(course, { margin = 7, lever = 1.7 } = {}) {
+export function ferry(plane, { margin = 7, lever = 1.7 } = {}) {
+  const course = canalCourse(plane);
   // Equal steps along the course, trimmed so the prow stays on the plate.
   const points = [];
   for (let i = 1; i < course.length; i++) {
@@ -11,7 +13,7 @@ export function ferry(course, { margin = 7, lever = 1.7 } = {}) {
       n = max(1, Math.round(hypot(c - a, d - b) / 0.2));
     for (let k = i > 1 ? 1 : 0; k <= n; k++) {
       const p = [a + ((c - a) * k) / n, b + ((d - b) * k) / n];
-      if (max(Math.abs(p[0]), Math.abs(p[1])) < 32 - margin) points.push(p);
+      if (plane.margin(p[0], p[1]) > margin) points.push(p);
     }
   }
   const at = [0];

@@ -1,4 +1,12 @@
-import { glowSize, glowLayers } from "./contact.mjs";
+import {
+  distances,
+  layPlate,
+  plate,
+  plateUniforms,
+  sunReach,
+  travelSize,
+} from "../land/plate.mjs";
+import { glowLayers, glowMap } from "./contact.mjs";
 import { mineralPhase } from "../land/mineral-phase.mjs";
 import { waterfall } from "../water/waterfall";
 import { labTitle, onPages } from "../app/version.mjs";
@@ -18,7 +26,7 @@ import { snowSurvey } from "../weather/winter";
 import { houseTool } from "../app/house-tool";
 import { settlement } from "../buildings/village";
 import { noPlant } from "../streets/lot.mjs";
-import { hitGround, meshHeight } from "./ground-ray.mjs";
+import { hitGround, liveHeight } from "./ground-ray.mjs";
 import { plantTool } from "../app/plant-tool";
 import { meadow } from "../plants/meadow.mjs";
 import { smallPlants } from "../plants/undergrowth.mjs";
@@ -172,7 +180,6 @@ export function oceanLab(
     camera = new T.PerspectiveCamera(24, 1, near, far),
     ctl = new OrbitControls(camera, canvas);
   ctl.minDistance = closest;
-  ctl.maxDistance = stand / 0.65;
   ctl.zoomToCursor = true;
   const af = new T.Vector2(0.5, 0.5);
   let desired = 0;
@@ -282,6 +289,81 @@ export function oceanLab(
       desired = 0;
   }
   ctl.maxPolarAngle = PI * 0.499;
+  // What depends on the plate and not on what is built upon it.
+  function slab(p) {
+    const g = new T.PlaneGeometry(p.width, p.length, p.nx - 1, p.nz - 1);
+    g.rotateX(-PI / 2);
+    const paint = new Float32Array(p.size * 4);
+    g.setAttribute("pigment", new T.BufferAttribute(paint, 4));
+    g.setAttribute(
+      "channelWear",
+      new T.BufferAttribute(new Uint8Array(p.size), 1, true),
+    );
+    return g;
+  }
+  function cutFace(p, i) {
+    const [side, cells, out] =
+      i % 2 ? [p.length, p.nz - 1, p.hx] : [p.width, p.nx - 1, p.hz];
+    const g = new T.PlaneGeometry(side, 1, cells, 1)
+      .translate(0, -0.5, out)
+      .rotateY((i * PI) / 2);
+    const paint = new Float32Array(g.attributes.position.count * 4);
+    g.setAttribute("edgePaint", new T.BufferAttribute(paint, 4));
+    return g;
+  }
+  function fill(tex, data, width, height) {
+    if (tex.image.width !== width || tex.image.height !== height) tex.dispose();
+    tex.image = { data, width, height };
+    tex.needsUpdate = true;
+  }
+  function frameSun() {
+    const reach = sunReach(ground),
+      k = max(1, reach / 45);
+    const { camera: view, mapSize } = sun.shadow;
+    view.left = view.bottom = -(view.right = view.top = reach);
+    view.far = 170 * k;
+    view.updateProjectionMatrix();
+    const side = min(4096, r.capabilities.maxTextureSize, 2048 * Math.ceil(k));
+    if (mapSize.x !== side) {
+      mapSize.set(side, side);
+      sun.shadow.map.setSize(side, side);
+    }
+    const away = distances(ground);
+    ctl.maxDistance = (stand / 0.65) * away;
+    camera.far = far * away;
+    camera.updateProjectionMatrix();
+    setLensRange(un.lensRange.value, camera);
+    drops.setDrawRange(0, Math.round(flakes * min(4, ground.share)));
+  }
+  // Another plate under the same scene. The next rebuild gives it its relief.
+  function lay(p) {
+    ground = p;
+    layPlate(un, p);
+    for (const mesh of [bed, top]) {
+      mesh.geometry.dispose();
+      mesh.geometry = slab(p);
+    }
+    ({ pigment, channelWear, position: positions } = bed.geometry.attributes);
+    bases = new Float32Array(p.size);
+    for (let i = 0; i < 4; i++) {
+      sides.children[i].geometry.dispose();
+      sides.children[i].geometry = soil.children[i].geometry = cutFace(p, i);
+    }
+    const nodes = [shoreTex, un.flow.value, un.modes.value];
+    if (un.cascades.value) nodes.push(un.cascades.value);
+    for (const tex of nodes)
+      fill(tex, new Float32Array(p.size * 4), p.nx, p.nz);
+    const side = travelSize(p);
+    fill(travelTex, new Float32Array(side * side * 4), side, side);
+    // Answers still on their way belong to the plate that has gone.
+    coastID++;
+    stream = null;
+    basinMap = null;
+    solids = null;
+    stamped = null;
+    baseKey = "";
+    frameSun();
+  }
   const sim = new OceanSim(r, defaultOceanParams());
   const target = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1),
@@ -334,13 +416,8 @@ export function oceanLab(
   spillTex.minFilter = spillTex.magFilter = T.LinearFilter;
   spillTex.needsUpdate = true;
   const pebbleShade = pebbleTexture();
-  const footprintSize = 1024;
-  const contactTex = new T.DataTexture(
-    null,
-    footprintSize,
-    footprintSize,
-    T.RedFormat,
-  );
+  let ground = plate(initial);
+  const contactTex = new T.DataTexture(null, 1, 1, T.RedFormat);
   contactTex.magFilter = T.LinearFilter;
   contactTex.minFilter = T.LinearMipmapLinearFilter;
   contactTex.generateMipmaps = true;
@@ -359,7 +436,7 @@ export function oceanLab(
   trackTex.minFilter = T.LinearMipmapLinearFilter;
   trackTex.generateMipmaps = true;
   trackTex.needsUpdate = true;
-  const un = {};
+  const un = plateUniforms(ground);
   for (const [k, value] of Object.entries({
     noiseMap,
     seaPatterns: swellPatterns(noiseMap.image.data),
@@ -434,8 +511,8 @@ export function oceanLab(
     river: 0,
     lake: 0,
     shelter: 0,
-    flow: fieldTexture(161),
-    modes: fieldTexture(161),
+    flow: nodeTexture(),
+    modes: nodeTexture(),
     roughSea: 0,
     speed: 1,
     vortices: 0.7,
@@ -467,10 +544,7 @@ export function oceanLab(
     reshadow = true;
   const froth = foamField(r, un);
   const drawFlow = currentMap(r, un);
-  const bed = new T.Mesh(
-    new T.PlaneGeometry(64, 64, 160, 160).rotateX(-PI / 2),
-    stone(un),
-  );
+  const bed = new T.Mesh(slab(ground), stone(un));
   scene.add(bed);
   bed.receiveShadow = bed.castShadow = true;
   bed.material.shadowSide = T.DoubleSide;
@@ -508,10 +582,7 @@ export function oceanLab(
   });
   let reveal = 0;
 
-  const top = new T.Mesh(
-    new T.PlaneGeometry(64, 64, 160, 160).rotateX(-PI / 2),
-    surface(un, false),
-  );
+  const top = new T.Mesh(slab(ground), surface(un, false));
   top.frustumCulled = false;
   scene.add(top);
   const chute = waterfall(scene, un);
@@ -520,16 +591,7 @@ export function oceanLab(
   const solid = cutMaterial(un, tactile);
   scene.add(soil);
   for (let i = 0; i < 4; i++) {
-    let g = new T.PlaneGeometry(64, 1, 160, 1)
-      .translate(0, -0.5, 32)
-      .rotateY((i * PI) / 2);
-    g.setAttribute(
-      "edgePaint",
-      new T.BufferAttribute(
-        new Float32Array(g.attributes.position.count * 4),
-        4,
-      ),
-    );
+    const g = cutFace(ground, i);
     const side = new T.Mesh(g, surface(un, true));
     side.frustumCulled = false;
     sides.add(side);
@@ -561,14 +623,7 @@ export function oceanLab(
   r.shadowMap.enabled = true;
   r.shadowMap.autoUpdate = false;
   r.shadowMap.type = T.PCFShadowMap;
-  Object.assign(sun.shadow.camera, {
-    left: -45,
-    right: 45,
-    top: 45,
-    bottom: -45,
-    near: 0.5,
-    far: 170,
-  });
+  sun.shadow.camera.near = 0.5;
   // Only regenerated after edits to the set or the direction of sunlight.
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = 0.025;
@@ -592,10 +647,13 @@ export function oceanLab(
   ring.renderOrder = 10;
   scene.add(ring);
   const drops = new T.BufferGeometry(),
-    pts = new Float32Array(6900);
+    // Enough flakes for the air above four standard plates.
+    flakes = 2300,
+    pts = new Float32Array(4 * 3 * flakes);
   for (let i = 0; i < pts.length; i++)
-    pts[i] = Math.random() * (i % 3 === 1 ? 24 : 64) - (i % 3 === 1 ? 0 : 32);
+    pts[i] = i % 3 === 1 ? Math.random() * 24 : Math.random() * 2 - 1;
   drops.setAttribute("position", new T.BufferAttribute(pts, 3));
+  frameSun();
   const flurry = snowfall(drops, un);
   const annual = annualFall(scene, un, canvas);
   let grove = 0,
@@ -615,7 +673,15 @@ export function oceanLab(
     r,
     (x, z, guard) => blocked(x, z, guard),
     (passage) => shoreWorker.postMessage({ passage }, [passage.water.buffer]),
-    () => depths(shoreTex.image.data, coastID, solids, s.level, basinMap),
+    () =>
+      depths(
+        shoreTex.image.data,
+        coastID,
+        solids,
+        s.level,
+        basinMap,
+        ground.nx,
+      ),
   );
   // Read only when measuring. No DOM/React work on an animation frame.
   Object.defineProperty(canvas, "vesselTravel", {
@@ -662,7 +728,7 @@ export function oceanLab(
     depth: () => photograph.pinnedDepth(),
     freeHeight: () =>
       ctl.getDistance() < macroStart || photograph.pinnedDepth() > 0,
-    bounds: () => [33, s.level, clearance()],
+    bounds: () => [ground.hx + 1, s.level, clearance(), ground.hz + 1],
     shiftForTool: () => api.tool === 9,
     painting: () =>
       painting || planting?.active || builder?.active || roads?.active,
@@ -753,8 +819,11 @@ export function oceanLab(
   function reset() {
     autoFocus();
     closeUp = false;
-    camera.position.set(64, 97, -144);
     ctl.target.set(0, -3.3, 0);
+    camera.position
+      .set(64, 100.3, -144)
+      .multiplyScalar(Math.max(ground.width, ground.length) / 64)
+      .add(ctl.target);
     af.set(0.5, 0.5);
     desired = 0;
     ctl.zoomToCursor = true;
@@ -862,15 +931,11 @@ export function oceanLab(
   }
   let stamped = null,
     baseKey = "";
-  const pigment = new T.BufferAttribute(new Float32Array(161 * 161 * 4), 4);
-  bed.geometry.setAttribute("pigment", pigment);
-  const channelWear = new T.BufferAttribute(new Uint8Array(161 * 161), 1, true);
-  bed.geometry.setAttribute("channelWear", channelWear);
+  let { pigment, channelWear, position: positions } = bed.geometry.attributes;
   const palette = [0xffde9d, 0x514839, 0x4a691c, 0x948e84, 0].map(
     (c) => new T.Color(c),
   );
-  const positions = bed.geometry.attributes.position;
-  const bases = new Float32Array(161 * 161);
+  let bases = new Float32Array(ground.size);
   const sculpting = () => painting && strokeTool !== 6;
   // Undo and redo retain the original arrays of coordinates. Only skip
   // the terrain revision when the two histories differ in pigment alone.
@@ -894,18 +959,19 @@ export function oceanLab(
     level = 0,
   ]) {
     const original = tool === 5 ? positions.array.slice() : null;
+    const { nx, nz, density } = ground;
     for (
-      let j = max(0, Math.floor((z + 32 - radius) * 2.5));
-      j <= min(160, (z + 32 + radius) * 2.5);
+      let j = max(0, Math.floor(ground.v(z - radius)));
+      j <= min(nz - 1, ground.v(z + radius));
       j++
     )
       for (
-        let i = max(0, Math.floor((x + 32 - radius) * 2.5));
-        i <= min(160, (x + 32 + radius) * 2.5);
+        let i = max(0, Math.floor(ground.u(x - radius)));
+        i <= min(nx - 1, ground.u(x + radius));
         i++
       ) {
-        let k = j * 161 + i;
-        const dist = hypot(i * 0.4 - 32 - x, j * 0.4 - 32 - z) / radius;
+        let k = j * nx + i;
+        const dist = hypot(ground.x(i) - x, ground.z(j) - z) / radius;
         if (dist >= 1) continue;
         const f = 1 - T.MathUtils.smoothstep(dist, 1 - max(0.001, soft), 1);
         const y = positions.getY(k);
@@ -928,9 +994,9 @@ export function oceanLab(
         if (tool === 5) {
           let sum = 0,
             count = 0;
-          for (let v = max(0, j - 3); v <= min(160, j + 3); v++)
-            for (let u = max(0, i - 3); u <= min(160, i + 3); u++) {
-              sum += original[(v * 161 + u) * 3 + 1];
+          for (let v = max(0, j - 3); v <= min(nz - 1, j + 3); v++)
+            for (let u = max(0, i - 3); u <= min(nx - 1, i + 3); u++) {
+              sum += original[(v * nx + u) * 3 + 1];
               count++;
             }
           dy = (sum / count - y) * power;
@@ -967,11 +1033,14 @@ export function oceanLab(
   let shoreFailed = false,
     coastID = 0,
     bakeTimer;
-  function fieldTexture(size) {
+  function nodeTexture() {
+    return fieldTexture(ground.nx, ground.nz);
+  }
+  function fieldTexture(cols, rows = cols) {
     const tex = new T.DataTexture(
-      new Float32Array(size * size * 4),
-      size,
-      size,
+      new Float32Array(cols * rows * 4),
+      cols,
+      rows,
       T.RGBAFormat,
       T.FloatType,
     );
@@ -979,18 +1048,24 @@ export function oceanLab(
     tex.needsUpdate = true;
     return tex;
   }
-  const shoreTex = fieldTexture(161),
-    travelTex = fieldTexture(128);
+  const shoreTex = nodeTexture(),
+    travelTex = fieldTexture(travelSize(ground));
   let basinMap = null,
     audibleFalls = [],
     canopySize = 0;
   const waterY = (i) => s.level + (basinMap?.[4 * i] ?? 0);
-  const localLevel = meshHeight(waterY);
+  const laid = () => ground;
+  const localLevel = liveHeight(waterY, laid);
   un.shore.value = shoreTex;
   un.travel.value = travelTex;
   let boulders = [];
   function refreshWakes(flow) {
-    const { active, altered } = wakeMap(shoreTex.image.data, flow, boulders);
+    const { active, altered } = wakeMap(
+      shoreTex.image.data,
+      flow,
+      boulders,
+      ground,
+    );
     canvas.dataset.wakes = String(active);
     canvas.dataset.wakeCells = String(altered);
     shoreTex.needsUpdate = true;
@@ -1030,9 +1105,7 @@ export function oceanLab(
     for (const side of sides.children) {
       const { position, edgePaint } = side.geometry.attributes;
       for (let i = 0; i < position.count; i++) {
-        const k =
-          Math.round((position.getZ(i) + 32) * 2.5) * 161 +
-          Math.round((position.getX(i) + 32) * 2.5);
+        const k = ground.node(position.getX(i), position.getZ(i));
         edgePaint.copyAt(i, pigment, k);
       }
       edgePaint.needsUpdate = true;
@@ -1096,6 +1169,7 @@ export function oceanLab(
             {
               id,
               field,
+              size: { width: s.width, length: s.length, pitch: s.pitch },
               seed: s.seed,
               river: s.type === 4,
               coast: high > s.level && low <= s.level,
@@ -1291,7 +1365,7 @@ export function oceanLab(
     canopySize = treeCount;
     chute.set(audibleFalls, basinMap, (i) => positions.getY(i) - s.level);
     if (basin) {
-      const tex = (un.cascades.value ??= fieldTexture(161));
+      const tex = (un.cascades.value ??= nodeTexture());
       tex.image.data = basinMap;
       tex.needsUpdate = true;
     }
@@ -1332,29 +1406,32 @@ export function oceanLab(
     // A cached road packet keeps its original survey. If the last
     // lamp disappears, release the volume and sample a single dark cell.
     if (!ways.cached && (glow || canopyGlow.image.data !== blackCell)) {
-      const width = glow ? glowSize : 1;
-      if (width !== canopyGlow.image.width) canopyGlow.dispose();
+      const [width, height] = glow ? glowMap(ground) : [1, 1];
+      if (
+        width !== canopyGlow.image.width ||
+        height !== canopyGlow.image.height
+      )
+        canopyGlow.dispose();
       canopyGlow.image = {
         width,
-        height: width,
+        height,
         depth: glow ? glowLayers : 1,
         data: glow ?? blackCell,
       };
       canopyGlow.needsUpdate = true;
     }
     if (spillTex.image.data !== (spill ?? dark)) {
+      const [cols, rows] = spill ? ground.map(256) : [256, 256];
       const format =
-        spill?.length === 4 * dark.length ? T.RGBAFormat : T.RedFormat;
+        spill?.length === 4 * cols * rows ? T.RGBAFormat : T.RedFormat;
       if (spillTex.format !== format) {
         spillTex.dispose();
         spillTex.format = format;
       }
-      spillTex.image.data = spill ?? dark;
-      spillTex.needsUpdate = true;
+      fill(spillTex, spill ?? dark, cols, rows);
     }
     pebbleShade.update(clasts);
-    contactTex.image.data = footprints;
-    contactTex.needsUpdate = true;
+    fill(contactTex, footprints, ...ground.map(1024));
     boulders = stones;
     canvas.dataset.outcrops = String(blocks);
     canvas.dataset.trees = String(treeCount);
@@ -1431,14 +1508,15 @@ export function oceanLab(
           new Float32Array(3 * reserve),
           3,
         ).setUsage(T.DynamicDrawUsage);
-        // All generated objects are on the 64 m plate. A conservative
-        // bound avoids scanning every matrix on each terrain change.
+        // All generated objects are on the plate. A conservative bound
+        // avoids scanning every matrix on each terrain change.
         mesh.boundingSphere = new T.Sphere(new T.Vector3(), 63);
         mesh.castShadow = mesh.receiveShadow = true;
         forest[i] = mesh;
         props.add(mesh);
       }
       mesh.visible = true;
+      mesh.boundingSphere.radius = max(63, 1.4 * sunReach(ground));
       if (i >= 15 && i < 21) mesh.geometry = forms[i];
       mesh.count = mesh.userData.fullCount = count;
       mesh.userData.mirrorCount = g.dry;
@@ -1532,6 +1610,9 @@ export function oceanLab(
     if (
       next !== prior &&
       [
+        "width",
+        "length",
+        "pitch",
         "density",
         "landform",
         "rockiness",
@@ -1579,7 +1660,11 @@ export function oceanLab(
       ].every((k) => prior[k] === s[k])
     )
       return;
+    if (plate(s) !== ground) lay(plate(s));
     const token = JSON.stringify([
+      s.width,
+      s.length,
+      s.pitch,
       s.bed,
       s.seed,
       s.depth,
@@ -1665,7 +1750,9 @@ export function oceanLab(
     if (rig.angle)
       un.sun.value.applyAxisAngle(new T.Vector3(0, 1, 0), rig.angle);
     tiltDaylight(un.sun.value, s.sunLift, s.hour);
-    sun.position.copy(un.sun.value).multiplyScalar(74);
+    sun.position
+      .copy(un.sun.value)
+      .multiplyScalar(74 * max(1, sunReach(ground) / 45));
     // Clouds and night have no hard key: the ratio returns to an even light.
     const clear = day * (1 - cloud);
     sun.intensity = rig.sun * T.MathUtils.lerp(1, look.key, clear);
@@ -1931,11 +2018,11 @@ export function oceanLab(
   };
   const ray = new T.Raycaster();
   const readY = (i) => positions.getY(i);
-  const height = meshHeight(readY);
+  const height = liveHeight(readY, laid);
   clearance = () => {
     if (closeUp) return 0.55;
     const { x, z } = camera.position;
-    const margin = 32 - Math.max(Math.abs(x), Math.abs(z));
+    const margin = ground.margin(x, z);
     if (margin < -1.2) return 0.55;
     // The camera is free outside the cut. Lift it progressively before
     // entering the square so a close orbit cannot tunnel into a hillside.
@@ -1995,7 +2082,7 @@ export function oceanLab(
       },
       camera,
     );
-    const distance = hitGround(ray.ray, readY);
+    const distance = hitGround(ray.ray, readY, ground);
     let p = distance === null ? null : ray.ray.at(distance, new T.Vector3());
     // A deep bed seen obliquely can put a brush metres behind its cursor.
     if (
@@ -2005,12 +2092,12 @@ export function oceanLab(
     ) {
       waterPlane.constant = -s.level;
       const surface =
-        basinMap && api.tool === 9 ? hitGround(ray.ray, waterY) : null;
+        basinMap && api.tool === 9 ? hitGround(ray.ray, waterY, ground) : null;
       const q =
         surface === null
           ? ray.ray.intersectPlane(waterPlane, new T.Vector3())
           : ray.ray.at(surface, new T.Vector3());
-      if (q && Math.max(Math.abs(q.x), Math.abs(q.z)) <= 32) {
+      if (q && ground.margin(q.x, q.z) >= 0) {
         q.y += 0.018;
         p = q;
       }
@@ -2069,14 +2156,14 @@ export function oceanLab(
     );
     waterPlane.constant = -s.level;
     const raised = basinMap && !api.fishPlacement;
-    const distance = raised ? hitGround(ray.ray, waterY) : null;
+    const distance = raised ? hitGround(ray.ray, waterY, ground) : null;
     const p = raised
       ? distance === null
         ? null
         : ray.ray.at(distance, landing)
       : ray.ray.intersectPlane(waterPlane, landing);
-    if (!p || Math.max(Math.abs(p.x), Math.abs(p.z)) >= 32) return null;
-    const land = hitGround(ray.ray, readY);
+    if (!p || ground.margin(p.x, p.z) <= 0) return null;
+    const land = hitGround(ray.ray, readY, ground);
     if (land !== null && land < ray.ray.origin.distanceTo(p) - 0.002)
       return null;
     if (api.fishPlacement) return school.clear(p.x, p.z, s) ? [p.x, p.z] : null;
@@ -2306,7 +2393,10 @@ export function oceanLab(
         un.breeze.value,
         un.driftSpeed.value * Math.max(0, dt),
       );
-      un.drift.value.set(un.drift.value.x % 64, un.drift.value.y % 64);
+      un.drift.value.set(
+        un.drift.value.x % ground.width,
+        un.drift.value.y % ground.length,
+      );
     }
     dolly(Math.max(0, dt));
     if (closeUp && !s.boatMode) reset();
@@ -2368,6 +2458,7 @@ export function oceanLab(
       const front = nearPlane(
         camera.position,
         Math.max(height(x, z), localLevel(x, z)),
+        ground,
       );
       if (camera.near !== front) {
         camera.near = front;

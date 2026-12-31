@@ -1,20 +1,30 @@
+import {
+  plate,
+  zenith,
+  plateGLSL,
+  plateInto,
+  plateIn,
+} from "../land/plate.mjs";
 import * as T from "three";
 
 // The snow column sees physical positions, never the positions bent through
 // the water for the viewer. Draw this map only for a new set or a new roof.
 export function snowSurvey(renderer, scene, u, cover) {
-  const size = 1536;
   let target,
+    laid,
     top,
     depth,
     stale = true;
   u.snowMap = { value: null };
   return (changed, enabled) => {
     stale ||= changed;
+    const p = plateIn(u);
+    if (laid !== p) stale = true;
     if (!enabled || !stale) return;
     if (!target) {
-      top = new T.OrthographicCamera(-32, 32, 32, -32, 0, 96);
-      top.position.set(0, 56, 0);
+      const [size] = plate().map(1536);
+      top = new T.OrthographicCamera(-1, 1, 1, -1, 0, zenith[1]);
+      top.position.set(0, zenith[0], 0);
       top.up.set(0, 0, -1);
       top.lookAt(0, 0, 0);
       depth = new T.MeshDepthMaterial({
@@ -25,6 +35,13 @@ export function snowSurvey(renderer, scene, u, cover) {
         format: T.RedFormat,
         depthTexture: new T.DepthTexture(size, size, T.UnsignedIntType),
       });
+    }
+    if (laid !== p) {
+      laid = p;
+      top.left = -(top.right = p.hx);
+      top.bottom = -(top.top = p.hz);
+      top.updateProjectionMatrix();
+      target.setSize(...p.map(1536, 4096));
     }
     const original = scene.overrideMaterial,
       old = renderer.getRenderTarget();
@@ -50,8 +67,9 @@ export function seasons(uniforms, u) {
   uniforms.season = u.season || { value: 0 };
   uniforms.snow = u.snow || { value: 0 };
   uniforms.snowMap = u.snowMap || { value: null };
+  plateInto(uniforms, u);
 }
-export const winter = `
+export const winter = `${plateGLSL}
 uniform sampler2D snowMap;
 uniform float season, snow;
 float exposedSnow(vec2 uv, float limit){
@@ -61,16 +79,17 @@ float settle(vec3 p,float y,float fleck,float mottling,float level,bool ground){
   if(snow<.002 || p.y<=level || y<.15)return 0.;
   // The roof may be 20 cm above a sill. A simple slope mask would also
   // coat the floors, the windowsills under the eave and furniture inside.
-  vec2 uv=vec2(p.x,-p.z)/64.+.5;
-  float drop=56.-96.*texture2D(snowMap,uv).r-p.y;
+  vec2 uv=plateUV(vec2(p.x,-p.z));
+  float drop=roofAt(snowMap,uv)-p.y;
   float clear=1.-smoothstep(.055,.105,drop);
   if(ground){
     // Wind and melt break the dead-straight silhouette projected by an
     // overhang. Keep the terrace itself sheltered, sample only the ground.
-    vec2 spread=vec2(.285,.116)*(.38+snow)/64.;
-    vec2 across=vec2(-spread.y,spread.x);
-    vec2 q=uv+.27*vec2(fleck-.5,mottling-.5)/64.;
-    float limit=(56.-p.y-.34)/96.;
+    vec2 gust=vec2(.285,.116)*(.38+snow);
+    vec2 spread=gust*plateSpan.zw;
+    vec2 across=vec2(-gust.y,gust.x)*plateSpan.zw;
+    vec2 q=uv+.27*vec2(fleck-.5,mottling-.5)*plateSpan.zw;
+    float limit=(plateSky.x-p.y-.34)/plateSky.y;
     float open=exposedSnow(q+spread,limit)+exposedSnow(q-spread,limit)+
                exposedSnow(q+across,limit)+exposedSnow(q-across,limit)+
                exposedSnow(q+spread+across,limit)+exposedSnow(q-spread-across,limit)+

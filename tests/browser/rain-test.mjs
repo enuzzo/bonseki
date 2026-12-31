@@ -6,9 +6,14 @@ import { choose } from "./choice-test.mjs";
 // A half-roof, a perfectly level slab of water raised 18.75 cm, and
 // 1.35 m/s of current. Test behaviour from a readback, not telemetry.
 const measures = await gpuProbe(
-  'export * as three from "three";export {precipitation, rainPower} from "/src/weather/rainfall.js";',
+  'export * as three from "three";export {precipitation, rainPower} from "/src/weather/rainfall.js";export {plateUniforms} from "/src/land/plate.mjs";',
   async () => {
-    const { three: T, precipitation, rainPower } = await import("/measure.js");
+    const {
+      three: T,
+      precipitation,
+      rainPower,
+      plateUniforms,
+    } = await import("/measure.js");
     const r = new T.WebGLRenderer({ alpha: true });
     const scene = new T.Scene();
     const makeTex = (fn, n = 2) => {
@@ -45,6 +50,7 @@ const measures = await gpuProbe(
         cloud: 1,
       }).map(([k, value]) => [k, { value }]),
     );
+    Object.assign(u, plateUniforms());
     const out = {};
     const effect = precipitation(scene, u);
     effect.draw(r, false, 1 / 60, {}, waves);

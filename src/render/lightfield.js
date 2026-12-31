@@ -1,3 +1,4 @@
+import { plateGLSL } from "../land/plate.mjs";
 import * as T from "three";
 import { canopyShade } from "./canopyLight.js";
 import { waterIndex } from "../water/refraction.mjs";
@@ -45,14 +46,14 @@ const cardVertex = `
     gl_Position=vec4(p,.0,1.);
   }
 `;
-const maskFragment = `
+const maskFragment = `${plateGLSL}
   uniform highp sampler2DShadow solarDepth;
   uniform mat4 worldToSun;
   uniform float sea;
   varying vec2 p;
   ${canopyShade}
   void main(){
-    vec3 site=vec3(p.x*32.,sea+.033,p.y*32.);
+    vec3 site=vec3(p.x*plateSpan.x,sea+.033,p.y*plateSpan.y);
     vec3 uv=(worldToSun*vec4(site,1.)).xyz;
     float sky=texture(solarDepth,uv);
     if(canopyPower>0.)sky*=1.-underLeaves(site,1.05);

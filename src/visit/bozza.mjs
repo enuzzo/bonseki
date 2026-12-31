@@ -1,3 +1,4 @@
+import { plate } from "../land/plate.mjs";
 import { Vector3 } from "three";
 import { frame, dimensionsOf } from "../streets/lot.mjs";
 import { line } from "../streets/ways.mjs";
@@ -30,15 +31,26 @@ export function bozza(state, camera, height) {
     }
     if (path.includes("L")) layer.push(path);
   }
-  for (let i = -32; i <= 32; i += 4) {
-    const row = Array.from({ length: 65 }, (_, j) => [j - 32, i]);
-    plot(land, row);
-    plot(
-      land,
-      row.map(([x, z]) => [z, x]),
-    );
-  }
-  for (const path of state.paths ?? []) plot(streets, line(path));
+  // Sixteen bands on the shorter side, sampled four times as densely.
+  const p = plate(state),
+    gap = Math.min(p.width, p.length) / 16;
+  const contour = (half, across, point) => {
+    const lines = Math.round((2 * half) / gap),
+      steps = Math.round((8 * across) / gap);
+    for (let i = 0; i <= lines; i++)
+      plot(
+        land,
+        Array.from({ length: steps + 1 }, (_, j) =>
+          point(
+            (2 * across * j) / steps - across,
+            (2 * half * i) / lines - half,
+          ),
+        ),
+      );
+  };
+  contour(p.hz, p.hx, (a, b) => [a, b]);
+  contour(p.hx, p.hz, (a, b) => [b, a]);
+  for (const path of state.paths ?? []) plot(streets, line(path, p));
   for (const home of state.houses ?? []) {
     const { a, b, world } = frame(home);
     const y = Math.max(height(home.x, home.z), state.level);

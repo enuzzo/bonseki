@@ -1,8 +1,8 @@
 // The same submerged solids support fish and restrict the keel. Heights
 // are world Y in metres, not distances measured from today's water level.
-// Every cell owns a 40 cm square centred on one of the 161 terrain nodes.
+// Every cell owns a square as wide as the pitch, centred on a terrain node.
 const { max, min, floor, ceil } = Math;
-const side = 161;
+import { plate } from "../land/plate.mjs";
 import { reefSlots, ledgeSlot } from "../reef/reef-sites.mjs";
 const slots = [0, 3, 4, 5, ...reefSlots, ledgeSlot, 15, 16, 17, 18, 19, 20];
 
@@ -25,13 +25,14 @@ export function solidForms(forms) {
 // original vertex, an edge crossing a cell boundary, or the corner of a
 // cell lying inside that triangle. Visit these three sets just once.
 function corner(field, x, z, y) {
-  if (x > 0 && x <= 161) {
-    if (z > 0 && z <= 161) put(field, (z - 1) * 161 + x - 1, y);
-    if (z >= 0 && z < 161) put(field, z * 161 + x - 1, y);
+  const { nx, nz } = field.plate;
+  if (x > 0 && x <= nx) {
+    if (z > 0 && z <= nz) put(field, (z - 1) * nx + x - 1, y);
+    if (z >= 0 && z < nz) put(field, z * nx + x - 1, y);
   }
-  if (x >= 0 && x < 161) {
-    if (z > 0 && z <= 161) put(field, (z - 1) * 161 + x, y);
-    if (z >= 0 && z < 161) put(field, z * 161 + x, y);
+  if (x >= 0 && x < nx) {
+    if (z > 0 && z <= nz) put(field, (z - 1) * nx + x, y);
+    if (z >= 0 && z < nz) put(field, z * nx + x, y);
   }
 }
 function put(field, i, h) {
@@ -68,13 +69,14 @@ function edgesOf(shape) {
 }
 
 function projector(field, shape) {
+  const { nx, nz, density } = field.plate;
   const { points, indices } = shape;
   const n = indices?.length ?? points.length / 3;
   const p = new Float64Array(points.length);
   const links = edgesOf(shape);
   return function project(m, k) {
-    const u = m[k + 12] * 2.5 + 80.5,
-      v = m[k + 14] * 2.5 + 80.5,
+    const u = m[k + 12] * density + nx / 2,
+      v = m[k + 14] * density + nz / 2,
       y = m[k + 13];
     let x0 = Infinity,
       x1 = -Infinity,
@@ -85,28 +87,28 @@ function projector(field, shape) {
       const x = points[i],
         h = points[i + 1],
         z = points[i + 2];
-      const px = (p[i] = u + 2.5 * (m[k] * x + m[k + 4] * h + m[k + 8] * z));
+      const px = (p[i] =
+        u + density * (m[k] * x + m[k + 4] * h + m[k + 8] * z));
       const pz = (p[i + 1] =
-        v + 2.5 * (m[k + 2] * x + m[k + 6] * h + m[k + 10] * z));
+        v + density * (m[k + 2] * x + m[k + 6] * h + m[k + 10] * z));
       const py = (p[i + 2] = y + m[k + 1] * x + m[k + 5] * h + m[k + 9] * z);
       x0 = min(x0, px);
       x1 = max(x1, px);
       z0 = min(z0, pz);
       z1 = max(z1, pz);
       top = max(top, py);
-      if (px >= 0 && px < side && pz >= 0 && pz < side)
-        put(field, floor(pz) * side + floor(px), py);
+      if (px >= 0 && px < nx && pz >= 0 && pz < nz)
+        put(field, floor(pz) * nx + floor(px), py);
     }
     const l = max(0, ceil(x0)),
-      r = min(side, floor(x1)),
+      r = min(nx, floor(x1)),
       t = max(0, ceil(z0)),
-      b = min(side, floor(z1));
-    if ((l > r && t > b) || x1 < 0 || x0 >= side || z1 < 0 || z0 >= side)
-      return;
+      b = min(nz, floor(z1));
+    if ((l > r && t > b) || x1 < 0 || x0 >= nx || z1 < 0 || z0 >= nz) return;
     if (max(x1 - x0, z1 - z0) < 0.4) {
-      for (let j = max(0, floor(z0)); j <= min(160, floor(z1)); j++)
-        for (let i = max(0, floor(x0)); i <= min(160, floor(x1)); i++)
-          put(field, j * side + i, top);
+      for (let j = max(0, floor(z0)); j <= min(nz - 1, floor(z1)); j++)
+        for (let i = max(0, floor(x0)); i <= min(nx - 1, floor(x1)); i++)
+          put(field, j * nx + i, top);
       return;
     }
     for (let e = 0; e < links.length; e += 2) {
@@ -119,27 +121,27 @@ function projector(field, shape) {
         z2 = p[j + 1];
       if (x !== x2) {
         for (let a = ceil(min(x, x2)); a <= max(x, x2); a++) {
-          if (a < 0 || a > 161) continue;
+          if (a < 0 || a > nx) continue;
           const f = (a - x) / (x2 - x),
             vertical = z + f * (z2 - z),
             row = floor(vertical);
-          if (row < 0 || row >= 161) continue;
+          if (row < 0 || row >= nz) continue;
           const y = height + f * (p[j + 2] - height),
-            ix = row * side + a;
+            ix = row * nx + a;
           if (a > 0) put(field, ix - 1, y);
-          if (a < 161) put(field, ix, y);
+          if (a < nx) put(field, ix, y);
         }
       }
       if (z !== z2) {
         for (let a = ceil(min(z, z2)); a <= max(z, z2); a++) {
-          if (a < 0 || a > 161) continue;
+          if (a < 0 || a > nz) continue;
           const f = (a - z) / (z2 - z),
             column = floor(x + f * (x2 - x));
-          if (column < 0 || column >= 161) continue;
+          if (column < 0 || column >= nx) continue;
           const y = height + f * (p[j + 2] - height),
-            ix = a * side + column;
-          if (a > 0) put(field, ix - side, y);
-          if (a < 161) put(field, ix, y);
+            ix = a * nx + column;
+          if (a > 0) put(field, ix - nx, y);
+          if (a < nz) put(field, ix, y);
         }
       }
     }
@@ -234,12 +236,14 @@ function stampSolid(field, tops, m, shape, cache) {
     cache.set(shape, { matrices: m.slice(), start, entries, used: at });
 }
 
-export function shoalTops(packets, shapes, piers = [], cache) {
-  const tops = new Float32Array(side * side).fill(-60);
+export function shoalTops(packets, shapes, piers = [], cache, p = plate()) {
+  const { nx, nz, size, density } = p;
+  const tops = new Float32Array(size).fill(-60);
   const field = {
     heights: tops.slice(),
-    cells: new Uint16Array(side * side),
+    cells: new Uint32Array(size),
     count: 0,
+    plate: p,
   };
   for (const id of slots) {
     if (packets[id] && shapes[id])
@@ -247,12 +251,12 @@ export function shoalTops(packets, shapes, piers = [], cache) {
     else if (cache && shapes[id]) cache.delete(shapes[id]);
   }
   for (const [x, z, diameter] of piers) {
-    const u = (x + 32) * 2.5,
-      v = (z + 32) * 2.5,
-      r = 0.72 + diameter * 1.25;
-    for (let j = max(0, ceil(v - r)); j <= min(160, floor(v + r)); j++)
-      for (let i = max(0, ceil(u - r)); i <= min(160, floor(u + r)); i++)
-        if ((i - u) ** 2 + (j - v) ** 2 < r * r) tops[j * side + i] = 64;
+    const u = p.u(x),
+      v = p.v(z),
+      r = 0.72 + (diameter * density) / 2;
+    for (let j = max(0, ceil(v - r)); j <= min(nz - 1, floor(v + r)); j++)
+      for (let i = max(0, ceil(u - r)); i <= min(nx - 1, floor(u + r)); i++)
+        if ((i - u) ** 2 + (j - v) ** 2 < r * r) tops[j * nx + i] = 64;
   }
   return tops;
 }
@@ -262,7 +266,7 @@ export function shoalTops(packets, shapes, piers = [], cache) {
 // The pilot sends a copy to the planner, never this cache itself.
 export function depthChart() {
   let heights, revision, level, floorMap, chart, previousWater;
-  return (terrain, coast, solids, sea, water = null) => {
+  return (terrain, coast, solids, sea, water = null, side = plate().nx) => {
     if (!solids && !water) return terrain;
     if (
       heights === solids &&
@@ -277,8 +281,9 @@ export function depthChart() {
     heights = solids;
     floorMap = terrain;
     level = sea;
-    chart ??= new Float32Array(side * side * 4);
-    const count = side * side;
+    if (chart?.length !== terrain.length)
+      chart = new Float32Array(terrain.length);
+    const count = terrain.length / 4;
     for (let i = 0; i < count; i++) {
       const k = 4 * i;
       const bottom = solids ? max(terrain[k], solids[i] - sea) : terrain[k];

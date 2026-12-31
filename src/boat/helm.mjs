@@ -1,6 +1,6 @@
 import { follow, traces } from "./movement.mjs";
 import { ferry } from "./ferry.mjs";
-import { canal } from "../land/canal.mjs";
+import { plate } from "../land/plate.mjs";
 import { fitsHull, readPassage, sweepFits } from "./pilot.mjs";
 
 export const nauticalMile = 1852;
@@ -84,7 +84,7 @@ export function helm(submit, depths, occupied) {
     // On a canal the course is known: nothing to plan, only a timetable.
     if (boatMode === 2 && state.landform === 5) {
       if (!shuttle) {
-        const guide = ferry(canal.course);
+        const guide = ferry(plate(state));
         discard();
         shuttle = follow(guide, {
           initial: guide.nearest(x, z),

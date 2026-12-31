@@ -1,3 +1,4 @@
+import { onPlate } from "../land/plate.mjs";
 // One homogeneous medium under a mean plane. A metre in the scene is a
 // centimetre on the physical miniature; the ratio of indices is unitless.
 export const waterIndex = 1.333;
@@ -56,11 +57,12 @@ export function throughWater(material, uniforms) {
           float v=sub*r;
           d+=(v*h-d)/max(.001,1.-v*k*r*r);
         }
-        float edge=32.-max(abs(physical.x),abs(physical.z));
+        float edge=plateMargin(physical.xz);
         float w=smoothstep(.04,min(10.,.68+sub*1.14),edge)*refractBed;
         mvPosition+=viewMatrix[1]*((sub-d)*w);
         gl_Position=projectionMatrix*mvPosition;
       }`,
       );
+    onPlate(shader, uniforms);
   };
 }

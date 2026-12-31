@@ -1,3 +1,4 @@
+import { plate } from "../land/plate.mjs";
 import { hashCell, groundNoise } from "../land/landform.mjs";
 const { abs, max, min, sin, cos, hypot } = Math;
 const swatch = {
@@ -34,12 +35,13 @@ export function growMeadow(s, at, trees, add, blocked = () => false) {
   const cover = (s.growth ?? 74) / 100;
   const bloom = (s.bloom ?? 52) / 100;
   if (!cover || s.bed === 5 || s.type < 2) return;
-  const brackish = s.type === 2;
-  for (let i = 0; i < 2260; i++) {
+  const brackish = s.type === 2,
+    p = plate(s);
+  for (let i = 0; i < 2260 * p.share; i++) {
     const id = hashCell(i, 61, s.seed);
     const r = (j) => hashCell(id, j, 51) / 4294967296;
-    const x = (r(1) - 0.5) * 62,
-      z = (r(2) - 0.5) * 62;
+    const x = (r(1) - 0.5) * (p.width - 2),
+      z = (r(2) - 0.5) * (p.length - 2);
     const h = at(x, z),
       rise = h - s.level;
     if (rise < 0.035 || rise > 11 || (brackish && rise < 0.56)) continue;
@@ -99,7 +101,7 @@ export function growMeadow(s, at, trees, add, blocked = () => false) {
         y - s.level < (kind === 9 ? 0.022 : 0.28) ||
         oblique ||
         blocked(u, v) ||
-        max(abs(u), abs(v)) > 31.73
+        p.margin(u, v) < 0.27
       )
         continue;
       const form = (j === 1 || j === 4) && kind !== 14 ? 14 : kind;

@@ -1,15 +1,17 @@
+import { plateGLSL, plateIn } from "../land/plate.mjs";
 import * as T from "three";
 import { surfaceDrift } from "../water/eddy.mjs";
 
 import { rainPower } from "./rain-power.mjs";
 export { rainPower };
-const size = 256;
-const width = 2048;
+// One drop per texel, and as many rows of them as the plate has room for.
+const size = 256,
+  mostRows = 4 * size;
 export function speedInAir(diameterMM) {
   return 9.65 - 10.3 * Math.exp(-0.6 * diameterMM);
 }
-function spectra() {
-  const data = new Float32Array(size * size * 4);
+function spectra(rows) {
+  const data = new Float32Array(size * rows * 4);
   let seed = 381249;
   const rand = () => (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296;
   for (let i = 0; i < data.length; i += 4) {
@@ -18,7 +20,7 @@ function spectra() {
     data[i + 2] = 0.76 + 3.46 * rand() ** 2.5;
     data[i + 3] = speedInAir(data[i + 2]);
   }
-  const lookup = new T.DataTexture(data, size, size, T.RGBAFormat, T.FloatType);
+  const lookup = new T.DataTexture(data, size, rows, T.RGBAFormat, T.FloatType);
   lookup.needsUpdate = true;
   return lookup;
 }
@@ -40,14 +42,14 @@ vec3 fall(vec4 gene){
 const integrate =
   header +
   surfaceDrift +
-  `
+  `${plateGLSL}
 uniform sampler2D snowMap,waves,flow,shore,cascades;
 uniform float hasCascade;
 uniform float dt,sea,river,flowPhase,speed,first,frameTime;
 uniform vec4 vessel;
 uniform vec3 drive;
 vec3 waterNode(vec2 q){
-  vec2 uv=clamp(q*2.5+80.,vec2(.0),vec2(159.9999));
+  vec2 uv=clamp((q+plateSpan.xy)*plateGrid.xy*plateGrid.zw,vec2(.0),plateGrid.zw-1.0001);
   ivec2 ij=ivec2(uv);
   vec2 f=fract(uv);
   int h=1;
@@ -62,7 +64,7 @@ vec3 waterNode(vec2 q){
   return A+(B-A)*f.x+(C-A)*f.y;
 }
 float floorOfRain(vec2 q){
-  return 56.-96.*texture2D(snowMap,vec2(q.x,-q.y)/64.+.5).r;
+  return roofAt(snowMap,plateUV(vec2(q.x,-q.y)));
 }
 void main(){
   ivec2 ij=ivec2(gl_FragCoord.xy);
@@ -71,13 +73,13 @@ void main(){
   vec3 v=fall(gene);
   vec3 p=last.xyz;
   if(first>.5){
-     p.xz=gene.xy*64.-32.;
+     p.xz=(gene.xy*2.-1.)*plateSpan.xy;
      p.y=sea-6.+28.*fract(dot(gene.yx,vec2(45.65,79.21)));
   }else if(last.w>=0.){
     float age=mod(last.w,2.)+dt;
     if(age<.93){
        if(last.w<2. && (river>.5||hasCascade>.5)){
-          vec2 uv=p.xz*(2.5/161.)+.5;
+          vec2 uv=nodeUV(p.xz);
           vec3 local=hasCascade>.5?texture2D(cascades,uv).rgb:vec3(0.);
           if(local.r>.001) p.xz+=dt*local.gb;
           else if(river>.5) p.xz+=dt*speed*threadVelocity(p.xz,texture2D(flow,uv).xy,texture2D(shore,uv).ba,flowPhase);
@@ -86,11 +88,11 @@ void main(){
        return;
     }
     // New position on every pass through the air column.
-    p.xz=fract(gene.xy*vec2(174.37,164.98)+vec2(.447,.271)*frameTime)*64.-32.;
+    p.xz=(fract(gene.xy*vec2(174.37,164.98)+vec2(.447,.271)*frameTime)*2.-1.)*plateSpan.xy;
     p.y=sea+21.+4.*gene.y;
   }else{
     p+=v*dt;
-    p.xz=mod(p.xz+32.,64.)-32.;
+    p.xz=mod(p.xz+plateSpan.xy,2.*plateSpan.xy)-plateSpan.xy;
   }
   float ground=floorOfRain(p.xz);
   // The three-metre shortcut assumes every ripple is near the datum.
@@ -120,7 +122,7 @@ void main(){
 
 const packets =
   header +
-  `
+  `${plateGLSL}
 varying vec4 packet;
 uniform float resolution;
 void main(){
@@ -134,8 +136,8 @@ void main(){
    float strength=gene.z*.234;
    float leading=.041+(.316+.082*strength)*age;
    float bound=leading+.084;
-   gl_Position=vec4(state.xz/32.,0.,1.);
-   gl_PointSize=resolution*(2./64.)*bound;
+   gl_Position=vec4(state.xz/plateSpan.xy,0.,1.);
+   gl_PointSize=resolution*2.*plateSpan.z*bound;
    packet=vec4(bound,leading,age,strength);
 }`;
 const impact = `
@@ -154,7 +156,7 @@ void main(){
 
 const project =
   header +
-  `
+  `${plateGLSL}
 uniform sampler2D spillMap;
 uniform vec2 res;
 uniform vec3 sun,drive;
@@ -201,14 +203,14 @@ void main(){
    clip.xy+=(unit*position.y+side*position.x)*radius*2.*clip.w/res;
    gl_Position=clip;
    uvw=vec3(position.x*1.85,(len*k+position.y*radius)/width,len/width);
-   float rim=32.-max(abs(p.x),abs(p.z));
+   float rim=plateMargin(p.xz);
    vec3 eyeRay=normalize(cameraPosition-p);
    vec3 sky=mix(vec3(.188,.244,.33),vec3(.69,.805,.91),day);
    float glint=pow(max(0.,dot(eyeRay,-sun)),7.)*(1.-cloud)*day*beam;
    float pool=.0;
    vec3 tintRoom=vec3(1.,.51,.18);
    if(day<.93){
-      vec4 f=texture2D(spillMap,p.xz/64.+.5);
+      vec4 f=texture2D(spillMap,plateUV(p.xz));
       pool=f.r*litRooms*(.71+.68*lanterns);
       if(showTrack>1.5){
         float key=max(f.g,max(f.b,f.a));
@@ -264,12 +266,12 @@ function makeEffect(scene, un) {
   const u = {
     ...un,
     stateMap: { value: null },
-    seedMap: { value: spectra() },
+    seedMap: { value: null },
     waves: { value: null },
     dt: { value: 0 },
     first: { value: 1 },
     frameTime: { value: 0 },
-    resolution: { value: width },
+    resolution: { value: 1 },
     exposure: { value: 1 / 90 },
   };
   const makeState = () =>
@@ -281,7 +283,7 @@ function makeEffect(scene, un) {
     });
   let front = makeState(),
     back = makeState();
-  const field = new T.WebGLRenderTarget(width, width, { depthBuffer: false });
+  const field = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const update = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
@@ -295,7 +297,7 @@ function makeEffect(scene, un) {
   const loci = new T.BufferGeometry();
   loci.setAttribute(
     "position",
-    new T.BufferAttribute(new Float32Array(size * size * 3), 3),
+    new T.BufferAttribute(new Float32Array(size * mostRows * 3), 3),
   );
   const drops = new T.Points(
     loci,
@@ -337,6 +339,20 @@ function makeEffect(scene, un) {
     particles.visible = false;
     u.first.value = 1;
   }
+  let laid;
+  function lay(p) {
+    laid = p;
+    const rows = Math.ceil(Math.min(mostRows, size * p.share));
+    if (front.height !== rows || !u.seedMap.value) {
+      u.seedMap.value?.dispose();
+      u.seedMap.value = spectra(rows);
+      front.setSize(size, rows);
+      back.setSize(size, rows);
+    }
+    field.setSize(...p.map(2048, 4096));
+    u.resolution.value = field.width;
+    u.first.value = 1;
+  }
   function step(r, dt, s, waves) {
     // On dry frames the water shader reuses this slot for the light map.
     un.rainMap.value = field.texture;
@@ -344,7 +360,11 @@ function makeEffect(scene, un) {
     u.frameTime.value += dt;
     u.waves.value = waves;
     u.exposure.value = [1 / 250, 1 / 75, 1 / 32][s.shutter] ?? 1 / 75;
-    const count = Math.floor(size * size * un.rain.value);
+    const p = plateIn(un);
+    if (laid !== p) lay(p);
+    const count = Math.floor(
+      size * Math.min(mostRows, size * p.share) * un.rain.value,
+    );
     particles.visible = count > 0;
     quad.instanceCount = count;
     loci.setDrawRange(0, count);

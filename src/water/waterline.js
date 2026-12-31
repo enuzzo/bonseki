@@ -1,4 +1,5 @@
 import * as T from "three";
+import { plateIn } from "../land/plate.mjs";
 import { valveShape, valveFinish } from "../reef/valves.js";
 import { bankShape } from "../land/bank-shapes.mjs";
 import { stride, plotStride, fadeStart } from "../plants/riparian.mjs";
@@ -59,7 +60,7 @@ function finish(kind, u) {
       vec3 pigment=mod(floor(aspectTint.w/vec3(65536.,256.,1.)),256.)/255.;
       float phase=fract(dot(site.xz,vec2(.389,4.156)));
       pigment=pow(pigment,vec3(2.2));
-      stage=sea+(hasCascade>.5?texture2D(cascades,site.xz*(2.5/161.)+.5).r:0.);
+      stage=sea+(hasCascade>.5?texture2D(cascades,nodeUV(site.xz)).r:0.);
       float wet=1.-smoothstep(-.04,.26,site.y-stage);
       ${
         green
@@ -311,7 +312,10 @@ export function bankDetails(scene, u, canvas) {
   const field = u.rootMat.value;
   const empty = field.image.data;
   function set(data) {
-    field.image.data = data?.mass ?? empty;
+    const [width, height] = data?.mass ? plateIn(u).map(256) : [256, 256];
+    if (field.image.width !== width || field.image.height !== height)
+      field.dispose();
+    field.image = { data: data?.mass ?? empty, width, height };
     field.needsUpdate = true;
     for (let i = 0; i < names.length; i++) kinds[i].set(data?.[names[i]]);
   }

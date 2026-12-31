@@ -43,7 +43,7 @@ const closeups = {
     ["A pelo d’acqua", [1.6, 1.5, -13], [-1.2, 2.8, 3]],
     ["La passeggiata", [-7.4, 4.9, -15], [-3.2, 4.3, 4]],
     ["L’altra riva", [8.6, 4.75, -17.5], [3.4, 4.6, -2]],
-    ["I palazzi e le chiome", [44, 58, -70], [0, 1, 0]],
+    ["I palazzi e le chiome", [95, 75, -120], [0, 0, -2]],
   ],
   borgo: [
     ["Le case sul fiume", [6, 14, -38], [-12, 3, -4]],

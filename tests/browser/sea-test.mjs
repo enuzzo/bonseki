@@ -17,13 +17,14 @@ const cases = [
   ["Forte 2 m", 2, 4, 2],
 ];
 const results = await gpuProbe(
-  'export * as three from "three";export {OceanSim} from "/src/ultra/water/OceanSim.js";export {wavePoint} from "/src/render/material.js";export {seaState} from "/src/water/seaState.mjs";',
+  'export * as three from "three";export {OceanSim} from "/src/ultra/water/OceanSim.js";export {wavePoint} from "/src/render/material.js";export {seaState} from "/src/water/seaState.mjs";export {plateUniforms} from "/src/land/plate.mjs";',
   async ({ cases, steps }) => {
     const {
       three: T,
       OceanSim,
       wavePoint,
       seaState,
+      plateUniforms,
     } = await import("/measure.js");
     const r = new T.WebGLRenderer();
     try {
@@ -45,7 +46,7 @@ const results = await gpuProbe(
         T.FloatType,
       );
       blank.needsUpdate = true;
-      const u = {};
+      const u = { ...plateUniforms() };
       for (const [k, value] of Object.entries({
         shore: field,
         travel: blank,

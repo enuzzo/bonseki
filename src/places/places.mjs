@@ -4,6 +4,7 @@ import { forra } from "./forra.mjs";
 import { home } from "../streets/lot.mjs";
 import { plantMark } from "../plants/garden.mjs";
 import { readFrame, readState } from "../app/project-file.mjs";
+import { plate } from "../land/plate.mjs";
 // The examples are editor recipes. All construction uses the same strokes,
 // seedlings and components available to a player in a blank sandbox.
 const terrace = (x, z, r, h, soft = 0.62, weight = 0.99) => [
@@ -47,13 +48,14 @@ const sow = (seed, plants) =>
     ),
   );
 function place(id, name, eye, target, pin, world, formerly) {
+  const state = readState(world);
   return {
     id,
     name,
     ...(formerly && { formerly }),
     photo: `./luoghi/${id}.jpg`,
-    pose: readFrame({ eye, target, pin, anchor: [0.5, 0.5] }),
-    state: readState(world),
+    pose: readFrame({ eye, target, pin, anchor: [0.5, 0.5] }, plate(state)),
+    state,
   };
 }
 export const places = [

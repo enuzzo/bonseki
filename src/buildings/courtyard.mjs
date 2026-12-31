@@ -2,6 +2,7 @@ import { courtyardBorder } from "./courtyard-border.mjs";
 import { cushion, shard, islet } from "../land/islets.mjs";
 import { MAT, joinery } from "./joinery.mjs";
 import { line } from "../streets/ways.mjs";
+import { plate } from "../land/plate.mjs";
 import { hashCell } from "../land/landform.mjs";
 const { round, abs, PI, cos, sin, hypot, max, min } = Math;
 const randomFor = (id) => {
@@ -32,9 +33,9 @@ function approach(x, z, routes) {
     }
   return phi;
 }
-export function courtyardSites(courts, paths) {
+export function courtyardSites(courts, paths, plane = plate()) {
   if (!courts?.length) return [];
-  const routes = paths.map(line);
+  const routes = paths.map((way) => line(way, plane));
   return courts.map(({ mark: [, x, z, size, r, id], y }) => {
     const phi = approach(x, z, routes),
       random = randomFor(id),
@@ -61,8 +62,8 @@ export function courtyardSites(courts, paths) {
     return { x, z, y, r, id, a, b, phi, size, stones, open, meadow };
   });
 }
-export function courtPacket(courts, paths, prior, shade) {
-  const sites = courtyardSites(courts, paths);
+export function courtPacket(courts, paths, prior, shade, plane = plate()) {
+  const sites = courtyardSites(courts, paths, plane);
   if (!sites.length) return null;
   const key = JSON.stringify(sites);
   if (prior?.key === key) {

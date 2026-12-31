@@ -1,3 +1,4 @@
+import { plateGLSL, plateIn } from "../land/plate.mjs";
 import * as T from "three";
 import { surfaceDrift } from "./eddy.mjs";
 // A moving illustration of the very same surface velocity used by the
@@ -32,8 +33,9 @@ export function currentMap(r, u) {
       depthWrite: false,
       uniforms: u,
       vertexShader:
-        "varying vec2 world;void main(){world=position.xy*32.;gl_Position=vec4(position.xy,0.,1.);}",
-      fragmentShader: `
+        plateGLSL +
+        "varying vec2 world;void main(){world=position.xy*plateSpan.xy;gl_Position=vec4(position.xy,0.,1.);}",
+      fragmentShader: `${plateGLSL}
     varying vec2 world;
     uniform sampler2D flow,shore,noiseMap;
     uniform float speed,flowPhase;
@@ -53,7 +55,7 @@ export function currentMap(r, u) {
  float stepLength=.085+.079*min(1.7,m);
  float lod=max(0.,log2(length(fwidth(q))*5.));
  for(int i=0;i<8;i++){
-   vec2 st=p*(2.5/161.)+.5;
+   vec2 st=nodeUV(p);
    vec2 velocity=texture2D(flow,st).xy;
    velocity=threadVelocity(p,velocity,texture2D(shore,st).ba,flowPhase);
    vec2 d=velocity/max(.03,length(velocity));
@@ -71,7 +73,7 @@ export function currentMap(r, u) {
 }
 
     void main(){
-      vec2 uv=world*(2.5/161.)+.5;
+      vec2 uv=nodeUV(world);
       vec4 field=texture2D(flow,uv);
       if(field.w<=.0){gl_FragColor=vec4(.006,.026,.057,1.);return;}
       vec2 v=threadVelocity(world,field.xy,texture2D(shore,uv).ba,flowPhase);
@@ -82,6 +84,7 @@ export function currentMap(r, u) {
   const c = new T.Camera();
   quad.frustumCulled = false;
   return () => {
+    film.setSize(...plateIn(u).map(512));
     r.setRenderTarget(film);
     r.render(quad, c);
     r.setRenderTarget(null);

@@ -1,3 +1,4 @@
+import { plate } from "../land/plate.mjs";
 import { cove } from "../places/camera-scene.mjs";
 import { initial } from "./setup.mjs";
 import { findPlace } from "../places/places.mjs";
@@ -187,8 +188,9 @@ async function recover(id, current) {
   if (draft.id !== id || !Number.isInteger(draft.revision))
     throw Error("Copia temporanea non leggibile.");
   const name = titleFor(draft.name);
-  const pose = readFrame(draft.pose),
-    state = restoreLegacy(readState(draft.state), draft.state, pose);
+  const saved = readState(draft.state),
+    pose = readFrame(draft.pose, plate(saved)),
+    state = restoreLegacy(saved, draft.state, pose);
   if (
     current &&
     current.writer === draft.writer &&
@@ -274,6 +276,7 @@ export async function openLibrary() {
     try {
       saved = readFrame(
         JSON.parse(localStorage.getItem(rootKey + ".camera") || "null"),
+        plate(state),
       );
     } catch {}
   const opening = source ? source.pose : proof ? cove : saved;

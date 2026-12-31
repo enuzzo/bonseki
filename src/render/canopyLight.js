@@ -1,3 +1,4 @@
+import { plateIn, sunReach } from "../land/plate.mjs";
 import * as T from "three";
 
 // The plate uses either one or four samples per pixel. Fully shaded
@@ -113,7 +114,8 @@ export function canopyLight(renderer, un) {
   // The receiving shader still declares a sampler2DShadow when the
   // forest is empty. WebGL checks its type even on an untaken branch.
   renderer.initRenderTarget(target);
-  const eye = new T.OrthographicCamera(-46, 46, 46, -46, 0.5, 165);
+  const eye = new T.OrthographicCamera(-1, 1, 1, -1, 0.5, 165);
+  let laid;
   eye.layers.set(2);
   un.crownDepth = { value: depth };
   un.crownMatrix = { value: new T.Matrix4() };
@@ -125,7 +127,17 @@ export function canopyLight(renderer, un) {
         Math.min(1, un.beam.value)
       : 0;
     if (!refresh || !active) return;
-    eye.position.copy(un.sun.value).multiplyScalar(74);
+    const p = plateIn(un);
+    if (laid !== p) {
+      laid = p;
+      const r = sunReach(p) + 1;
+      eye.left = eye.bottom = -(eye.right = eye.top = r);
+      eye.far = 165 * Math.max(1, r / 46);
+      eye.updateProjectionMatrix();
+    }
+    eye.position
+      .copy(un.sun.value)
+      .multiplyScalar(74 * Math.max(1, eye.right / 46));
     eye.lookAt(0, 0, 0);
     eye.updateMatrixWorld();
     un.crownMatrix.value.multiplyMatrices(

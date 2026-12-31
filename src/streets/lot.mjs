@@ -1,3 +1,5 @@
+import { plate } from "../land/plate.mjs";
+import { plateOf } from "../render/ground-ray.mjs";
 // The same oriented rectangle is used by the preview, the foundation,
 // the garden and the launch. Metres, +Z = the entrance before rotation.
 const { abs, min, max, cos, sin, round, ceil, floor, PI } = Math;
@@ -130,9 +132,10 @@ export function collide(f, g) {
 }
 // Includes eaves, not just the walls. Reserve a paved entrance on the long side.
 export const eave = (h) => [0.84, 0.84, 0.84, 0.84, 0.84][h.style];
-export function obstacle(h, houses, except = null) {
+export function obstacle(h, houses, except = null, p = plate()) {
   const f = frame(h, eave(h));
-  if (abs(h.x) + f.dx > 31.99 || abs(h.z) + f.dz > 31.99) return "edge";
+  if (abs(h.x) + f.dx > p.hx - 0.01 || abs(h.z) + f.dz > p.hz - 0.01)
+    return "edge";
   if (
     houses.some(
       (other) => other.id !== except && collide(f, frame(other, eave(other))),
@@ -167,7 +170,8 @@ function waterAt(water, stage, x, z, ground) {
   return level > ground + 0.001 ? level : water;
 }
 export function estimate(h, at, water, stage) {
-  const f = frame(h);
+  const f = frame(h),
+    { density, pitch } = plateOf(at);
   // A piecewise planar height field can attain its maximum only at a
   // mesh node or where the plot perimeter crosses a triangle edge.
   let lo = Infinity,
@@ -179,14 +183,18 @@ export function estimate(h, at, water, stage) {
     hi = max(hi, y);
     if (stage) highest = max(highest, waterAt(water, stage, x, z, y));
   }
-  for (let i = ceil((h.x - f.dx) * 2.5); i <= floor((h.x + f.dx) * 2.5); i++) {
-    const x = i * 0.4;
+  for (
+    let i = ceil((h.x - f.dx) * density);
+    i <= floor((h.x + f.dx) * density);
+    i++
+  ) {
+    const x = i * pitch;
     for (
-      let j = ceil((h.z - f.dz) * 2.5);
-      j <= floor((h.z + f.dz) * 2.5);
+      let j = ceil((h.z - f.dz) * density);
+      j <= floor((h.z + f.dz) * density);
       j++
     ) {
-      const z = j * 0.4;
+      const z = j * pitch;
       if (f.covers(x, z, 1e-6)) record(x, z);
     }
   }
@@ -202,8 +210,12 @@ export function estimate(h, at, water, stage) {
     record(x, z);
     function edges(a, b) {
       if (abs(b - a) < 1e-8) return;
-      for (let j = ceil(min(a, b) * 2.5); j <= floor(max(a, b) * 2.5); j++) {
-        let t = (j * 0.4 - a) / (b - a);
+      for (
+        let j = ceil(min(a, b) * density);
+        j <= floor(max(a, b) * density);
+        j++
+      ) {
+        let t = (j * pitch - a) / (b - a);
         record(x + (u - x) * t, z + (v - z) * t);
       }
     }

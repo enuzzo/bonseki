@@ -1,5 +1,7 @@
 // Utilities follow the path survey. Furniture sits on dry, near-level
 // sections only, clear of approach ramps, junctions and the whole eave.
+import { plate } from "../land/plate.mjs";
+import { plateOf } from "../render/ground-ray.mjs";
 import { hollyFern, azalea } from "../plants/tea-planting.mjs";
 import { channels } from "./stone-street.mjs";
 import { MAT } from "../buildings/joinery.mjs";
@@ -249,14 +251,17 @@ function lanternString(g, p, r, n, colour, arch) {
 
 // Cut the stone on the plane of the board rather than square to the
 // centreline. Slanted exits have a slightly longer kerb on one side.
-function kerbPoint(p, width, offset = 0) {
+function kerbPoint(p, width, offset, plane) {
   const [x, z] = feet(p, width);
   let t = offset;
-  if (abs(p.x) >= 31.999 && abs(p.dx) > 0.25)
-    t = (Math.sign(p.x) * 32 - x) / p.dx;
-  else if (abs(p.z) >= 31.999 && abs(p.dz) > 0.25)
-    t = (Math.sign(p.z) * 32 - z) / p.dz;
-  return [x + t * p.dx, z + t * p.dz].map((v) => max(-32, min(32, v)));
+  if (plane.hx - abs(p.x) <= 0.001 && abs(p.dx) > 0.25)
+    t = (Math.sign(p.x) * plane.hx - x) / p.dx;
+  else if (plane.hz - abs(p.z) <= 0.001 && abs(p.dz) > 0.25)
+    t = (Math.sign(p.z) * plane.hz - z) / p.dz;
+  return [
+    max(-plane.hx, min(plane.hx, x + t * p.dx)),
+    max(-plane.hz, min(plane.hz, z + t * p.dz)),
+  ];
 }
 
 // Low stones are stopped short of all junctions and approaches.
@@ -284,7 +289,7 @@ function curbs(g, q, r, bed, valid, tangents) {
       [0.092, 0.014],
       [0.115, -0.022],
     ].map(([u, v]) => {
-      const [X, Z] = kerbPoint(p, s * (r + u), offset);
+      const [X, Z] = kerbPoint(p, s * (r + u), offset, plateOf(bed));
       return [X, bed(X, Z) + v, Z];
     });
   }
@@ -550,7 +555,7 @@ function quay(g, state, q, r, bed, valid, clear, foot, road, views) {
           clear(...feet(p, near), 0.21) &&
           clear(...feet(p, far), 0.24) &&
           abs(bed(...feet(p, near)) - p.floor) < 0.05 &&
-          max(...feet(p, far).map(abs)) < 31.6 &&
+          plateOf(bed).margin(...feet(p, far)) > 0.4 &&
           bed(...feet(p, far)) < state.level - 0.15;
       if (
         start &&
@@ -577,7 +582,7 @@ function quay(g, state, q, r, bed, valid, clear, foot, road, views) {
       const usable =
         valid(p, 0, 1.51) &&
         clear(x, z, 0.23) &&
-        max(abs(a), abs(b)) < 32 &&
+        plateOf(bed).margin(a, b) > 0 &&
         abs(bed(x, z) - p.floor) < 0.045 &&
         bed(a, b) < state.level - 0.06;
       if (
@@ -704,18 +709,18 @@ function turnKerb(g, { x, z, u, v, radius: r, floor, place }) {
       );
   }
 }
-function roundCorner(mask, { c, d, x, z, u, v, radius }) {
-  const scale = Math.sqrt(mask.length / 4) / 64;
+function roundCorner(mask, { c, d, x, z, u, v, radius }, plane) {
+  const [n, rows] = plane.map(1024),
+    scale = n / plane.width;
   const span = radius + 0.41,
-    n = scale * 64,
-    low = (t) => max(0, Math.floor((t + 32 - span) * scale)),
-    high = (t) => min(n, ceil((t + 32 + span) * scale));
+    low = (t) => max(0, Math.floor((t - span) * scale)),
+    high = (t, count) => min(count, ceil((t + span) * scale));
   // Positive inside the asphalt. The same signed distance drives the
   // road surface, the thin strip of water in its gutter and reflection.
-  for (let j = low(d); j < high(d); j++)
-    for (let i = low(c); i < high(c); i++) {
-      const dx = c + 32 - (i + 0.5) / scale,
-        dz = d + 32 - (j + 0.5) / scale;
+  for (let j = low(d + plane.hz); j < high(d + plane.hz, rows); j++)
+    for (let i = low(c + plane.hx); i < high(c + plane.hx, n); i++) {
+      const dx = c + plane.hx - (i + 0.5) / scale,
+        dz = d + plane.hz - (j + 0.5) / scale;
       const a = dx * x + dz * z,
         b = dx * u + dz * v;
       if (a <= 0 || b <= 0 || a > span || b > span) continue;
@@ -728,9 +733,10 @@ function roundCorner(mask, { c, d, x, z, u, v, radius }) {
 
 export function streetDetails(g, state, bed, plots, foot, mask, views = []) {
   if (!g || !state.paths.some((v) => v.paving >= 3)) return;
-  const network = streets(state.paths);
+  const plane = plate(state);
+  const network = streets(state.paths, plane);
   const clear = (x, z, r) =>
-    max(abs(x), abs(z)) < 32 - r && !plots.some((f) => f.covers(x, z, r));
+    plane.margin(x, z) > r && !plots.some((f) => f.covers(x, z, r));
   const turns = new Map();
   g.isolated(0, () => {
     for (const corner of kerbReturns(
@@ -740,7 +746,7 @@ export function streetDetails(g, state, bed, plots, foot, mask, views = []) {
       clear,
       state.level,
     )) {
-      roundCorner(mask, corner);
+      roundCorner(mask, corner, plane);
       turnKerb(g, corner);
       turns.set(corner.node, corner.radius);
     }
@@ -763,7 +769,7 @@ export function streetDetails(g, state, bed, plots, foot, mask, views = []) {
             !(
               kerb &&
               c.node.degree === 1 &&
-              max(abs(c.node.x), abs(c.node.z)) >= 31.999
+              plane.margin(c.node.x, c.node.z) <= 0.001
             ) &&
             abs(c.at - p.at) <
               space + Math.max(...c.node.arms.map((a) => a.width * 0.5)),
@@ -771,7 +777,7 @@ export function streetDetails(g, state, bed, plots, foot, mask, views = []) {
       )
         return false;
       for (const w of width ? [width, -width] : [0]) {
-        const [x, z] = kerb ? kerbPoint(p, w) : feet(p, w);
+        const [x, z] = kerb ? kerbPoint(p, w, 0, plane) : feet(p, w);
         const blocked = kerb
           ? plots.some((f) => f.covers(x, z, 0.11))
           : !clear(x, z, 0.11);
@@ -795,7 +801,9 @@ export function streetDetails(g, state, bed, plots, foot, mask, views = []) {
     }
     const edging = (p, width, space) => valid(p, width, space, true);
     if (path.paving === 4)
-      return channels(g, q, r, bed, edging, foot, kerbPoint);
+      return channels(g, q, r, bed, edging, foot, (p, w) =>
+        kerbPoint(p, w, 0, plane),
+      );
     const tangents = road.cuts
       .filter((c) => turns.has(c.node))
       .map((c) => [

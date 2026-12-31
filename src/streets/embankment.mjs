@@ -1,6 +1,7 @@
 // The two walls of a canal and what stands on them: coursed blocks with a
 // slight batter, a coping, the railing, lanterns, weep holes and ivy. They
 // follow the course of the canal, not a street, so a road can end or cross.
+import { plate } from "../land/plate.mjs";
 import { MAT } from "../buildings/joinery.mjs";
 import { beside, canal } from "../land/canal.mjs";
 import { chain, roadArea } from "./ways.mjs";
@@ -236,14 +237,16 @@ function floodlight(g, p, side, top) {
 
 export function embankment(g, s, bed, foot) {
   if (s.landform !== 5) return;
-  const crossing = roadArea(s.paths ?? []);
+  const plane = plate(s),
+    { face, end } = culvert(plane);
+  const crossing = roadArea(s.paths ?? [], plane);
   for (const side of [-1, 1]) {
     // From the face of the wall, "side" points back into the street.
-    const q = chain({
-      points: beside(side * canal.half),
-      width: 0.4,
-      paving: 3,
-    });
+    const q = chain(
+      { points: beside(side * canal.half, plane), width: 0.4, paving: 3 },
+      undefined,
+      plane,
+    );
     const top = bed(
       ...(([x, , z]) => [x, z])(place(q[round(q.length / 2)], side, -1.2, 0)),
     );
@@ -257,7 +260,7 @@ export function embankment(g, s, bed, foot) {
         const [x, , z] = place(q[i], side, -0.19, 0);
         if (
           crossing(x, z, 0.3) ||
-          abs(z) > culvert.face - 0.1 ||
+          abs(z) > face - 0.1 ||
           abs(
             bed(...(([a, , b]) => [a, b])(place(q[i], side, -1.2, 0))) - top,
           ) > 0.06
@@ -270,12 +273,12 @@ export function embankment(g, s, bed, foot) {
     });
   }
   for (const way of [-1, 1]) {
-    const z = way * culvert.end,
-      x = wallAt(1, z);
-    const top = bed(x + (x > wallAt(-1, z) ? 1.2 : -1.2), z);
+    const z = way * end,
+      x = wallAt(1, z, plane);
+    const top = bed(x + (x > wallAt(-1, z, plane) ? 1.2 : -1.2), z);
     if (top < s.level + 1.9) continue;
     g.isolated(0, () => {
-      const { run, side } = headwall(g, way, top, s.level);
+      const { run, side } = headwall(g, way, top, s.level, plane);
       fence(g, run, side, top, foot);
     });
   }

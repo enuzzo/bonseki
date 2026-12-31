@@ -1,6 +1,7 @@
 import { seasonOfPlant } from "../plants/foliage-year";
 import { canopyShade, solarShadow } from "../render/canopyLight";
 import * as T from "three";
+import { plateGLSL, plateInto } from "../land/plate.mjs";
 import { scales, pineNormal } from "../plants/pine-bark";
 import { shoots } from "../plants/shoots";
 
@@ -96,7 +97,9 @@ function air(material, uniforms, mode) {
       shader.uniforms.streetPaper = uniforms.lanterns;
       shader.uniforms.streetRain = uniforms.rain;
       shader.uniforms.streetSea = uniforms.sea;
+      plateInto(shader.uniforms, uniforms);
       shader.fragmentShader =
+        plateGLSL +
         "uniform highp sampler3D streetGlow; uniform float streetDay,streetRooms,streetPaper,streetSea,streetRain;\n" +
         shader.fragmentShader.replace(
           "#include <lights_fragment_end>",
@@ -104,7 +107,7 @@ function air(material, uniforms, mode) {
            if(streetDay<.81 && textureSize(streetGlow,0).z>1){
              float cells=.5*float(textureSize(streetGlow,0).z);
              float h=budAt.y-streetSea;
-             vec3 uvw=vec3(budAt.xz/64.+.5,.5*clamp(h,.5,cells-.5)/cells);
+             vec3 uvw=vec3(plateUV(budAt.xz),.5*clamp(h,.5,cells-.5)/cells);
              vec3 flux=texture(streetGlow,uvw).rgb;
              vec3 axis=(texture(streetGlow,uvw+vec3(0.,0.,.5)).rgb*255.-128.)/127.;
              float twilight=streetRooms*streetPaper*(1.-smoothstep(.05,.81,streetDay));

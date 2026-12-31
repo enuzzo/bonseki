@@ -32,7 +32,10 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   hold up close, down to the pebbles of a river bed.
 - Colour carries the mood: exposure, HDR, film stocks and LUTs are ours to choose, and are judged on whole scenes.
 - Plates need not share one size, height or zoom (enuzzo, 2026-12-31): from a 10 x 10 m garden to a 250 m street of
-  skyscrapers. The engine still assumes 64 x 64 m in about eighty files; new code must not add to them.
+  skyscrapers. Each place states `width`, `length` and, if it needs one, the `pitch` of its height grid; without them it
+  is the 64 x 64 m of the first projects. `src/land/plate.mjs` holds the rest: pass its `plate(state)` on, because a
+  function called without it silently works on 64 m. `tests/unit/sizes-test.mjs` grows every primitive on every size.
+  Blocks still stop at ten floors, and nothing is simplified with distance yet.
 - A place can be small. Fifty metres of one quiet street, done completely, are worth more than a district. The first such
   goal is parked in `$PAYLOAD_DIR/traguardi/strada-neve/`: a street at night in the snow, for when the primitives are ready.
 

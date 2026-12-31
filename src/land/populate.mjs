@@ -1,3 +1,4 @@
+import { plate } from "./plate.mjs";
 import { floatingSites } from "../plants/watergarden.mjs";
 import { plantRibbons } from "../reef/eelgrass.mjs";
 import { gardenGates } from "../streets/stone-street.mjs";
@@ -21,8 +22,8 @@ const { cos, sin, PI, hypot, min, max } = Math;
 
 // Interpolate the two triangles of each 40 cm square. Objects planted on
 // modified terrain need exactly the height sent to the renderer.
-export function gridSampler(grid) {
-  return meshHeight((i) => grid[i]);
+export function gridSampler(grid, p = plate()) {
+  return meshHeight((i) => grid[i], p);
 }
 
 export function populate({
@@ -36,20 +37,25 @@ export function populate({
 }) {
   const boulders = [],
     terrain = new Float32Array(grid.length);
-  const surfaceAt = gridSampler(grid);
+  const p = plate(s),
+    { nx, nz, density: cells } = p;
+  // Leave a strip free along the cut, then spread over the rest.
+  const across = (r, strip) => r * (p.width - 2 * strip) - (p.hx - strip),
+    along = (r, strip) => r * (p.length - 2 * strip) - (p.hz - strip);
+  const surfaceAt = gridSampler(grid, p);
   const lots = pathObstacles(s);
   const stage =
     cascade && s.springs?.length
-      ? meshHeight((i) => cascade[i * 4])
+      ? meshHeight((i) => cascade[i * 4], p)
       : undefined;
   const torrent = stage ? torrentBank(s, grid, banks) : null;
   const blocked = torrent
     ? (x, z, r = 0) => lots(x, z, r) || torrent.wet(x, z, r)
     : lots;
   const garden = gardenLayout(s, surfaceAt, blocked);
-  const foot = contactField();
+  const foot = contactField(1024, p);
   const shadeFoot = foot.put;
-  const spill = s.houses?.length ? contactField(256) : null;
+  const spill = s.houses?.length ? contactField(256, p) : null;
   const district = buildDistrict(
     s.houses,
     s.level,
@@ -58,7 +64,9 @@ export function populate({
     known,
     spill?.put,
     stage,
-    new Set(gardenGates(s.houses ?? [], s.paths ?? []).map(({ h }) => h.id)),
+    new Set(
+      gardenGates(s.houses ?? [], s.paths ?? [], false, p).map(({ h }) => h.id),
+    ),
   );
   const ways = connections(
     s,
@@ -73,25 +81,26 @@ export function populate({
     s.paths ?? [],
     known?.court,
     shadeFoot,
+    p,
   );
   // The actual piles, not the deck footprint, obstruct moving water.
   for (const [x, z, D, height] of ways.piers ?? []) {
     const diameter = Math.max(0.405, D);
     if (s.type === 4) boulders.push([x, z, diameter, height]);
-    const u = (x + 32) * 2.5,
-      v = (z + 32) * 2.5,
-      r = 2.5 * (0.25 + 0.54 * D);
+    const u = p.u(x),
+      v = p.v(z),
+      r = cells * (0.25 + 0.54 * D);
     for (
       let j = max(0, Math.floor(v - r));
-      j <= min(160, Math.ceil(v + r));
+      j <= min(nz - 1, Math.ceil(v + r));
       j++
     )
       for (
         let i = max(0, Math.floor(u - r));
-        i <= min(160, Math.ceil(u + r));
+        i <= min(nx - 1, Math.ceil(u + r));
         i++
       ) {
-        const idx = i + 161 * j;
+        const idx = i + nx * j;
         terrain[idx] = max(
           terrain[idx],
           min(0.88, D * 2.7) * (1 - ((i - u) ** 2 + (j - v) ** 2) / (r * r)),
@@ -177,20 +186,20 @@ export function populate({
       y + 0.65 * h > s.level - (alluvial ? 0.16 : 0.4) &&
       y - 0.55 * h < s.level + 0.55
     ) {
-      const cx = (x + 32) * 2.5,
-        cz = (z + 32) * 2.5,
-        radius = 2.5 * ((alluvial ? 0.19 : 0.46) + 0.56 * Math.max(w, d));
+      const cx = p.u(x),
+        cz = p.v(z),
+        radius = cells * ((alluvial ? 0.19 : 0.46) + 0.56 * Math.max(w, d));
       for (
         let v = Math.max(0, Math.floor(cz - radius));
-        v <= Math.min(160, cz + radius);
+        v <= Math.min(nz - 1, cz + radius);
         v++
       )
         for (
           let u = Math.max(0, Math.floor(cx - radius));
-          u <= Math.min(160, cx + radius);
+          u <= Math.min(nx - 1, cx + radius);
           u++
         ) {
-          const idx = u + 161 * v;
+          const idx = u + nx * v;
           terrain[idx] = Math.max(
             terrain[idx],
             1 - ((u - cx) ** 2 + (v - cz) ** 2) / (radius * radius),
@@ -213,11 +222,11 @@ export function populate({
     return true;
   }
   if (s.bed !== 5)
-    for (let i = 0; i < 1350; i++) {
+    for (let i = 0; i < 1350 * p.share; i++) {
       seed =
         alluvial || !tropics ? scatter(i) : (s.seed * 1557 + i * 34139) >>> 0;
-      let x = rand() * 61 - 30.5,
-        z = rand() * 61 - 30.5,
+      let x = across(rand(), 1.5),
+        z = along(rand(), 1.5),
         y = surfaceAt(x, z),
         d = s.level - y,
         b = rand() ** 3 * 1.65 + 0.16;
@@ -274,10 +283,10 @@ export function populate({
     const colors = [
       0x988b78, 0xc0ad98, 0x696964, 0x605a50, 0xafa79a, 0x867c6d, 0xc5beae,
     ];
-    for (let i = 0; i < 6200; i++) {
+    for (let i = 0; i < 6200 * p.share; i++) {
       seed = scatter(i + 14000);
-      const x = rand() * 62 - 31,
-        z = rand() * 62 - 31,
+      const x = across(rand(), 1),
+        z = along(rand(), 1),
         y = surfaceAt(x, z);
       const patch =
         sin(0.62 * x + 0.23 * z) +
@@ -317,10 +326,10 @@ export function populate({
     // Ground cover comes in patches, with solitary windward tufts. The
     // underwater reef and the tide must not reroll the plantation.
     if (s.bed !== 5)
-      for (let i = 0; i < 2420; i++) {
+      for (let i = 0; i < 2420 * p.share; i++) {
         seed = scatter(i + 4237);
-        const x = rand() * 61 - 30.5,
-          z = rand() * 61 - 30.5;
+        const x = across(rand(), 1.5),
+          z = along(rand(), 1.5);
         const y = surfaceAt(x, z),
           rise = y - s.level;
         const group =
@@ -412,6 +421,7 @@ export function populate({
         const z = (side ? -11 : -7) + sin(a) * (1.1 + rand() * 3.03);
         const y = surfaceAt(x, z);
         if (
+          p.margin(x, z) < 1 ||
           garden.reserved(x, z) ||
           lots(x, z, 0.22 * (s.treeSize ?? 100) * 0.01) ||
           y < s.level + 0.62 ||
@@ -470,8 +480,8 @@ export function populate({
     blocks = groups.slice(15, 21).reduce((n, g) => n + g.length, 0);
     torrent.scatter(surfaceAt, garden.bare, add);
   }
-  plantRibbons(s, surfaceAt, add, foot.data);
-  const { pads, flowers } = floatingSites(s, surfaceAt, foot.data, garden);
+  plantRibbons(s, surfaceAt, add, foot.at);
+  const { pads, flowers } = floatingSites(s, surfaceAt, foot.at, garden);
   // Diffuse ground darkening is independent of the time of day.
   for (let i = 0; i < pads.length; i += 11) {
     const d = s.level - pads[i + 7];
@@ -554,7 +564,7 @@ export function populate({
     clasts: pebbleIndex(s, packets, bank),
     exposure: torrent?.exposure,
     glow: ways.hasAsphalt
-      ? streetGlow(ways.mesh?.fixtures, s.level)
+      ? streetGlow(ways.mesh?.fixtures, s.level, p)
       : undefined,
     spill: s.paths?.some((p) => p.paving === 3)
       ? poolColours(spill?.data, district, ways, known, surfaceAt)

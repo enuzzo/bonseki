@@ -22,9 +22,10 @@ export function seaState(s) {
   // Low-energy lakes have less fetch than the exposed spectrum. Preserve
   // true mirror mode and taper this response to zero at normal strength.
   const quiet = min(1, max(0, (1 - strength) / 0.75));
-  const shelter = s.type === 3 && s.tide === 1
-    ? quiet * quiet * (3 - 2 * quiet) * min(1, max(0, s.wind / 2))
-    : 0;
+  const shelter =
+    s.type === 3 && s.tide === 1
+      ? quiet * quiet * (3 - 2 * quiet) * min(1, max(0, s.wind / 2))
+      : 0;
   return {
     amp,
     shelter,

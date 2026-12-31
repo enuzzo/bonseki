@@ -1,3 +1,4 @@
+import { plate } from "./plate.mjs";
 import * as T from "three";
 import {
   mergeVertices,
@@ -89,6 +90,9 @@ export function outcrops(s, height, add) {
   const coarse = marine || sharp;
   const warm = tropical || s.bed === 2;
   let placed = 0;
+  const p = plate(s);
+  const cols = Math.round(p.width / 1.123),
+    rows = Math.round(p.length / 1.123);
   const family = s.seed * 2.39996;
   const palette = tropical
     ? [0xb3a081, 0x948672, 0xaaa384]
@@ -96,13 +100,13 @@ export function outcrops(s, height, add) {
       ? [0x988b81, 0xa29281, 0x837872]
       : [0x858579, 0x887f73, 0x767475];
   // Independent local sequences avoid jumping faces after a remote edit.
-  for (let j = 0; j < 57; j++)
-    for (let i = 0; i < 57; i++) {
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++) {
       let key = hashCell(i + 784, j + 152, s.seed);
       const rnd = () =>
         (key = (Math.imul(key, 1664525) + 1013904223) >>> 0) / 4294967296;
-      const x = (i + rnd() - 28.5) * 1.067,
-        z = (j + rnd() - 28.5) * 1.067;
+      const x = (i + rnd() - cols / 2) * 1.067,
+        z = (j + rnd() - rows / 2) * 1.067;
       const y = height(x, z);
       if (y < -1.6) continue;
       const patch = groundNoise(x * 0.22, z * 0.22, s.seed + 44);
@@ -144,7 +148,7 @@ export function outcrops(s, height, add) {
       const root = min(y - 0.2, max(below - 0.27, y - 2.42 * w));
       const h = min(6.6, max(w * 0.42, (crown - root) * (0.64 + 0.49 * rnd())));
       const cy = min(y + 0.11 * h, max(y - 0.28 * h, crown - 0.61 * h));
-      const free = 32 - max(abs(x), abs(z));
+      const free = p.margin(x, z);
       if (free < 1.07 * max(w, d) + 0.28 * h) continue;
       const color = palette[hashCell(i >> 2, j >> 2, s.seed) % 3];
       const form = hashCell(i, j, s.seed) % 5;
@@ -200,7 +204,7 @@ export function outcrops(s, height, add) {
           r = drop;
         }
         if (
-          max(abs(u), abs(v)) > 30.66 ||
+          p.margin(u, v) < 1.34 ||
           r < -1.93 ||
           r > y + 0.38 ||
           (r > 0.37 &&

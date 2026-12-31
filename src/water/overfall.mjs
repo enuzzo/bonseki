@@ -1,3 +1,4 @@
+import { plate } from "../land/plate.mjs";
 import { meshHeight } from "../render/ground-ray.mjs";
 
 const { sin, min, max, sqrt, hypot, ceil } = Math;
@@ -48,8 +49,9 @@ export function appendCurtain(
   { vertices, uv, stream, sheet, indices },
   f,
   heights,
+  p = plate(),
 ) {
-  const stage = meshHeight((k) => heights[4 * k]);
+  const stage = meshHeight((k) => heights[4 * k], p);
   const { x, z, y, dx, dz, footX, footY, footZ, q, width } = f;
   const height = y - footY,
     length = hypot(footX - x, footZ - z);
@@ -143,9 +145,10 @@ export function appendSpray(
   heights,
   bed,
   detail = 1,
+  p = plate(),
 ) {
   const { dx, dz, q, y, footY } = f;
-  const stage = meshHeight((k) => heights[4 * k]);
+  const stage = meshHeight((k) => heights[4 * k], p);
   const height = y - footY;
   const kick = min(1.13, sqrt((q * height) / 4.5));
   const random = sequence(fallSeed(f) ^ 0x85e2d593);

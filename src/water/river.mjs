@@ -1,9 +1,12 @@
+import { plate } from "../land/plate.mjs";
 // Surface relief carried by local stream velocity. Fields are sampled in metres.
 // Two overlapping backtraces bound the distortion in a sheared velocity field.
 // Changing source tiles each interval prevents a visible reset and repetition.
-const side = 161,
-  dt = 5 / 64;
-export function surfaceWriter(flow, seed = 1) {
+const dt = 5 / 64;
+export function surfaceWriter(flow, seed = 1, p = plate()) {
+  const { nx: side } = p;
+  // Noise per metre, stepped from node to node.
+  const grain = (0.043 * p.pitch) / 0.4;
   const grid = new Float32Array(256 * 256);
   let rng = seed;
   for (let i = 0; i < grid.length; i++) {
@@ -25,7 +28,7 @@ export function surfaceWriter(flow, seed = 1) {
       b * ((1 - a) * grid[q + (u & 255)] + a * grid[q + ((u + 1) & 255)])
     );
   }
-  const N = side * side,
+  const N = p.size,
     weights = new Float32Array(N),
     area = new Float32Array(N),
     ids = [];
@@ -41,10 +44,10 @@ export function surfaceWriter(flow, seed = 1) {
     weights[i] =
       Math.min(1, depth * 0.44) * Math.min(1.38, 1.05 * Math.pow(mag, 0.72));
     area[i] =
-      (i % side === 0 || i % side === 160 ? 0.5 : 1) *
+      (i % side === 0 || i % side === side - 1 ? 0.5 : 1) *
       (i < side || i >= N - side ? 0.5 : 1);
     total += area[i] * weights[i];
-    jitter[i] = noise((i % side) * 0.043, Math.floor(i / side) * 0.043) * 0.32;
+    jitter[i] = noise((i % side) * grain, Math.floor(i / side) * grain) * 0.32;
   }
 
   function field(x, z, k) {
@@ -58,8 +61,8 @@ export function surfaceWriter(flow, seed = 1) {
     for (let ii = 0; ii < ids.length; ii++) {
       const i = ids[ii],
         j = 4 * i,
-        x = (i % side) * 0.4 - 32,
-        z = Math.floor(i / side) * 0.4 - 32;
+        x = p.x(i % side),
+        z = p.z(Math.floor(i / side));
       const t = clock / 2.34 + jitter[i],
         k = Math.floor(t),
         a = t - k;
@@ -85,7 +88,10 @@ export function surfaceWriter(flow, seed = 1) {
   };
 }
 
-export function riverReader(fetch) {
+export function riverReader(fetch, p = plate()) {
+  const { nx: side, density } = p;
+  const edgeX = side - 1.0001,
+    edgeZ = p.nz - 1.0001;
   let active,
     next,
     requested = -1;
@@ -127,8 +133,8 @@ export function riverReader(fetch) {
   }
   function height(x, z) {
     if (!active) return 0;
-    const px = Math.min(159.9999, Math.max(0, 80 + x * 2.5)),
-      pz = Math.min(159.9999, Math.max(0, 80 + z * 2.5));
+    const px = Math.min(edgeX, Math.max(0, (side - 1) / 2 + x * density)),
+      pz = Math.min(edgeZ, Math.max(0, (p.nz - 1) / 2 + z * density));
     const a = Math.floor(px),
       b = Math.floor(pz),
       u = px - a,
@@ -148,15 +154,15 @@ export function riverReader(fetch) {
   return { advance, height, accept };
 }
 // Synchronous sampler for numeric tests and offline analysis.
-export function riverSurface(flow, seed) {
-  const writer = surfaceWriter(flow, seed);
-  let reader = riverReader(writer),
+export function riverSurface(flow, seed, p = plate()) {
+  const writer = surfaceWriter(flow, seed, p);
+  let reader = riverReader(writer, p),
     previous = -1;
   return {
     height: (x, z) => reader.height(x, z),
     advance(clock) {
       if (clock < previous || clock - previous > dt * 3)
-        reader = riverReader(writer);
+        reader = riverReader(writer, p);
       previous = clock;
       return reader.advance(clock);
     },

@@ -3,6 +3,10 @@ import { defaultHome } from "../streets/lot.mjs";
 export const defaults = [0, 1, 4, 3, 7];
 export const springLimit = 32;
 export const initial = {
+  // Sides of the plate and pitch of its grid, in metres. 0: chosen by plate().
+  width: 64,
+  length: 64,
+  pitch: 0,
   paths: [],
   wayStyle: roadDefaults,
   type: 0,

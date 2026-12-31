@@ -1,3 +1,4 @@
+import { plateOf } from "../render/ground-ray.mjs";
 // Positions in metres. The heading follows the snout, not the velocity over
 // ground: a trout can look upstream while being carried slightly downstream.
 const { cos, sin, atan2, abs, min, max, sqrt, floor, hypot, PI } = Math;
@@ -8,7 +9,6 @@ const smooth = (a, b, x) => {
   return u * u * (3 - 2 * u);
 };
 const wrap = (a) => atan2(sin(a), cos(a));
-const stride = 161;
 export const fishKinds = [
   "Carpe koi",
   "Trote fario",
@@ -37,13 +37,14 @@ function random(seed) {
     return (x >>> 0) / 4294967296;
   };
 }
-function velocityAt(flow, x, z, rate, out) {
+function velocityAt(flow, x, z, rate, out, p) {
   if (!flow) {
     out[0] = out[1] = 0;
     return;
   }
-  const u = (x + 32) * 2.5,
-    v = (z + 32) * 2.5;
+  const stride = p.nx;
+  const u = p.u(x),
+    v = p.v(z);
   const i = floor(u),
     j = floor(v),
     k = 4 * (j * stride + i),
@@ -60,7 +61,9 @@ function velocityAt(flow, x, z, rate, out) {
 }
 
 export function shoal(height, blocked = () => false) {
-  let anchor = null,
+  // The plate can be laid again between one shoal and the next.
+  let p = plateOf(height),
+    anchor = null,
     kind = 0,
     pool = [],
     state,
@@ -70,18 +73,18 @@ export function shoal(height, blocked = () => false) {
     clock = 0;
   const water = [0, 0],
     find = (x, z, r = 0) => {
-      if (max(abs(x), abs(z)) > 31.8 - r || blocked(x, z, r)) return 64;
+      if (p.margin(x, z) < 0.2 + r || blocked(x, z, r)) return 64;
       let floorY = height(x, z);
       if (rocks) {
-        const u = (32 + x) * 2.5 + 0.5,
-          v = (32 + z) * 2.5 + 0.5;
-        const a = floor(u - r * 2.5),
-          b = floor(u + r * 2.5),
-          c = floor(v - r * 2.5),
-          d = floor(v + r * 2.5);
+        const u = p.u(x) + 0.5,
+          v = p.v(z) + 0.5;
+        const a = floor(u - r * p.density),
+          b = floor(u + r * p.density),
+          c = floor(v - r * p.density),
+          d = floor(v + r * p.density);
         for (let j = c; j <= d; j++)
           for (let i = a; i <= b; i++)
-            floorY = max(floorY, rocks[j * stride + i]);
+            floorY = max(floorY, rocks[j * p.nx + i]);
       }
       return floorY;
     };
@@ -89,7 +92,7 @@ export function shoal(height, blocked = () => false) {
   function floorUnder(x, z, dir, length) {
     const dx = cos(dir) * length,
       dz = sin(dir) * length;
-    if (max(abs(x), abs(z)) > 31.78 - 0.72 * length) return 64;
+    if (p.margin(x, z) < 0.22 + 0.72 * length) return 64;
     let y = -60;
     const r = 0.2 * length;
     for (const f of [-0.61, -0.3, 0, 0.2, 0.39]) {
@@ -149,7 +152,7 @@ export function shoal(height, blocked = () => false) {
       r = meanLength[k] * scale(s);
     return (
       Number.isFinite(x + z) &&
-      max(abs(x), abs(z)) <= 31.5 - 0.76 * r &&
+      p.margin(x, z) >= 0.5 + 0.76 * r &&
       max(
         find(x, z, 0.58 * r),
         height(x + r * 0.6, z),
@@ -202,6 +205,7 @@ export function shoal(height, blocked = () => false) {
     return false;
   }
   function populate(s, fields) {
+    p = plateOf(height);
     state = s;
     const next = speciesFor(s),
       id = [s.seed, s.type, next, s.school?.[0], s.school?.[1]].join("/");
@@ -378,7 +382,7 @@ export function shoal(height, blocked = () => false) {
         tz -= action * danger * v;
         hazard = max(hazard, danger * (k === 0 ? 1 : 0.55));
       }
-      velocityAt(flow, x, z, river ? state.current : 0, water);
+      velocityAt(flow, x, z, river ? state.current : 0, water, p);
       const speed = hypot(water[0], water[1]);
       // Trout seek low-velocity pockets and face the local stream. Use a
       // water-relative target, so their small station corrections are visible.

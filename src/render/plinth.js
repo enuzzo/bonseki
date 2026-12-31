@@ -1,6 +1,7 @@
 import { Matrix4 } from "three";
+import { plateIn } from "../land/plate.mjs";
 
-// Project the exact square footprint onto the studio in CSS. The browser
+// Project the exact footprint onto the studio in CSS. The browser
 // caches the soft box-shadows and composites them behind the WebGL canvas.
 // It costs no water samples, and the exported PNG stays on transparency.
 export function studioShadow() {
@@ -12,21 +13,22 @@ export function studioShadow() {
   return (camera, u) => {
     const x = innerWidth * 0.5,
       y = innerHeight * 0.5;
-    // 640 px on the prop = 64 m in the scene. The CSS plane's Y points
+    // The prop is 640 px wide on any plate. The CSS plane's Y points
     // along +Z in the set. Clip space has the opposite vertical direction.
+    const { hx, hz } = plateIn(u);
     model.set(
-      0.1,
+      hx / 320,
       0,
       0,
-      -32,
+      -hx,
       0,
       0,
       -0.1,
       u.base.value,
       0,
-      0.1,
+      hz / 320,
       0,
-      -32,
+      -hz,
       0,
       0,
       0,

@@ -1,14 +1,24 @@
 // A street on either side of a canal at blossom time, after the Meguro river
 // in Tokyo: old cherries lean over the water between two rows of small shops.
-import { across as offset, beside, canal } from "../land/canal.mjs";
+import { across, beside, canal, canalCourse } from "../land/canal.mjs";
+import { plate } from "../land/plate.mjs";
 import { plantMark } from "../plants/garden.mjs";
 import { roadDefaults } from "../streets/ways.mjs";
-import { frontage } from "../streets/neighbourhood.mjs";
+import { build, streets } from "../streets/neighbourhood.mjs";
 import { home } from "../streets/lot.mjs";
 
 const { abs, hypot } = Math;
 const lane = canal.half + 3.15; // centre of the promenade
-const bridges = [-25, 3.2, 24];
+// Id, width, z. The red arch is the one seen from the opening view.
+const flat = { bridge: 0, rise: 0 },
+  arched = { bridge: 2, rise: 42 };
+const crossings = [
+  [4, 2.55, -25, flat],
+  [3, 2.4, 3.2, arched],
+  [5, 1.7, 24, flat],
+  [6, 2.55, -51, flat],
+  [7, 2.4, 47, flat],
+];
 
 // Width, depth, floors, style (1 timber, 2 contemporary, 4 block), finish.
 const shore = [
@@ -36,11 +46,11 @@ const behind = [
 // neighbours. Here the neighbours are the trees: follow the shadow of a
 // spring morning and stop building where it would reach their crowns.
 const sunward = [0.72, 0.69, 0.76]; // step in x and z, fall per metre
-function storeys(h) {
+function storeys(h, p, offset) {
   for (let r = 0; r < 40; r += 0.5) {
     const x = h.x + sunward[0] * r,
       z = h.z + sunward[1] * r;
-    if (abs(x) > 32 || abs(z) > 32) break;
+    if (p.margin(x, z) < 0) break;
     if (abs(offset(x, z)) < canal.half + 3)
       return Math.floor((4.5 + (r - h.d / 2) * sunward[2]) / 2.84);
   }
@@ -49,13 +59,14 @@ function storeys(h) {
 
 // Walk along each side of each street and build wherever a lot fits. When the
 // next lot of the list is too big for the gap, the following ones get a try.
-function rows(paths, seed, sides) {
-  const parcels = [];
+function rows(paths, seed, sides, p, offset) {
+  const network = streets(paths, p),
+    parcels = [];
   let houses = [],
     n = 0;
   const fits = (parcel) => {
     try {
-      const built = frontage(paths, seed, [...parcels, parcel]);
+      const built = build(network, seed, [parcel], p, houses);
       const h = built.at(-1);
       // Frontage knows the streets, not the water between them.
       if (abs(offset(h.x, h.z)) < canal.half + 5.2 + h.d / 2) return;
@@ -85,7 +96,7 @@ function rows(paths, seed, sides) {
         let built = fits(parcel);
         if (!built) continue;
         if (style === 4) {
-          parcel[5] = Math.min(floors, storeys(built.at(-1)));
+          parcel[5] = Math.min(floors, storeys(built.at(-1), p, offset));
           if (parcel[5] < 3) continue;
           built = fits(parcel);
         }
@@ -101,8 +112,13 @@ function rows(paths, seed, sides) {
   return { houses, parcels };
 }
 
-export function sakuraStreet() {
-  const seed = 318;
+export function sakuraStreet(size = { width: 56, length: 128, pitch: 0.4 }) {
+  const seed = 318,
+    p = plate(size),
+    course = canalCourse(p),
+    offset = (x, z) => across(x, z, course);
+  const spans = crossings.filter(([, , z]) => abs(z) < p.hz - 6),
+    bridges = spans.map(([, , z]) => z);
   const street = (id, width, points, more) => ({
     ...roadDefaults,
     id,
@@ -112,34 +128,39 @@ export function sakuraStreet() {
     rail: 0,
     ...more,
   });
-  const across = (id, width, z, more) =>
+  const crossing = ([id, width, z, more]) =>
     street(
       id,
       width,
       [
-        [-32, z],
-        [32, z],
+        [-p.hx, z],
+        [p.hx, z],
       ],
       { rail: 1, ...more },
     );
   const paths = [
-    street(2, 2.55, beside(-lane)),
-    street(1, 2.55, beside(lane)),
-    across(4, 2.55, bridges[0], { bridge: 0, rise: 0 }),
-    across(3, 2.4, bridges[1], { bridge: 2, rise: 42 }),
-    across(5, 1.7, bridges[2], { bridge: 0, rise: 0 }),
+    street(2, 2.55, beside(-lane, p)),
+    street(1, 2.55, beside(lane, p)),
+    ...spans.map(crossing),
   ];
   // The water front first, then the streets behind it.
-  const { houses, parcels } = rows(paths, seed, [
-    [2, 1, 1, 66, 0],
-    [1, -1, 1, 66, 4],
-    [3, 1, 0.4, 63, 2],
-    [3, -1, 0.4, 63, 5],
-    [4, 1, 0.4, 63, 1],
-    [5, -1, 0.4, 63, 7],
-    [4, -1, 0.4, 63, 3],
-    [5, 1, 0.4, 63, 6],
-  ]);
+  const front = p.length + 2,
+    side = p.width - 1;
+  const sides = [
+    [2, 1, 1, front, 0],
+    [1, -1, 1, front, 4],
+    [3, 1, 0.4, side, 2],
+    [3, -1, 0.4, side, 5],
+    [4, 1, 0.4, side, 1],
+    [5, -1, 0.4, side, 7],
+    [4, -1, 0.4, side, 3],
+    [5, 1, 0.4, side, 6],
+    [6, 1, 0.4, side, 4],
+    [7, -1, 0.4, side, 0],
+    [6, -1, 0.4, side, 2],
+    [7, 1, 0.4, side, 5],
+  ].filter(([id]) => paths.some((way) => way.id === id));
+  const { houses, parcels } = rows(paths, seed, sides, p, offset);
   const trades = [5, 1, 0, 3, 7, 0, 2, 4, 6, 0];
   let open = 0;
   const homes = houses.map((h, i) => {
@@ -153,7 +174,7 @@ export function sakuraStreet() {
   const plant = (specimen, x, z, plantSize) =>
     garden.push(plantMark({ specimen, seed, plantSize }, { x, z }, n++));
   for (const s of [-1, 1]) {
-    const row = beside(s * (canal.half + 1.05));
+    const row = beside(s * (canal.half + 1.05), p);
     let next = s > 0 ? 1.6 : 4.2,
       gone = 0;
     for (let i = 1; i < row.length; i++) {
@@ -164,7 +185,8 @@ export function sakuraStreet() {
         const t = (next - gone) / l,
           x = a + (c - a) * t,
           z = b + (d - b) * t;
-        if (bridges.some((v) => abs(z - v) < 2.4) || abs(z) > 31) continue;
+        if (bridges.some((v) => abs(z - v) < 2.4) || abs(z) > p.hz - 1)
+          continue;
         plant(4, x, z, 116 + ((n * 37) % 34));
       }
       gone += l;
@@ -174,11 +196,11 @@ export function sakuraStreet() {
   const free = (x, z, r) =>
     homes.every((h) => hypot(h.x - x, h.z - z) > hypot(h.w, h.d) / 2 + r) &&
     bridges.every((v) => abs(v - z) > 2.6 + r) &&
-    abs(x) < 31 - r &&
-    abs(z) < 31 - r;
-  for (let i = 0; i < 400 && n < 62; i++) {
-    const x = ((i * 0.7548776662) % 1) * 62 - 31,
-      z = ((i * 0.5698402909) % 1) * 62 - 31;
+    p.margin(x, z) > 1 + r;
+  const most = n + Math.round(40 * p.share);
+  for (let i = 0; i < 400 * p.share && n < most; i++) {
+    const x = (((i * 0.7548776662) % 1) - 0.5) * (p.width - 2),
+      z = (((i * 0.5698402909) % 1) - 0.5) * (p.length - 2);
     const kind = [11, 3, 4, 3, 11, 4][i % 6],
       size = 52 + ((i * 13) % 30),
       r = 0.5 + size / 90;
@@ -187,10 +209,11 @@ export function sakuraStreet() {
     plant(kind, x, z, size);
   }
   const marks = [];
-  for (let x = -28; x <= 28; x += 7)
-    for (let z = -28; z <= 28; z += 7)
+  for (let x = 4 - p.hx; x < p.hx; x += 7)
+    for (let z = 4 - p.hz; z < p.hz; z += 7)
       marks.push([x, z, 7, 0, 6, 1, 0.3, 0, 3]);
   return {
+    ...size,
     seed,
     paths,
     houses: homes,

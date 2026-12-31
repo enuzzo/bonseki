@@ -1,3 +1,5 @@
+import { plate } from "../land/plate.mjs";
+import { plateOf } from "../render/ground-ray.mjs";
 import { BufferGeometry, Float32BufferAttribute, Color } from "three";
 import { hashCell } from "../land/landform.mjs";
 import { treeStart, treeForms } from "./arboretum.mjs";
@@ -6,8 +8,8 @@ const whole = 2 * PI;
 export const padID = treeStart + treeForms;
 export const blossomID = padID + 1;
 const random = (key, i) => hashCell(key, i, 5371) / 4294967296;
-export const canFloat = (x, z, depth) =>
-  depth > 0.19 && depth < 3 && max(abs(x), abs(z)) < 31.6;
+export const canFloat = (x, z, depth, p = plate()) =>
+  depth > 0.19 && depth < 3 && p.margin(x, z) > 0.4;
 
 // One small rhizome produces pads at different radii. Individual petioles
 // can move a little at the waterline. The renderer follows the water mesh.
@@ -24,7 +26,7 @@ export function patch(mark, at, level, add, skip = () => false) {
     const u = x + r * h * cos(a),
       v = z + r * h * sin(a);
     const depth = level - at(u, v);
-    if (!canFloat(u, v, depth) || skip(u, v)) continue;
+    if (!canFloat(u, v, depth, plateOf(at)) || skip(u, v)) continue;
     const open = blossoms < 3 && (j === 0 || n(7 * j + 2) < 0.047);
     const d =
       scale *
@@ -74,18 +76,19 @@ export function patch(mark, at, level, add, skip = () => false) {
 // A patch is optional. Wild colonies are ranked by seed and limited to
 // shallow freshwater. An explicit stroke takes priority over spontaneous
 // growth, and remains in the project when the pond is drained.
-export function floatingSites(s, at, field, garden) {
+export function floatingSites(s, at, shadow = () => 0, garden) {
+  const p = plate(s),
+    row = 2 * Math.ceil(p.width) + 1;
   const leaves = [],
     flowers = [],
     cells = new Map();
-  const key = (x, z) => floor((x + 32) * 2) + 129 * floor((z + 32) * 2);
-  const shaded = (u, v) =>
-    field[floor(16 * (32 + u)) + 1024 * floor(16 * (32 + v))] > 140;
+  const key = (x, z) => floor((x + p.hx) * 2) + row * floor((z + p.hz) * 2);
+  const shaded = (u, v) => shadow(u, v) > 140;
   const occupied = (x, z, d) => {
     const i = key(x, z);
     for (let dz = -1; dz <= 1; dz++)
       for (let dx = -1; dx <= 1; dx++) {
-        const group = cells.get(i + dx + 129 * dz);
+        const group = cells.get(i + dx + row * dz);
         if (group)
           for (const other of group) {
             if (
@@ -125,13 +128,13 @@ export function floatingSites(s, at, field, garden) {
     const population = s.lilies ?? 0;
     for (
       let i = 0;
-      i < 440 && population > 0 && leaves.length < 11 * 1024;
+      i < 440 * p.share && population > 0 && leaves.length < 11 * 1024;
       i++
     ) {
       const n = (j) => random(s.seed + 1934 * i, j);
       if (n(9) * 100 >= population) continue;
-      const x = n(1) * 61 - 30.5,
-        z = n(2) * 61 - 30.5;
+      const x = n(1) * (p.width - 3) - (p.hx - 1.5),
+        z = n(2) * (p.length - 3) - (p.hz - 1.5);
       const d = s.level - at(x, z);
       if (d < 0.35 || d > 1.92 || garden.bare(x, z) || shaded(x, z)) continue;
       if (s.type === 4 && (abs(x) < 3 || n(4) > 0.31)) continue;

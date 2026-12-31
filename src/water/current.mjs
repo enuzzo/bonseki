@@ -1,9 +1,9 @@
+import { plate } from "../land/plate.mjs";
 // Depth-integrated potential flow. Face flux = conductance * head difference.
 // The +Z reservoir feeds the -Z outlet. No flux through land or the two sides.
 // Only terrain changes cost a solve. Units: metres, seconds.
-export function current(bed, n = 161) {
-  const N = n * n,
-    dx = 64 / (n - 1),
+export function current(bed, p = plate()) {
+  const { nx: n, nz: rows, pitch: dx, size: N } = p,
     h = Float64Array.from(bed, (v) => Math.max(0, -v));
   const head = new Float64Array(N),
     east = new Float64Array(N),
@@ -71,7 +71,7 @@ export function current(bed, n = 161) {
   }
   let minQ = Infinity,
     maxQ = 0;
-  for (let j = 0; j < n; j++) {
+  for (let j = 0; j < rows; j++) {
     let q = 0;
     for (let k = 0; k < n; k++) {
       const i = j * n + k;
@@ -82,10 +82,10 @@ export function current(bed, n = 161) {
         a = j && south[i - n] ? (head[i - n] - head[i]) * south[i - n] : 0;
       q -= s;
       const x = (e + w) / (2 * h[i] * dx),
-        z = (s + a) / ((j && j < n - 1 ? 2 : 1) * h[i] * dx);
+        z = (s + a) / ((j && j < rows - 1 ? 2 : 1) * h[i] * dx);
       result.set([x, z, bank[i], h[i]], 4 * i);
     }
-    if (j < n - 1) {
+    if (j < rows - 1) {
       minQ = Math.min(minQ, q);
       maxQ = Math.max(maxQ, q);
     }

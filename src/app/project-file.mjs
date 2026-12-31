@@ -1,4 +1,5 @@
 import { initial, springLimit } from "./setup.mjs";
+import { distances, pitches, plate, sides } from "../land/plate.mjs";
 import { home } from "../streets/lot.mjs";
 import { distance } from "../streets/ways.mjs";
 import { stand, closest, macroStart } from "../render/optics.mjs";
@@ -33,6 +34,9 @@ const list = (a, count, name) => {
   return a;
 };
 const rules = {
+  width: sides,
+  length: sides,
+  pitch: [0, pitches.at(-1)],
   type: [0, 4, true],
   bed: [0, 5, true],
   tide: [0, 4, true],
@@ -81,7 +85,7 @@ const rules = {
   voyage: [0, 1, true],
   litRooms: [0, 140],
 };
-function house(v, template = false) {
+function house(v, p, template = false) {
   check(object(v), "casa");
   const h = home(v);
   if (Object.hasOwn(v, "corner"))
@@ -97,8 +101,8 @@ function house(v, template = false) {
   }
   if (!template) {
     number(h.id, 1, 1e10, "casa", true);
-    number(h.x, -32, 32, "casa");
-    number(h.z, -32, 32, "casa");
+    number(h.x, -p.hx, p.hx, "casa");
+    number(h.z, -p.hz, p.hz, "casa");
   }
   return h;
 }
@@ -112,14 +116,16 @@ function paving(t) {
     rise: number(t.rise, 0, 100, "arco"),
   };
 }
-function soil(mark) {
+// Saved points are rounded, so they may cross the cut by a millimetre.
+const within = (n, half, name) => number(n, -half - 0.001, half + 0.001, name);
+function soil(mark, p) {
   const n = mark?.length;
   check(Array.isArray(mark) && n >= 4 && n <= 10, "terreno");
   const [x, z, r, d, t = 1, f = 0.48, s = 0.72, h = 0, ink = 0, water = 0] =
     mark;
   return [
-    number(x, -32.001, 32.001, "terreno"),
-    number(z, -32.001, 32.001, "terreno"),
+    within(x, p.hx, "terreno"),
+    within(z, p.hz, "terreno"),
     number(r, 0.05, 12, "pennello"),
     number(d, -7, 4, "quota"),
     number(t, 1, 6, "strumento", true),
@@ -130,12 +136,12 @@ function soil(mark) {
     number(water, -3, 3, "livello"),
   ].slice(0, n);
 }
-function plant(v) {
+function plant(v, p) {
   check(Array.isArray(v) && v.length === 6, "pianta");
   return [
     number(v[0], 0, 11, "specie", true),
-    number(v[1], -32.001, 32.001, "posa"),
-    number(v[2], -32.001, 32.001, "posa"),
+    within(v[1], p.hx, "posa"),
+    within(v[2], p.hz, "posa"),
     number(v[3], 0.4, 1.65, "taglia"),
     v[0] === 10
       ? number(v[4], 0.45, 3.8, "corte")
@@ -147,15 +153,17 @@ function unique(a) {
   check(new Set(a.map((v) => v.id)).size === a.length, "identificativi");
   return a;
 }
-export function readFrame(p) {
+// Eyes and targets are bounded by how far the lens stands from the plate.
+export function readFrame(p, table = plate()) {
   if (p == null) return null;
   check(object(p), "inquadratura");
-  const eye = tuple(p.eye, 3, -380, 380, "camera"),
-    target = tuple(p.target, 3, -96, 96, "mira");
+  const k = distances(table),
+    eye = tuple(p.eye, 3, -380 * k, 380 * k, "camera"),
+    target = tuple(p.target, 3, -96 * k, 96 * k, "mira");
   const d = Math.hypot(...eye.map((n, i) => n - target[i]));
   check(
     d >= closest - 0.02 &&
-      d <= stand / 0.65 + 0.02 &&
+      d <= (stand / 0.65) * k + 0.02 &&
       eye[1] >= target[1] - 0.01,
     "distanza della camera",
   );
@@ -163,7 +171,7 @@ export function readFrame(p) {
     eye,
     target,
     anchor: tuple(p.anchor, 2, 0, 1, "punto di mira"),
-    pin: p.pin == null ? null : tuple(p.pin, 3, -96, 96, "fuoco"),
+    pin: p.pin == null ? null : tuple(p.pin, 3, -96 * k, 96 * k, "fuoco"),
   };
 }
 // A 15.0 project can already contain a very close camera without
@@ -180,6 +188,17 @@ export function restoreLegacy(state, raw, pose) {
     return { ...state, macro: 0 };
   return state;
 }
+function table(s) {
+  try {
+    return plate(s);
+  } catch {
+    invalid("misure della tavola");
+  }
+}
+const place = (v, p, name) => {
+  const [x, z] = tuple(v, 2, -sides[1], sides[1], name);
+  return [number(x, -p.hx, p.hx, name), number(z, -p.hz, p.hz, name)];
+};
 export function readState(src) {
   check(
     object(src) && Object.hasOwn(src, "type") && Object.hasOwn(src, "seed"),
@@ -192,50 +211,60 @@ export function readState(src) {
     const [lo, hi, int] = rules[name] || [0, 100];
     out[name] = number(src[name], lo, hi, name, int);
   }
+  const p = table(out);
+  // Larger places may hold more, never less than before.
+  const room = (count) => Math.ceil(count * Math.max(1, p.share));
   for (const name of ["opticalDepth", "autoSwing"])
     if (Object.hasOwn(src, name)) {
       check(typeof src[name] === "boolean", name);
       out[name] = src[name];
     }
-  if (src.template) out.template = house(src.template, true);
+  if (src.template) out.template = house(src.template, p, true);
   if (src.wayStyle) out.wayStyle = paving(src.wayStyle);
-  if (src.school != null)
-    out.school = tuple(src.school, 2, -32, 32, "banco di pesci");
+  if (src.school != null) out.school = place(src.school, p, "banco di pesci");
   out.springs = list(src.springs ?? [], springLimit, "sorgenti").map((v) => {
     check(Array.isArray(v) && v.length === 3, "sorgente");
     return [
-      number(v[0], -32, 32, "sorgente"),
-      number(v[1], -32, 32, "sorgente"),
+      number(v[0], -p.hx, p.hx, "sorgente"),
+      number(v[1], -p.hz, p.hz, "sorgente"),
       number(v[2], 10, 5000, "portata", true),
     ];
   });
   if (src.mooring != null) {
     const [x, z, theta] = tuple(src.mooring, 3, -1e3, 1e3, "ormeggio");
-    check(Math.max(Math.abs(x), Math.abs(z)) <= 32, "ormeggio");
+    check(p.margin(x, z) >= 0, "ormeggio");
     out.mooring = [x, z, theta];
-  }
-  out.marks = list(src.marks ?? [], 24000, "terreno").map(soil);
-  out.garden = list(src.garden ?? [], 3500, "giardino").map(plant);
+  } else if (out.mooring && p.margin(...out.mooring) < 4)
+    out.mooring = [0, 0, 0];
+  out.marks = list(src.marks ?? [], 24000, "terreno").map((m) => soil(m, p));
+  out.garden = list(src.garden ?? [], room(3500), "giardino").map((v) =>
+    plant(v, p),
+  );
   out.houses = unique(
-    list(src.houses ?? [], 64, "edifici").map((h) => house(h)),
+    list(src.houses ?? [], room(64), "edifici").map((h) => house(h, p)),
   );
   let length = 0;
   out.paths = unique(
-    list(src.paths ?? [], 96, "percorsi").map((p) => {
-      const route = paving(p);
-      const points = list(p.points, 2048, "punti").map((t) =>
-        tuple(t, 2, -32.001, 32.001, "punto"),
-      );
+    list(src.paths ?? [], room(96), "percorsi").map((way) => {
+      const route = paving(way);
+      const points = list(way.points, 2048, "punti").map((t) => {
+        const [x, z] = tuple(t, 2, -sides[1], sides[1], "punto");
+        return [within(x, p.hx, "punto"), within(z, p.hz, "punto")];
+      });
       check(points.length >= 2, "sentiero");
       let l = 0;
       for (let i = 1; i < points.length; i++)
         l += distance(points[i - 1], points[i]);
       check(l > 0.1, "sentiero");
       length += l;
-      return { id: number(p.id, 1, 1e10, "percorso", true), ...route, points };
+      return {
+        id: number(way.id, 1, 1e10, "percorso", true),
+        ...route,
+        points,
+      };
     }),
   );
-  check(length <= 1800, "lunghezza totale dei sentieri");
+  check(length <= room(1800), "lunghezza totale dei sentieri");
   return out;
 }
 export function titleFor(text) {
@@ -275,10 +304,11 @@ export function decodeProject(json) {
     typeof o.name !== "string"
   )
     throw new Error("Scegli un file .isola.json della versione 1.");
-  const pose = readFrame(o.pose);
+  const state = readState(o.state),
+    pose = readFrame(o.pose, plate(state));
   return {
     name: titleFor(o.name),
-    state: restoreLegacy(readState(o.state), o.state, pose),
+    state: restoreLegacy(state, o.state, pose),
     pose,
   };
 }

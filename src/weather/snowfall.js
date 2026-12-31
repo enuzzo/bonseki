@@ -1,3 +1,4 @@
+import { plateGLSL } from "../land/plate.mjs";
 import * as T from "three";
 // Each point represents a small aggregate in the exposed air column.
 // The first height sample below the camera masks snow under eaves.
@@ -8,7 +9,7 @@ export function snowfall(drops, un) {
       uniforms: un,
       transparent: true,
       depthWrite: false,
-      vertexShader: `
+      vertexShader: `${plateGLSL}
     varying vec2 grain;
     varying float alpha;
     uniform vec2 res,drift,breeze;
@@ -22,10 +23,10 @@ export function snowfall(drops, un) {
       float terminal=mix(.69,1.26,heavy);
       float swirl=group*22.5+time*(1.1+seed*1.25);
       vec2 flutter=(.08+.22*group)*vec2(sin(swirl),.79*cos(swirl*.76));
-      vec2 q=mod(position.xz+drift+flutter+32.,64.)-32.;
+      vec2 q=mod(position.xz*plateSpan.xy+drift+flutter+plateSpan.xy,2.*plateSpan.xy)-plateSpan.xy;
       float h=mod(position.y-terminal*time+.062*sin(swirl*.59),24.);
-      float H=56.-96.*texture2D(snowMap,vec2(q.x,-q.y)/64.+.5).r;
-      float stage=sea+(hasCascade>.5?texture2D(cascades,q*(2.5/161.)+.5).r:0.);
+      float H=roofAt(snowMap,plateUV(vec2(q.x,-q.y)));
+      float stage=sea+(hasCascade>.5?texture2D(cascades,nodeUV(q)).r:0.);
       float clearance=sea+h-max(stage,H);
       vec4 v=modelViewMatrix*vec4(q.x,sea+h,q.y,1.);
       gl_Position=projectionMatrix*v;
@@ -36,7 +37,7 @@ export function snowfall(drops, un) {
       float size=clamp(disk+shutter,1.64,14.);
       gl_PointSize=size;
       grain=normalize(speed+vec2(.0001))*min(2.5,size/disk);
-      float edge=32.-max(abs(q.x),abs(q.y));
+      float edge=plateMargin(q);
       alpha=smoothstep(-.01,.14,clearance)*smoothstep(0.,2.,edge)*
             smoothstep(0.,3.5,24.-h)*smoothstep(seed-.08,seed+.06,flakes)*
             (.36+.46*heavy)*clamp(disk*.68,.48,1.);

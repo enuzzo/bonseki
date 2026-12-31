@@ -1,5 +1,6 @@
 // Fixed world coordinates, metres. All samples, including those outside the
 // central square needed by a brush, are independent of iteration order.
+import { plate } from "./plate.mjs";
 import { canalGround } from "./canal.mjs";
 const { cos, sin, abs, min, max, sqrt, exp } = Math;
 export function hashCell(i, j, seed) {
@@ -143,7 +144,7 @@ export function reliefAt(s, x, z) {
       return -union(-rise, -union(shoulder, pass, 1), 2);
     }
     case 5:
-      return canalGround(H, x, z, b);
+      return canalGround(H, x, z, b, plate(s));
   }
   return -s.depth;
 }

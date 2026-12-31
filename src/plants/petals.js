@@ -1,3 +1,4 @@
+import { plateGLSL } from "../land/plate.mjs";
 import * as T from "three";
 import { treeStart, formsPerSpecies } from "./arboretum.mjs";
 import { hashCell } from "../land/landform.mjs";
@@ -104,13 +105,13 @@ export function annualFall(scene, un, canvas) {
     ` +
       surfaceDrift +
       wavePoint +
-      `
+      `${plateGLSL}
     vec2 spin(vec2 a,float theta){
       float c=cos(theta),s=sin(theta);
       return mat2(c,s,-s,c)*a;
     }
     float solid(vec2 q){
-      return 56.-96.*texture2D(snowMap,vec2(q.x,-q.y)/64.+.5).r;
+      return roofAt(snowMap,plateUV(vec2(q.x,-q.y)));
     }
     vec2 fly(float t,float rate,float ph,vec2 axis){
       float crosswind=.38*sin(2.78*t+ph)+.23*cos(1.63*t+ph);
@@ -140,7 +141,7 @@ export function annualFall(scene, un, canvas) {
       if(soil<sea && rest>.0){
         vec2 drift=breeze*min(.17,.013*windSpeed);
         if(river>.5){
-          vec2 uv=q*(2.5/161.)+.5;
+          vec2 uv=nodeUV(q);
           drift+=speed*threadVelocity(q,texture2D(flow,uv).xy,texture2D(shore,uv).ba,flowPhase);
         }
         // Stop on a spit of gravel rather than sweeping up the hillside.
@@ -169,7 +170,7 @@ export function annualFall(scene, un, canvas) {
       high=mix(high,floorY, smoothstep(.72,1.,t/span));
       float inAir=smoothstep(.0,.18,high-floorY);
       float open=smoothstep(0.,.074,progress)*(1.-smoothstep(.877,1.,progress));
-      open*=smoothstep(.0,.33,32.-max(abs(q.x),abs(q.y)));
+      open*=smoothstep(.0,.33,plateMargin(q));
       float s=(petals?.033:.062)*(.72+.56*fate.w)*open;
       vec3 blade=position*s;
       float roll=t*(3.25+3.1*fate.w)+phase;

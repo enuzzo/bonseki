@@ -7,11 +7,11 @@ import {
   canFloat,
 } from "../../src/plants/watergarden.mjs";
 import { gardenLayout } from "../../src/plants/garden.mjs";
-const field = new Uint8Array(1024 * 1024);
 const basin = (x, z) => Math.min(0.9, 0.003 * (x * x + z * z) - 1.9);
 const s = { type: 3, level: 0, lilies: 63, seed: 1, garden: [] };
+let shadow;
 function grow(at = basin) {
-  return floatingSites(s, at, field, gardenLayout(s, at));
+  return floatingSites(s, at, shadow, gardenLayout(s, at));
 }
 let count = 0;
 for (const type of [3, 4]) {
@@ -55,7 +55,7 @@ s.garden.reverse();
 assert.deepEqual(grow(), manual);
 s.garden = [];
 s.lilies = 98;
-field.fill(225);
+shadow = () => 225;
 assert(!grow().pads.length);
 for (const g of [lilyLeaf(), waterFlower()]) {
   assert(g.index.count > 250);

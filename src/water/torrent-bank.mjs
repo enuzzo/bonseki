@@ -1,9 +1,9 @@
+import { plate } from "../land/plate.mjs";
 import { meshHeight } from "../render/ground-ray.mjs";
 import { hashCell, groundNoise } from "../land/landform.mjs";
 import { tuft } from "../plants/undergrowth.mjs";
 
 const { abs, min, max, floor, hypot, sin, cos } = Math;
-const side = 161;
 const granite = [
   0x625e56, 0x897e68, 0x776b5e, 0x908e84, 0x828580, 0x706961, 0x585954,
 ];
@@ -13,7 +13,10 @@ const cushion = [0x637332, 0x52632d, 0x748239, 0x4e5e28, 0x758731];
 // Two-pass distance to the flooded vertices. Ignore the submerged support
 // ring and the sea. Use the same triangle interpolation as the ground.
 export function torrentBank(s, grid, map) {
-  const stage = meshHeight((k) => map[4 * k]);
+  const p = plate(s),
+    { nx: side, pitch } = p;
+  const field = (read) => meshHeight(read, p);
+  const stage = field((k) => map[4 * k]);
   const dist = new Float32Array(grid.length).fill(8);
   let flooded = 0;
   for (let k = 0; k < dist.length; k++) {
@@ -29,21 +32,21 @@ export function torrentBank(s, grid, map) {
     for (let j = 0; j < dist.length; j++) {
       const i = dir > 0 ? j : dist.length - 1 - j,
         u = j % side;
-      if (u) dist[i] = min(dist[i], dist[i - dir] + 0.4);
+      if (u) dist[i] = min(dist[i], dist[i - dir] + pitch);
       if (j < side) continue;
       const prev = i - stride;
-      dist[i] = min(dist[i], dist[prev] + 0.4);
-      if (u) dist[i] = min(dist[i], dist[prev - dir] + 0.4 * Math.SQRT2);
+      dist[i] = min(dist[i], dist[prev] + pitch);
+      if (u) dist[i] = min(dist[i], dist[prev - dir] + pitch * Math.SQRT2);
       if (u < side - 1)
-        dist[i] = min(dist[i], dist[prev + dir] + 0.4 * Math.SQRT2);
+        dist[i] = min(dist[i], dist[prev + dir] + pitch * Math.SQRT2);
     }
   }
-  const away = meshHeight((i) => dist[i]);
-  const speed = meshHeight((i) => hypot(map[i * 4 + 1], map[i * 4 + 2]));
-  const vx = meshHeight((i) => map[i * 4 + 1]);
-  const vz = meshHeight((i) => map[i * 4 + 2]);
-  // Cover the full 0.4 m cell diagonal at an oblique shoreline.
-  const wet = (x, z, r = 0) => away(x, z) < 0.4 * Math.SQRT2 + r;
+  const away = field((i) => dist[i]);
+  const speed = field((i) => hypot(map[i * 4 + 1], map[i * 4 + 2]));
+  const vx = field((i) => map[i * 4 + 1]);
+  const vz = field((i) => map[i * 4 + 2]);
+  // Cover the full cell diagonal at an oblique shoreline.
+  const wet = (x, z, r = 0) => away(x, z) < pitch * Math.SQRT2 + r;
   // Limit cost on long networks. Location-keyed sequences keep the groups
   // on the same stones regardless of traversal order.
   function scatter(at, bare, add) {
@@ -56,9 +59,9 @@ export function torrentBank(s, grid, map) {
       const key = hashCell(i, 830, s.seed);
       const r = (j) => hashCell(j, key, 659) / 4294967296;
       if (r(0) > budget) continue;
-      const x = ((i % side) + r(1) - 0.5) * 0.4 - 32,
-        z = (floor(i / side) + r(2) - 0.5) * 0.4 - 32;
-      if (max(abs(x), abs(z)) > 31.5) continue;
+      const x = p.x((i % side) + r(1) - 0.5),
+        z = p.z(floor(i / side) + r(2) - 0.5);
+      if (p.margin(x, z) < 0.5) continue;
       const d = away(x, z),
         y = at(x, z),
         cover = s.level + stage(x, z) - y;
@@ -78,7 +81,7 @@ export function torrentBank(s, grid, map) {
           flow > 0.51 ||
           cover > 0.08 ||
           r(80) > stone * (wall ? 0.91 : 0.48) ||
-          max(abs(x), abs(z)) > 30.8
+          p.margin(x, z) < 1.2
         )
           continue;
         const nx = sin(edge),

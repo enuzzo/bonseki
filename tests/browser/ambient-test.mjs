@@ -48,7 +48,11 @@ const measure = await gpuProbe(
         const bypass = ao(r, eye, 0) === base.texture;
         r.readRenderTargetPixels(base, 0, 0, w, h, prev);
         ao(r, eye, 0.82);
-        r.readRenderTargetPixels(r.getRenderTarget(), 0, 0, w, h, next);
+        // The shaded picture is half float, the input here is 8 bit.
+        const halves = new Uint16Array(next.length);
+        r.readRenderTargetPixels(r.getRenderTarget(), 0, 0, w, h, halves);
+        for (let i = 0; i < next.length; i++)
+          next[i] = Math.round(255 * T.DataUtils.fromHalfFloat(halves[i]));
         let er = 0,
           negative = 0,
           background = 0,

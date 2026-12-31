@@ -1,3 +1,4 @@
+import { plate } from "../land/plate.mjs";
 import { hashCell, groundNoise } from "../land/landform.mjs";
 const { sin, cos, abs, max, min, hypot, PI } = Math;
 
@@ -47,17 +48,20 @@ export function createTree(kind, x, y, z, id, scale = 1) {
 
 // A seed has one site, one crown and one priority. Lower density selects
 // a subset. Nothing moves because a slider, a reef or foam was edited.
+// Trees standing at once, on the standard plate and on larger ones.
+export const treeLimit = (p) => Math.round(96 * max(1, p.share));
 export function wildTrees(s, surfaceAt, blocked = () => false) {
+  const p = plate(s);
   const amount = ((s.growth ?? 74) / 100) ** 1.43;
   if (!amount || (s.type < 2 && !s.treeKind)) return [];
   const sites = [];
   const scale = (s.treeSize ?? 100) / 100;
   const moist = s.type === 4;
-  for (let i = 0; i < 2260; i++) {
+  for (let i = 0; i < 2260 * p.share; i++) {
     const id = hashCell(i, 15, s.seed);
     const rand = (k) => hashCell(id, k, 113) / 4294967296;
-    const x = (rand(1) - 0.5) * 62.25,
-      z = (rand(2) - 0.5) * 62.25;
+    const x = (rand(1) - 0.5) * (p.width - 1.75),
+      z = (rand(2) - 0.5) * (p.length - 1.75);
     const y = surfaceAt(x, z),
       rise = y - s.level;
     if (rise < (moist ? 1.06 : 0.61) + rand(3) * 0.54 || blocked(x, z))
@@ -90,21 +94,21 @@ export function wildTrees(s, surfaceAt, blocked = () => false) {
       id,
       scale * mature * max(0.48, min(1, 1.08 - grade * 0.56 + patch * 0.12)),
     );
-    if (32 - max(abs(x), abs(z)) < max(0.74, site.size * 0.63)) continue;
+    if (p.margin(x, z) < max(0.74, site.size * 0.63)) continue;
     if (s.landform === 2 && rise > 10.9 && rand(11) < 0.75) continue;
     site.priority = rank;
     sites.push(site);
   }
   sites.sort((a, b) => a.priority - b.priority);
   const trees = [];
-  for (const p of sites) {
+  for (const t of sites) {
     const conflict = trees.some(
       (q) =>
-        (p.x - q.x) ** 2 + (p.z - q.z) ** 2 <
-        (0.82 + (p.size + q.size) * 0.59) ** 2,
+        (t.x - q.x) ** 2 + (t.z - q.z) ** 2 <
+        (0.82 + (t.size + q.size) * 0.59) ** 2,
     );
-    if (!conflict) trees.push(p);
-    if (trees.length >= 96) break;
+    if (!conflict) trees.push(t);
+    if (trees.length >= treeLimit(p)) break;
   }
   return trees;
 }

@@ -5,7 +5,9 @@ export function flood(h, n, sea = 0) {
 }
 
 function fill(h, n, sea, downstream, order) {
-  if (n * n !== h.length || n < 2) throw RangeError("Griglia non valida");
+  const rows = h.length / n;
+  if (!Number.isInteger(rows) || n < 2 || rows < 2)
+    throw RangeError("Griglia non valida");
   const level = new Float64Array(h.length).fill(Infinity),
     depth = new Float32Array(h.length),
     salt = new Uint8Array(h.length),
@@ -29,11 +31,15 @@ function fill(h, n, sea, downstream, order) {
     }
     heap[j] = i;
   }
-  for (let k = 0; k < n; k++) {
-    push(k, sea);
-    push(h.length - 1 - k, sea);
-    push(k * n, sea);
-    push(k * n + n - 1, sea);
+  for (let k = 0; k < Math.max(n, rows); k++) {
+    if (k < n) {
+      push(k, sea);
+      push(h.length - 1 - k, sea);
+    }
+    if (k < rows) {
+      push(k * n, sea);
+      push(k * n + n - 1, sea);
+    }
   }
   while (heap.length) {
     const i = heap[0],

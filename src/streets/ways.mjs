@@ -1,3 +1,4 @@
+import { plate } from "../land/plate.mjs";
 import { frame, noPlant } from "./lot.mjs";
 const { min, max, sqrt, hypot, floor, ceil, abs } = Math;
 export const roadDefaults = {
@@ -24,40 +25,44 @@ const between = (a, b, t) => [
 
 // A street can leave a cutaway, but a cul-de-sac or a footpath must still
 // have room for a rounded end. Keep the saved endpoints on the board.
-export function onEdge([x, z]) {
-  return max(abs(x), abs(z)) >= 31.999;
+export function onEdge([x, z], p = plate()) {
+  return p.margin(x, z) <= 0.001;
 }
 
 // At a cut, the cross-section goes all the way through the plane of
 // the edge. For a slanted exit the last few texels are past the cap.
-function strip(way, points, i, fringe) {
+function strip(way, points, i, fringe, p) {
   function past(a, b) {
     const dx = a[0] - b[0],
       dz = a[1] - b[1];
-    const nx = abs(a[0]) >= 31.999 ? abs(dx) : 0;
-    const nz = abs(a[1]) >= 31.999 ? abs(dz) : 0;
-    const f = min(fringe / max(0.001, nx, nz), 64 / max(0.001, hypot(dx, dz)));
+    const nx = p.hx - abs(a[0]) <= 0.001 ? abs(dx) : 0;
+    const nz = p.hz - abs(a[1]) <= 0.001 ? abs(dz) : 0;
+    const f = min(
+      fringe / max(0.001, nx, nz),
+      p.width / max(0.001, hypot(dx, dz)),
+    );
     return [a[0] + dx * f, a[1] + dz * f];
   }
   const a = points[i - 1],
     b = points[i];
   return [
-    way.paving >= 3 && i === 1 && onEdge(a) ? past(a, b) : a,
-    way.paving >= 3 && i === points.length - 1 && onEdge(b) ? past(b, a) : b,
+    way.paving >= 3 && i === 1 && onEdge(a, p) ? past(a, b) : a,
+    way.paving >= 3 && i === points.length - 1 && onEdge(b, p) ? past(b, a) : b,
   ];
 }
 
 // Preserve the anchors, suppress only small zigzags. Store points in world
 // metres so a release never depends on screen density or the orbit angle.
-export function strokePoints(raw, width = 1.55, paving = 0) {
+export function strokePoints(raw, width = 1.55, paving = 0, p = plate()) {
   const radius = 0.5 * width + 0.16;
-  const end = 32 - radius;
   const clean = [];
   for (const [i, point] of raw.entries()) {
     const cut =
-      paving >= 3 && (i === 0 || i === raw.length - 1) && onEdge(point);
-    const bound = cut ? 32 : end;
-    const pair = point.map((v) => +clamp(v, -bound, bound).toFixed(3));
+      paving >= 3 && (i === 0 || i === raw.length - 1) && onEdge(point, p);
+    const inset = cut ? 0 : radius;
+    const pair = [p.hx - inset, p.hz - inset].map(
+      (bound, k) => +clamp(point[k], -bound, bound).toFixed(3),
+    );
     if (!clean.length || distance(pair, clean.at(-1)) > 0.04) clean.push(pair);
   }
   if (clean.length <= 2) return clean;
@@ -105,8 +110,8 @@ function smooth(nodes) {
   q.push(nodes.at(-1));
   return q;
 }
-export function line(way) {
-  const nodes = strokePoints(way.points, way.width, way.paving);
+export function line(way, p = plate()) {
+  const nodes = strokePoints(way.points, way.width, way.paving, p);
   if (nodes.length < 2) return [];
   return smooth(smooth(smooth(nodes)));
 }
@@ -116,8 +121,8 @@ export function lengths(points) {
     d.push(d.at(-1) + distance(points[i - 1], points[i]));
   return d;
 }
-export function chain(way, pitch = 0.185) {
-  const curve = line(way);
+export function chain(way, pitch = 0.185, plane = plate()) {
+  const curve = line(way, plane);
   if (!curve.length) return [];
   const d = lengths(curve);
   const count = ceil(d.at(-1) / pitch);
@@ -148,16 +153,23 @@ export function chain(way, pitch = 0.185) {
     return { x, z, dx, dz, at: (i * d.at(-1)) / count };
   });
 }
-export function pathAt(ways, p, extra = 0.14) {
+export function pathAt(ways, p, extra = 0.14, plane = plate()) {
   let best;
   for (const way of ways || []) {
-    const points = line(way);
+    const points = line(way, plane);
     for (let i = 1; i < points.length; i++) {
-      const [a, b] = strip(way, points, i, way.width * 0.5 + extra);
+      const [a, b] = strip(way, points, i, way.width * 0.5 + extra, plane);
       const q = nearest(p, a, b),
         d = distance(p, q);
       if (d < way.width / 2 + extra && (!best || best.distance > d))
-        best = { way, distance: d, point: q.map((v) => clamp(v, -32, 32)) };
+        best = {
+          way,
+          distance: d,
+          point: [
+            clamp(q[0], -plane.hx, plane.hx),
+            clamp(q[1], -plane.hz, plane.hz),
+          ],
+        };
     }
   }
   return best;
@@ -179,21 +191,22 @@ export function catchEnd(p, state, ignore = null) {
     state.paths?.filter((w) => w.id !== ignore),
     p,
     0.39,
+    plate(state),
   );
   return q ? q.point : p;
 }
 
 // Spatial bins for plants, piers, boat clearance and the brush preview.
 // A camera movement never re-rasterises the mask.
-export function roadArea(ways) {
+export function roadArea(ways, p = plate()) {
   if (!ways?.length) return () => false;
   const cells = new Map(),
     key = (x, z) => floor((x + 32) * 0.25) + 128 * floor((z + 32) * 0.25);
   for (const way of ways) {
-    const points = line(way),
+    const points = line(way, p),
       r = way.width * 0.5;
     for (let i = 1; i < points.length; i++) {
-      const [a, b] = strip(way, points, i, r + 2.25),
+      const [a, b] = strip(way, points, i, r + 2.25, p),
         x = a[0],
         z = a[1],
         dx = b[0] - x,
@@ -229,29 +242,34 @@ export function roadArea(ways) {
   };
 }
 export function pathObstacles(s) {
-  const sites = noPlant(s.houses);
-  if (!s.paths?.length) return sites;
-  const roads = roadArea(s.paths);
-  return (x, z, r = 0) => sites(x, z, r) || roads(x, z, min(2.2, r) + 0.027);
+  const p = plate(s),
+    sites = noPlant(s.houses);
+  const roads = s.paths?.length ? roadArea(s.paths, p) : null;
+  // Whoever asks for a free spot also has to know where the plate ends.
+  return Object.assign(
+    (x, z, r = 0) => sites(x, z, r) || !!roads?.(x, z, min(2.2, r) + 0.027),
+    { plate: p },
+  );
 }
 
 // A soft distance field in the same orientation as the contact map. Dry
 // paths share the terrain normal, its grain, wetness, shadows and snow.
-export function trackField(roads, size = 1024) {
+export function trackField(roads, side = 1024, p = plate()) {
   if (!roads?.length) return null;
   // R retains the existing compacted-earth mask. Paved streets require
   // a signed union of road widths, tangent and strip width at junctions.
   // Widths are capped at 3.55 m (149). Reserve 255 for granite.
   const channels = roads.some((r) => r.paving >= 3) ? 4 : 1;
-  const data = new Uint8Array(size * size * channels);
-  const scale = size / 64;
+  const [size, rows] = p.map(side);
+  const data = new Uint8Array(size * rows * channels);
+  const scale = size / p.width;
   for (const way of roads) {
-    const curve = line(way),
+    const curve = line(way, p),
       r = way.width * scale * 0.5;
     for (let j = 1; j < curve.length; j++) {
-      const [a, b] = strip(way, curve, j, way.width * 0.5 + 2.32);
-      const x = (a[0] + 32) * scale - 0.5,
-        z = (a[1] + 32) * scale - 0.5;
+      const [a, b] = strip(way, curve, j, way.width * 0.5 + 2.32, p);
+      const x = (a[0] + p.hx) * scale - 0.5,
+        z = (a[1] + p.hz) * scale - 0.5;
       const u = (b[0] - a[0]) * scale,
         v = (b[1] - a[1]) * scale;
       const d = 1 / max(0.0001, u * u + v * v);
@@ -265,7 +283,7 @@ export function trackField(roads, size = 1024) {
         const x0 = max(0, floor(tx - dx)),
           x1 = min(size - 1, ceil(tx + dx));
         const z0 = max(0, floor(tz - dz)),
-          z1 = min(size - 1, ceil(tz + dz));
+          z1 = min(rows - 1, ceil(tz + dz));
         for (let row = z0; row <= z1; row++) {
           let idx = row * size + x0;
           for (let col = x0; col <= x1; col++, idx++) {

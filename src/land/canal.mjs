@@ -1,6 +1,7 @@
 // A city canal: two level banks and a sunken channel between vertical walls.
 // The course is one polyline shared by the terrain, the streets on the banks
 // and whatever floats on it, so no two of them can disagree about the edge.
+import { plate } from "./plate.mjs";
 const { hypot, max, min, abs, sign } = Math;
 
 // Corners rounded twice, so walls, lanes, ground and boats share one curve.
@@ -20,21 +21,34 @@ function eased(points) {
   return points;
 }
 
+// Two opposite bends: from any bridge the water turns out of sight. On a
+// longer plate the canal goes on winding, it is not stretched.
+const bends = [
+  [-9, -36],
+  [4.2, -16],
+  [-3.4, 4],
+  [4.4, 22],
+  [-6, 38],
+];
+const courses = new Map();
+export function canalCourse({ hz }) {
+  if (!courses.has(hz)) {
+    const line = bends.slice();
+    for (let z = -36, k = 0; z > -hz - 4; k++)
+      line.unshift([k % 2 ? -4.6 : 4.1, (z -= 19 + (k % 3))]);
+    for (let z = 38, k = 0; z < hz + 4; k++)
+      line.push([k % 2 ? -4.2 : 3.8, (z += 19 + ((k + 1) % 3))]);
+    courses.set(hz, eased(line));
+  }
+  return courses.get(hz);
+}
 export const canal = {
-  // Two opposite bends: from any bridge the water turns out of sight.
-  course: eased([
-    [-9, -36],
-    [4.2, -16],
-    [-3.4, 4],
-    [4.4, 22],
-    [-6, 38],
-  ]),
   half: 4.3, // from the centre to the face of the wall
   bed: -1.35,
 };
 
 // Signed distance from the centre. Positive on the right of the course.
-export function across(x, z, course = canal.course) {
+export function across(x, z, course = canalCourse(plate())) {
   let best = Infinity,
     side = 1;
   for (let i = 1; i < course.length; i++) {
@@ -54,7 +68,9 @@ export function across(x, z, course = canal.course) {
 }
 
 // A line parallel to the course, mitred at the bends and cut at the board.
-export function beside(offset, course = canal.course, end = 32) {
+export function beside(offset, p = plate()) {
+  const course = canalCourse(p),
+    end = p.hz;
   const normal = (i) => {
     const u = course[i + 1][0] - course[i][0],
       v = course[i + 1][1] - course[i][1],
@@ -84,8 +100,8 @@ export function beside(offset, course = canal.course, end = 32) {
 }
 
 // The ground falls under the cap of the wall, inside two cells of the mesh.
-export function canalGround(street, x, z, grain = 0) {
-  const d = abs(across(x, z)) - canal.half;
+export function canalGround(street, x, z, grain = 0, p = plate()) {
+  const d = abs(across(x, z, canalCourse(p))) - canal.half;
   const t = max(0, min(1, (d + 0.12) / 0.5));
   const bed = canal.bed + grain * 0.13;
   return bed + (street - bed) * t;

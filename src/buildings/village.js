@@ -1,3 +1,4 @@
+import { plateGLSL, plateIn } from "../land/plate.mjs";
 import { raking, gardenPigment, gardenNormals } from "../render/raking";
 import { festival, kanbanRows } from "../shops/mise.mjs";
 import { kanban } from "../shops/kanban";
@@ -305,7 +306,7 @@ else if(kind==18.){
 }
 value*=.74+.26*smoothstep(-.1,.42,houseP.y-seaLine);
 if(rootShade>0.){
- float gap=houseP.y-seaLine-texture2D(footing,houseP.xz*(2.5/161.)+.5).r;
+ float gap=houseP.y-seaLine-texture2D(footing,nodeUV(houseP.xz)).r;
  float toe=1.-smoothstep(.012,.173,gap+.028*pat.g);
  float diffuse=1.-smoothstep(.07,.55,gap);
  value*=1.-rootShade*(.54*toe+.18*diffuse);
@@ -540,7 +541,7 @@ const storefront = `
     // the street at its abutment. Keep the curb and rail out of that pass.
     if(kind==65.){
       float chip=mix(1.,.98+.68*micro.g+.43*pat.r,1.-smoothstep(.049,.188,w));
-      vec3 wash=texture2D(roomPools,houseP.xz/64.+.5).gba*ignition;
+      vec3 wash=texture2D(roomPools,plateUV(houseP.xz)).gba*ignition;
       outgoingLight=(outgoingLight+.053*wash+vec3(.004,.006,.012)*ignition)
            *chip*(1.-.44*wetWeather);
     }
@@ -550,7 +551,7 @@ const storefront = `
       float chipped=clamp(.63+1.6*micro.r+.676*pat.r,.14,1.37);
       float resolvedGrain=1.-smoothstep(.043,.16,w);
       vec3 cool=vec3(.183,.227,.28)*(.19+.51*daylight);
-      vec3 wash=texture2D(roomPools,houseP.xz/64.+.5).gba*ignition;
+      vec3 wash=texture2D(roomPools,plateUV(houseP.xz)).gba*ignition;
       vec3 lamp=pool*.27+vec3(.079,.111,.152)*ignition+wash*.225;
       float grain=smoothstep(.04,.31,micro.r+pat.r*.23);
       float up=max(.0,n.y);
@@ -832,7 +833,7 @@ export function facade(un, commercial = false, dryCourt = false) {
         #endif
       }else if(daylight<.83&&(kind==1.||kind==14.||kind==19.||kind==20.||kind==0.||kind==17.||kind==2.)){
         float warm=1.-smoothstep(.043,.83,daylight);
-        float spillGround=texture2D(roomPools,houseP.xz/64.+.5).r;
+        float spillGround=texture2D(roomPools,plateUV(houseP.xz)).r;
         float up=smoothstep(.04,.97,n.y);
         float wash=spillGround*(.064+.498*up);
         float shelter=kind==1.||kind==14.||kind==19.?.037:.012;
@@ -843,8 +844,8 @@ export function facade(un, commercial = false, dryCourt = false) {
       // Read both the point below the wall and a short distance along
       // its normal. A recessed screen can see the street across a step.
       if(graniteNearby>.5 && daylight>.035){
-        vec4 pavement=texture2D(groundWays,houseP.xz/64.+.5);
-        vec4 fore=texture2D(groundWays,(houseP.xz+.803*n.xz)/64.+.5);
+        vec4 pavement=texture2D(groundWays,plateUV(houseP.xz));
+        vec4 fore=texture2D(groundWays,plateUV(houseP.xz+.803*n.xz));
         float sky=max(smoothstep(.004,.205,pavement.g)*smoothstep(.76,.94,pavement.a),
            smoothstep(.014,.267,fore.g)*smoothstep(.76,.94,fore.a));
         float angle=.84-.38*n.y;
@@ -974,6 +975,8 @@ export function windows(un) {
       overcast: un.cloud,
       lake: un.water,
       floorLine: un.sea,
+      plateSpan: un.plateSpan,
+      plateGrid: un.plateGrid,
       coast: un.shore,
       stand: un.footMap,
       pattern: un.noiseMap,
@@ -991,7 +994,7 @@ export function windows(un) {
         eyeRay=cameraPosition-P.xyz;
         gl_Position=projectionMatrix*viewMatrix*P;
       }`,
-    fragmentShader: `
+    fragmentShader: `${plateGLSL}
       uniform vec3 heavens,keySun;
       uniform float beam,daylight,overcast;
       uniform float floorLine;
@@ -1020,17 +1023,15 @@ export function windows(un) {
         // The small panes are shaded only on a new view. Trace the local
         // height field for a reflected bank or the neighbouring water.
         vec2 st=here.xz+R.xz*max(.1,here.y-floorLine)/max(.08,-R.y);
-        vec2 uv=clamp(st/64.+.5,.0,1.);
-        float d=texture2D(coast,(uv*160.+.5)/161.).r;
-        vec2 shoreUV=clamp((here.xz+R.xz*(here.y-floorLine-max(.0,d))/max(.08,-R.y))/64.+.5,.0,1.);
+        float d=texture2D(coast,nodeUV(clamp(st,-plateSpan.xy,plateSpan.xy))).r;
+        vec2 shoreUV=clamp(plateUV(here.xz+R.xz*(here.y-floorLine-max(.0,d))/max(.08,-R.y)),.0,1.);
         float occ=texture2D(stand,shoreUV).r;
         float onLand=smoothstep(-.17,.23,d);
         vec3 trees=vec3(.143,.17,.082)*(1.-.86*occ);
         vec2 gr=texture2D(pattern,st*vec2(.042,.128)).rg;
         vec3 waves=mix(lake*.72+.042,heavens*.78+.12,.18+.64*gr.x*gr.y);
         vec3 land=mix(waves,trees,onLand);
-        float edge=max(abs(st.x),abs(st.y));
-        sky=mix(sky,land*(.097+.903*daylight),(1.-smoothstep(27.,35.,edge))*(1.-smoothstep(-.21,.015,R.y)));
+        sky=mix(sky,land*(.097+.903*daylight),smoothstep(-3.,5.,plateMargin(st))*(1.-smoothstep(-.21,.015,R.y)));
         float alpha=reflectance+.092*(1.-reflectance);
         vec3 light=sky*reflectance+.015*vec3(.24,.681,.873)*daylight;
         if(catchRain>.001&&rainfall>.01&&length(eyeRay)<9.){
@@ -1176,7 +1177,8 @@ export function settlement(scene, un, canvas, view) {
       paths = null;
     }
     const tex = un.trackMap.value;
-    const packed = ways.mask?.length === 4 * 1024 * 1024;
+    const [cols, rows] = plateIn(un).map(1024);
+    const packed = ways.mask?.length === 4 * cols * rows;
     const urban = packed && ways.hasAsphalt;
     const format = packed ? T.RGBAFormat : T.RedFormat;
     if (format !== tex.format) {
@@ -1191,8 +1193,8 @@ export function settlement(scene, un, canvas, view) {
       else p.set(200, 200, 1, 0);
     }
     if (ways.mask) {
-      if (tex.image.width !== 1024) tex.dispose();
-      tex.image = { data: ways.mask, width: 1024, height: 1024 };
+      if (tex.image.width !== cols || tex.image.height !== rows) tex.dispose();
+      tex.image = { data: ways.mask, width: cols, height: rows };
       tex.needsUpdate = true;
     } else if (tex.image.width > 1) {
       tex.dispose();

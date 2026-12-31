@@ -1,3 +1,5 @@
+import { plate } from "../land/plate.mjs";
+import { plateOf } from "../render/ground-ray.mjs";
 import { shellBeds, coast } from "../reef/strand-shells.mjs";
 import { groundNoise, hashCell } from "../land/landform.mjs";
 import { contactField } from "../render/contact.mjs";
@@ -25,12 +27,13 @@ export const fadeStart = {
   fans: 2.55,
   tellins: 2.55,
 };
-const width = 64 / step;
 
 // Small ground-level strokes, grouped in 2 m plots. Keep a single buffer
 // per species in the worker message. The camera can omit whole distant plots.
-function plots(kind) {
-  const cells = new Array(width * width * 4);
+function plots(kind, p) {
+  const width = Math.ceil(p.width / step),
+    along = Math.ceil(p.length / step);
+  const cells = new Array(width * along * 4);
   // Use fixed-size pages instead of growing thousands of small JS arrays
   // on every brush release. The second pass is a stable counting sort.
   const pages = [];
@@ -39,11 +42,11 @@ function plots(kind) {
   let page;
   let length = 0;
   function put(x, y, z, az, w, h, d, rgb) {
-    if (abs(x) >= 31.95 || abs(z) >= 31.95) return;
+    if (p.margin(x, z) <= 0.05) return;
     const px = (kind === "shoots" ? h : kind === "wood" ? d : w) / threshold;
     const band = px < 0.02 ? 0 : px < 0.035 ? 1 : px < 0.046 ? 2 : 3;
     const k =
-      4 * (floor((x + 32) / step) + width * floor((z + 32) / step)) + band;
+      4 * (floor((x + p.hx) / step) + width * floor((z + p.hz) / step)) + band;
     const cell = (cells[k] ??= {
       lo: y,
       hi: y,
@@ -58,7 +61,7 @@ function plots(kind) {
       page = {
         count: 0,
         data: new Float32Array(stride * span),
-        index: new Uint16Array(span),
+        index: new Uint32Array(span),
       };
       pages.push(page);
     }
@@ -87,9 +90,9 @@ function plots(kind) {
       const end = off + c.count;
       c.offset = off;
       bounds.push(
-        step * ((floor(i / 4) % width) + 0.5) - 32,
+        step * ((floor(i / 4) % width) + 0.5) - p.hx,
         (c.lo + c.hi) * 0.5,
-        step * (floor(i / (width * 4)) + 0.5) - 32,
+        step * (floor(i / (width * 4)) + 0.5) - p.hz,
         (kind === "wood" ? 2.44 : 1.89) + 0.5 * (c.hi - c.lo),
         off,
         end,
@@ -100,8 +103,8 @@ function plots(kind) {
     for (const { count, data, index } of pages) {
       for (let i = 0, o = 0; i < count; i++, o += stride) {
         const c = cells[index[i]],
-          p = c.offset;
-        for (let j = 0; j < stride; j++) sites[p + j] = data[o + j];
+          to = c.offset;
+        for (let j = 0; j < stride; j++) sites[to + j] = data[o + j];
         c.offset += stride;
       }
     }
@@ -124,7 +127,7 @@ function alongRoots(wood, at, x, z, w, id, blocked, put) {
         scale * (0.218 + 0.132 * random(id, j * 3 + 65)) * (1 - j * 0.106);
       const X = u + cos(a) * span,
         Z = v + sin(a) * span;
-      if (max(abs(X), abs(Z)) > 31.8 || blocked(X, Z)) break;
+      if (plateOf(at).margin(X, Z) < 0.2 || blocked(X, Z)) break;
       const H = at(X, Z);
       if (abs(H - h) > span * 0.86) break;
       const size = r * (1 - j * 0.22);
@@ -163,10 +166,12 @@ export function bankPopulation(
   const stone = (s.bankRelief ?? 0) * 0.01 * min(1, (s.density ?? 61) / 61);
   const cover = (s.turf ?? 0) * 0.01 * min(1, (s.growth ?? 74) / 74);
   if (!stone && !cover && !roots && !beach && !strand) return null;
-  const gravel = plots("gravel"),
-    shoots = plots("shoots"),
-    wood = plots("wood");
-  const grass = contactField(256);
+  const p = plate(s),
+    { pitch, nx, nz } = p;
+  const gravel = plots("gravel", p),
+    shoots = plots("shoots", p),
+    wood = plots("wood", p);
+  const grass = contactField(256, p);
   const mass = grass.data;
   if (roots) palmFoot(s, palms, at, blocked, wood, shadow);
   if (!inland) {
@@ -175,8 +180,8 @@ export function bankPopulation(
     const stones = gravel.finish();
     let shells;
     if (strand) {
-      const fans = plots("fans"),
-        tellins = plots("tellins");
+      const fans = plots("fans", p),
+        tellins = plots("tellins", p);
       shellBeds(
         s,
         grid,
@@ -234,43 +239,45 @@ export function bankPopulation(
   }
   const seed = s.seed + 7384;
   const wet = s.level;
+  // Stones and stems were counted on cells of 0.4 m.
+  const plot = (pitch / 0.4) ** 2;
   // Walk the same triangles used for painting and hydrology. The rock
   // distribution uses a fixed datum. Receding water reveals the same stones.
-  for (let j = 0; j < 160; j++) {
-    const z0 = 0.4 * j - 32;
-    for (let i = 0; i < 160; i++) {
-      const k = i + j * 161;
+  for (let j = 0; j < nz - 1; j++) {
+    const z0 = p.z(j);
+    for (let i = 0; i < nx - 1; i++) {
+      const k = i + j * nx;
       const y = grid[k],
         rise = y - wet;
       const stones = stone && y > -1.02 && y < 1.53;
       const plants = cover && rise > -0.07 && rise < 4.2;
       if (!plants && !stones) continue;
       const gx = grid[k + 1] - y,
-        gz = grid[k + 161] - y;
-      const grade = (gx * gx + gz * gz) * 6.25;
+        gz = grid[k + nx] - y;
+      const grade = (gx * gx + gz * gz) * p.density ** 2;
       if (grade > 3.2) continue;
-      const x0 = i * 0.4 - 32;
+      const x0 = p.x(i);
       // Half diagonal 0.283 m plus at most 0.239 m for a satellite
       // pebble. Only cells touching buildings or paths need a point test.
       const constrained = construction(
-        x0 + 0.2,
-        z0 + 0.2,
+        x0 + pitch / 2,
+        z0 + pitch / 2,
         stones ? 0.54 : 0.29,
       );
       const id = hashCell(i, j, seed);
       const wave = groundNoise(1.1 * x0, 0.64 * z0, seed);
       const fine = groundNoise(x0 * 2.39, z0 * 2.19, seed + 21);
       const layer =
-        grass.data[
-          min(255, floor((z0 + 32.2) * 4)) * 256 +
-            min(255, floor((x0 + 32.2) * 4))
-        ] / 255;
+        grass.at(
+          min(p.hx - 0.01, x0 + pitch / 2),
+          min(p.hz - 0.01, z0 + pitch / 2),
+        ) / 255;
       if (stones) {
         // A patch crosses the contour even where its high vertex is dry.
         // Sort coarse material into pockets on this strip. Protect small,
         // less rounded grains in the lee of each larger piece.
         const river = s.bed === 4;
-        const mid = (y + grid[k + 162]) * 0.5;
+        const mid = (y + grid[k + nx + 1]) * 0.5;
         const distance = river ? 1.31 : 1.88;
         const toe = clamp(
           1.18 -
@@ -289,7 +296,7 @@ export function bankPopulation(
         const amount = stone * bank;
         const nearSlope = clamp(grade * 13);
         const n = floor(
-          amount * (6.55 + 3.2 * random(id, 71) + nearSlope * 8.3) +
+          plot * amount * (6.55 + 3.2 * random(id, 71) + nearSlope * 8.3) +
             random(id, 80),
         );
         const tilt =
@@ -298,12 +305,9 @@ export function bankPopulation(
             : wave * 0.8 + (river ? 0.36 : 1.35);
         for (let l = 0; l < n; l++) {
           const index = hashCell(id, l, 719);
-          const x = x0 + 0.4 * random(index, 0),
-            z = z0 + 0.4 * random(index, 1);
-          if (
-            (constrained && construction(x, z)) ||
-            max(abs(x), abs(z)) > 31.88
-          )
+          const x = x0 + pitch * random(index, 0),
+            z = z0 + pitch * random(index, 1);
+          if ((constrained && construction(x, z)) || p.margin(x, z) < 0.12)
             continue;
           const h = at(x, z);
           const inset = max(
@@ -345,10 +349,7 @@ export function bankPopulation(
                 u = w * (0.62 + 0.51 * random(index, t + 15));
               const X = x + cos(dir) * u,
                 Z = z + sin(dir) * u;
-              if (
-                max(abs(X), abs(Z)) > 31.88 ||
-                (constrained && construction(X, Z))
-              )
+              if (p.margin(X, Z) < 0.12 || (constrained && construction(X, Z)))
                 continue;
               const v = (0.18 + 0.32 * random(index, t + 20)) * w;
               const hue =
@@ -376,7 +377,7 @@ export function bankPopulation(
         0.59 * humus + 1.31 * layer + 0.18 * wave + 0.16 * fine,
       );
       const n = floor(
-        cover * tendency * slope * (3.25 + 3.04 * random(id, 6)) +
+        plot * cover * tendency * slope * (3.25 + 3.04 * random(id, 6)) +
           random(id, 14),
       );
       if (!n) continue;
@@ -384,10 +385,10 @@ export function bankPopulation(
       const excluded = constrained ? blocked : (blocked.clearing ?? blocked);
       for (let l = 0; l < n; l++) {
         const key = hashCell(sprig, l, 755);
-        const x = x0 + 0.4 * random(key, 4),
-          z = z0 + 0.4 * random(key, 5);
+        const x = x0 + pitch * random(key, 4),
+          z = z0 + pitch * random(key, 5);
         const h = at(x, z);
-        if (h <= wet + 0.014 || max(abs(x), abs(z)) > 31.8 || excluded(x, z))
+        if (h <= wet + 0.014 || p.margin(x, z) < 0.2 || excluded(x, z))
           continue;
         const w = 0.16 + 0.24 * random(key, 9);
         const height =

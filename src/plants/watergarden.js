@@ -1,9 +1,10 @@
 import { submergedPart } from "./petiole";
 import * as T from "three";
+import { plateGLSL, plateIn } from "../land/plate.mjs";
 import { wavePoint, hullWater } from "../render/material";
 import { canopyShade } from "../render/canopyLight";
 
-// Evaluate the 161² nodes once. Each petal then interpolates the *triangle*
+// Evaluate the nodes of the plate once. Each petal then interpolates the *triangle*
 // below it, rather than inventing a second wave shape on a finer grid.
 function waveGrid(un) {
   const target = new T.WebGLRenderTarget(161, 161, {
@@ -21,10 +22,10 @@ function waveGrid(un) {
     uniform sampler2D shore,travel,d0,d1,d2;
     uniform vec2 breeze;
     uniform float sea,time,amp,roughSea,river;
-    ${wavePoint}
+    ${plateGLSL}${wavePoint}
     ${hullWater}
     void main(){
-       vec2 q=(gl_FragCoord.xy-vec2(80.5))*.4;
+       vec2 q=(gl_FragCoord.xy-.5*plateGrid.zw)/(plateGrid.xy*plateGrid.zw);
        float crest;
        vec2 slope=vec2(0.);
        vec3 P=wavePoint(q,crest);
@@ -38,6 +39,8 @@ function waveGrid(un) {
   function draw(r) {
     const previous = r.getRenderTarget();
     try {
+      const { nx, nz } = plateIn(un);
+      target.setSize(nx, nz);
       r.setRenderTarget(target);
       r.render(quad, view);
     } finally {

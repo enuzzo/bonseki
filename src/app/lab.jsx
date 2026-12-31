@@ -33,6 +33,7 @@ import {
 import "@fontsource/fraunces/latin-900.css";
 import "./lab.css";
 import { Choice, Morph, Reveal } from "./menus";
+import { plate } from "../land/plate.mjs";
 import { oceanLab } from "../render/oceanLab";
 import { listening } from "./listening.mjs";
 import { openLibrary } from "./library";
@@ -213,8 +214,8 @@ function App({ book }) {
     [s.houses, s.paths, stops, courts],
   );
   const gates = React.useMemo(
-    () => gardenGates(s.houses, s.paths),
-    [s.houses, s.paths],
+    () => gardenGates(s.houses, s.paths, false, plate(s)),
+    [s.houses, s.paths, s.width, s.length],
   );
   const district = views.some((v) => v.name === "Quartiere");
   const tour = React.useMemo(
@@ -432,8 +433,13 @@ function App({ book }) {
       if (placingSpring) {
         const springs = s.springs.slice();
         const i = placing.moving ? source : springs.length;
-        const clamp = (x) => Math.min(32, Math.max(-32, x));
-        springs[i] = [clamp(p[0]), clamp(p[1]), springs[i]?.[2] ?? 1000];
+        const { hx, hz } = plate(s);
+        const clamp = (x, h) => Math.min(h, Math.max(-h, x));
+        springs[i] = [
+          clamp(p[0], hx),
+          clamp(p[1], hz),
+          springs[i]?.[2] ?? 1000,
+        ];
         chooseSpring(i);
         change({ springs });
       } else change(shoal ? { school: p } : { mooring: p });

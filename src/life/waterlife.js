@@ -1,3 +1,4 @@
+import { plateGLSL } from "../land/plate.mjs";
 import * as T from "three";
 import { throughWater } from "../water/refraction.mjs";
 import { shoal, fishLimit } from "./fish.mjs";
@@ -153,7 +154,7 @@ void main(){
 
 // A soft contact follows the light under water. Fragments are accepted only
 // where the same ray reaches the local bed. Its small alpha codes shadow.
-const shadowVertex = `
+const shadowVertex = `${plateGLSL}
 attribute vec4 site,bearing;
 uniform vec3 sun;
 uniform float cloud,day,sea,beam;
@@ -165,7 +166,7 @@ void main(){
  float dist=max(.0,site.y-bearing.w);
  vec2 foot=site.xz-sun.xz*dist*.51;
  vec2 p=foot+site.w*(d*(position.x*.57-.014)+vec2(-d.y,d.x)*position.y*.228)*(1.+.28*dist);
- float bed=texture2D(shore,p*(2.5/161.)+.5).r+sea;
+ float bed=texture2D(shore,nodeUV(p)).r+sea;
  vec3 transformed=vec3(p.x,bed+.018,p.y);
  q=position.xy;
  shade=.275*day*min(1.,beam)*(1.-cloud)*exp(-1.28*dist)*(1.-smoothstep(-.09,.0,bed-sea));

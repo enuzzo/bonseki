@@ -1,11 +1,12 @@
+import { plate } from "../land/plate.mjs";
 // The set is a 1:100 model. A world metre is 10 mm on a 24 mm high sensor rig.
 export const near = 1,
   far = 520;
 // Estimate clearance from the surface below the eye or the cut edge of the
-// 64 m table. Leave half that space in front of the lens for protrusions.
+// table. Leave half that space in front of the lens for protrusions.
 // Preserve the full precision of 24-bit depth on high and distant views.
-export function nearPlane({ x, y, z }, floor) {
-  const edge = Math.max(0, Math.abs(x) - 32, Math.abs(z) - 32);
+export function nearPlane({ x, y, z }, floor, p = plate()) {
+  const edge = Math.max(0, -p.margin(x, z));
   const clearance = Math.max(edge, y - floor);
   return Math.min(near, Math.max(0.125, 0.5 * clearance));
 }

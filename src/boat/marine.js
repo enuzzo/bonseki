@@ -1,3 +1,4 @@
+import { plateGLSL } from "../land/plate.mjs";
 import * as T from "three";
 
 // A separate map centred on the moving vessel resolves the shadow
@@ -82,7 +83,7 @@ vec4 marineGlass(float cosine,float stain){
 
 export const seaGlass =
   thinGlass +
-  `
+  `${plateGLSL}
 uniform sampler2D noiseMap,shore;
 uniform float glazing,nightCabin,sea,rain,wear,wooden;
 float grainAt(vec2 xy){return texture2D(noiseMap,xy/256.).r;}
@@ -110,8 +111,8 @@ vec3 cabinWorld(vec3 ray,vec3 p,float shine){
          float d=float(i);
          d=d*(1.29+.342*d);
          vec3 sampleP=p+ray*d;
-         if(max(abs(sampleP.x),abs(sampleP.z))>32. || sampleP.y<sea-.06)break;
-         float h=texture2D(shore,sampleP.xz*(2.5/161.)+.5).r;
+         if(plateMargin(sampleP.xz)<0. || sampleP.y<sea-.06)break;
+         float h=texture2D(shore,nodeUV(sampleP.xz)).r;
          land=max(land,smoothstep(-.33,.13,h+sea-sampleP.y));
       }
       env=mix(env,vec3(.053,.081,.072)*(.8+.41*wool),land*.94);

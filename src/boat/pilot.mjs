@@ -1,7 +1,7 @@
 import { courseAt } from "./movement.mjs";
 import { pathObstacles } from "../streets/ways.mjs";
+import { plate } from "../land/plate.mjs";
 const { cos, sin, min, max, abs, round, PI, sign } = Math;
-const N = 161;
 const turnRadius = 3.2;
 const fullLock = 1 / turnRadius;
 
@@ -10,16 +10,20 @@ const fullLock = 1 / turnRadius;
 // The segment sampler is in boat space. Stern and bow are not square.
 export function chartForBoat(data, world) {
   const occupied = pathObstacles(world);
-  const d = new Float32Array(N * N);
-  for (let z = 0, j = 0; z < N; z++)
+  const p = plate(world),
+    { nx: N, nz } = p;
+  // Clearances were tuned on cells of 0.4 m.
+  const metres = 0.945 * p.pitch;
+  const d = new Float32Array(p.size);
+  for (let z = 0, j = 0; z < nz; z++)
     for (let x = 0; x < N; x++, j++)
       d[j] =
         data[j * 4] > -0.98 ||
         !x ||
         !z ||
-        x === 160 ||
-        z === 160 ||
-        occupied(x * 0.4 - 32, z * 0.4 - 32, 0.098)
+        x === N - 1 ||
+        z === nz - 1 ||
+        occupied(p.x(x), p.z(z), 0.098)
           ? 0
           : 25;
   for (let j = N + 1; j < d.length - N - 1; j++) {
@@ -43,9 +47,9 @@ export function chartForBoat(data, world) {
     );
   }
   const sound = (x, z) => {
-    const u = x * 2.5 + 80,
-      v = z * 2.5 + 80;
-    if (min(u, v) <= 0 || max(u, v) >= 160) return 0;
+    const u = x * p.density + (N - 1) / 2,
+      v = z * p.density + (nz - 1) / 2;
+    if (min(u, v) <= 0 || u >= N - 1 || v >= nz - 1) return 0;
     const i = u | 0,
       k = v | 0,
       j = i + k * N,
@@ -54,7 +58,7 @@ export function chartForBoat(data, world) {
     return (
       ((1 - a) * (d[j] * (1 - b) + d[j + N] * b) +
         a * (d[j + 1] * (1 - b) + d[j + N + 1] * b)) *
-      0.378
+      metres
     );
   };
   const frame = [
@@ -86,6 +90,7 @@ export function chartForBoat(data, world) {
     return margin;
   };
   clearance.field = d;
+  clearance.plate = p;
   clearance.radius = sound;
   return clearance;
 }
@@ -270,21 +275,23 @@ for (let i = -9; i <= 9; i++) {
     hull.push([x, ((2 * j) / count - 1) * width]);
 }
 export function fitsHull(data, occupied, x, z, a, guard = 0) {
+  const plane = occupied.plate ?? plate(),
+    N = plane.nx;
   const c = cos(a),
     s = sin(a);
   for (let i = 0; i < hull.length; i++) {
     const [u, v] = hull[i],
       p = x + c * u - s * v,
       q = z + s * u + c * v;
-    if (max(abs(p), abs(q)) + guard > 31.8) return false;
-    const i0 = round((p + 32 - guard) * 2.5),
-      j0 = round((q + 32 - guard) * 2.5) * N;
+    if (plane.margin(p, q) < guard + 0.2) return false;
+    const i0 = round(plane.u(p - guard)),
+      j0 = round(plane.v(q - guard)) * N;
     if (data[(i0 + j0) * 4] > -0.98 || occupied(p, q, guard)) return false;
     if (guard) {
       // The sweep splits before the box spans more than two cells on
       // either axis. Include the far corner even on diagonal crossings.
-      const i1 = round((p + 32 + guard) * 2.5),
-        j1 = round((q + 32 + guard) * 2.5) * N;
+      const i1 = round(plane.u(p + guard)),
+        j1 = round(plane.v(q + guard)) * N;
       if (
         data[(i1 + j1) * 4] > -0.98 ||
         data[(i1 + j0) * 4] > -0.98 ||
@@ -301,7 +308,8 @@ export function fitsHull(data, occupied, x, z, a, guard = 0) {
 export function sweepFits(water, occupied, guide, first, end) {
   const mid = (first + end) / 2;
   const guard = (end - first) * (1 + 3.76 * fullLock) * 0.5 + 1e-7;
-  if (guard < 0.2) {
+  // The box of a probe must not span more than two cells.
+  if (guard < min(0.2, (occupied.plate ?? plate()).pitch / 2)) {
     const { x, z, a } = guide(mid);
     if (fitsHull(water, occupied, x, z, a, guard)) return true;
     if (guard < 0.00015 || !fitsHull(water, occupied, x, z, a)) return false;
@@ -347,13 +355,14 @@ export function surveyPassage({
 
 // Flood outwards from possible turning basins. The lower bound ignores
 // heading. It ranks candidate poses but never authorizes a manoeuvre.
-function distanceToBasin(depth) {
-  const size = N * N;
-  const cells = new Uint16Array(size),
+function distanceToBasin(depth, p) {
+  const { nx: N, size } = p,
+    metres = 0.945 * p.pitch;
+  const cells = new Uint32Array(size),
     distance = new Uint16Array(size).fill(65535);
   let stop = 0;
   for (let i = 0; i < size; i++) {
-    if (depth[i] * 0.378 > 5.38) {
+    if (depth[i] * metres > 5.38) {
       distance[i] = 0;
       cells[stop++] = i;
     }
@@ -363,16 +372,16 @@ function distanceToBasin(depth) {
     const j = cells[i];
     for (const step of offsets) {
       const k = j + step;
-      if (distance[k] !== 65535 || depth[k] * 0.378 < 1.06) continue;
+      if (distance[k] !== 65535 || depth[k] * metres < 1.06) continue;
       distance[k] = distance[j] + 1;
       cells[stop++] = k;
     }
   }
   return (x, z) =>
-    0.4 *
+    p.pitch *
     min(
-      180,
-      distance[round((z + 32) * 2.5) * N + round((x + 32) * 2.5)] ?? 180,
+      72 * p.density,
+      distance[round(p.v(z)) * N + round(p.u(x))] ?? 72 * p.density,
     );
 }
 // From a quay or a narrow cove, one tangent may be insufficient.
@@ -381,7 +390,7 @@ function distanceToBasin(depth) {
 function leaveCove(world, water, from) {
   const clearance = chartForBoat(water, world),
     occupied = pathObstacles(world);
-  const distance = distanceToBasin(clearance.field);
+  const distance = distanceToBasin(clearance.field, clearance.plate);
   const open = [{ ...from, gear: 0, turns: 0, segments: [], at: 0, rank: 0 }];
   const visited = new Set();
   let visits = 0;
@@ -395,11 +404,11 @@ function leaveCove(world, water, from) {
     const { x, z, a } = here;
     const key =
       round(x) +
-      32 +
-      66 *
+      256 +
+      512 *
         (round(z) +
-          32 +
-          66 *
+          256 +
+          512 *
             ((((round((a * 12) / PI) % 24) + 24) % 24) + 24 * (here.gear < 0)));
     if (visited.has(key)) continue;
     const last = here.segments.at(-1);
@@ -426,7 +435,7 @@ function leaveCove(world, water, from) {
             arc = 2 * PI * radius;
           const cx = x - sin(a) / k,
             cz = z + cos(a) / k;
-          if (max(abs(cx), abs(cz)) + radius > 31.5) continue;
+          if (clearance.plate.margin(cx, cz) < radius + 0.5) continue;
           let valid = true;
           for (let l = 0.217; l < arc; l += 0.217) {
             const p = courseAt(here, k, l);

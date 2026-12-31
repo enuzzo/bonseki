@@ -1,9 +1,10 @@
+import { plateGLSL } from "../land/plate.mjs";
 import * as T from "three";
 import { throughWater } from "../water/refraction.mjs";
 
 // A low, tapered and flexible stalk. It shares the refracted tank and its
 // depth with the swimmers. Do not bend the rhizome with the waves.
-const stem = `
+const stem = `${plateGLSL}
   uniform float sea,time,river,speed;
   uniform sampler2D waves;
   attribute vec4 siteP;
@@ -12,7 +13,7 @@ const stem = `
   void main(){
     float t=position.y+.5;
     float depth=sea-rootP.z;
-    vec3 surface=texture2D(waves,(siteP.xy*2.5+80.5)/161.).xyz;
+    vec3 surface=texture2D(waves,nodeUV(siteP.xy)).xyz;
     vec2 shift=vec2(.11*sin(siteP.w+time*.6),.07*cos(2.37*siteP.w+time*.33));
     shift.y+=river*.17*speed;
     vec3 transformed=vec3(position.x,mix(rootP.z-.057,sea+surface.y,t),position.z);
@@ -32,7 +33,7 @@ const stick = `
     gl_FragColor=vec4(vec3(.108,.131,.039)*lit*(.08+.96*day),.73);
   }
 `;
-const foot = `
+const foot = `${plateGLSL}
   uniform sampler2D shore;
   uniform float sea,day,cloud,beam;
   uniform vec3 sun;
@@ -44,7 +45,7 @@ const foot = `
     vec2 p=siteP.xy-sun.xz*h*.68;
     float spread=1.04+.56*h;
     p+=position.xy*siteP.z*spread;
-    float bed=texture2D(shore,p*(2.5/161.)+.5).r+sea;
+    float bed=texture2D(shore,nodeUV(p)).r+sea;
     vec3 transformed=vec3(p.x,bed+.018,p.y);
     shade=.306*day*min(1.,beam)*(1.-cloud)*exp(-.51*h);
     q=position.xy;

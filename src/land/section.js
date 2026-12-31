@@ -1,3 +1,4 @@
+import { plateGLSL } from "./plate.mjs";
 import * as T from "three";
 import { matrixField } from "./substrate";
 
@@ -6,7 +7,7 @@ import { matrixField } from "./substrate";
 export function cutMaterial(uniforms, tactile) {
   return new T.ShaderMaterial({
     uniforms,
-    vertexShader: `
+    vertexShader: `${plateGLSL}
       attribute vec4 edgePaint;
       uniform sampler2D shore;
       uniform float sea, base;
@@ -15,7 +16,7 @@ export function cutMaterial(uniforms, tactile) {
       varying float crest;
       void main() {
         vec2 q=position.xz;
-        crest=texture2D(shore,q*(2.5/161.)+.5).r+sea;
+        crest=texture2D(shore,nodeUV(q)).r+sea;
         p=vec3(q.x,mix(crest,base,-position.y),q.y);
         face=normal;
         paint=edgePaint;
@@ -25,7 +26,7 @@ export function cutMaterial(uniforms, tactile) {
     fragmentShader:
       matrixField +
       tactile +
-      `
+      `${plateGLSL}
       uniform sampler2D noiseMap,gravelMap,trackMap;
       uniform float showTrack;
       uniform float sea,biome,day,cloud,base,beam;
@@ -40,9 +41,10 @@ export function cutMaterial(uniforms, tactile) {
         vec3 n=normalize(face);
         vec3 v=mineralCoord(p);
         vec2 a=vec2(dot(p.xz,vec2(.79,-.67))+seed*4.1,p.y+.13*dot(p.xz,vec2(.7,.5)));
-        // A 256 m run around the four faces. The fault lines, pockets and
+        // One run around the four faces. The fault lines, pockets and
         // folds themselves are continuous functions in world coordinates.
-        float run=n.z>.5?p.x:n.x>.5?64.-p.z:n.z<-.5?128.-p.x:192.+p.z;
+        float turn=plateSpan.x+plateSpan.y;
+        float run=n.z>.5?p.x:n.x>.5?turn-p.z:n.z<-.5?2.*turn-p.x:3.*turn+p.z;
         vec2 s=vec2(run+seed*3.,p.y);
         bool lime=biome<1.5||biome>4.5;
         bool river=biome>3.5&&biome<4.5;
@@ -131,7 +133,7 @@ export function cutMaterial(uniforms, tactile) {
         // road field meets the top rim. Use metre depth from the edited
         // crest, including the pavement, never the underwater bridge bed.
         if(showTrack>1.1 && crest>sea+.08 && z<.52){
-          vec4 lane=textureLod(trackMap,p.xz/64.+.5,0.);
+          vec4 lane=textureLod(trackMap,plateUV(p.xz),0.);
           float margin=4.6*(lane.g-.5);
           float inset=smoothstep(-1.09,-.91,margin)*smoothstep(.03,.07,lane.g);
           float flags=smoothstep(.81,.95,lane.a);

@@ -1,5 +1,5 @@
 import { Plane, Raycaster, Vector3 } from "three";
-import { hitGround, meshHeight } from "../render/ground-ray.mjs";
+import { hitGround, liveHeight } from "../render/ground-ray.mjs";
 import {
   frame,
   home,
@@ -86,16 +86,20 @@ export function houseTool({
     plane.constant = -base;
     return cast.ray.intersectPlane(plane, new Vector3());
   }
-  const stage = readStage && meshHeight(readStage);
+  const stage = readStage && liveHeight(readStage, () => height.plate);
   function survey(h) {
     const s = read();
     return estimate(h, height, s.level, s.springs?.length ? stage : undefined);
   }
   function ground() {
-    const dist = hitGround(cast.ray, readY);
+    const dist = hitGround(cast.ray, readY, height.plate);
     const s = read();
     if (stage && s.springs?.length) {
-      const wet = hitGround(cast.ray, (i) => s.level + readStage(i));
+      const wet = hitGround(
+        cast.ray,
+        (i) => s.level + readStage(i),
+        height.plate,
+      );
       if (wet !== null && (dist === null || wet < dist)) {
         const q = cast.ray.at(wet, new Vector3());
         if (q.y > height(q.x, q.z) + 0.001) return q;
@@ -104,7 +108,7 @@ export function houseTool({
     const p = dist === null ? null : cast.ray.at(dist, new Vector3());
     if (p && p.y >= read().level) return p;
     const w = onPlane(read().level);
-    return w && max(Math.abs(w.x), Math.abs(w.z)) <= 32 ? w : null;
+    return w && height.plate.margin(w.x, w.z) >= 0 ? w : null;
   }
   function hit(p) {
     let h = null;
@@ -135,7 +139,7 @@ export function houseTool({
     return home(s.template, p.x, p.z, id);
   }
   function check(h, except = null) {
-    return h ? obstacle(h, read().houses, except) : "outside";
+    return h ? obstacle(h, read().houses, except, height.plate) : "outside";
   }
   function preview(h, err, kind = "new") {
     hover = h ? { h, kind } : null;

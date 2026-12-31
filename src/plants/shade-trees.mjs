@@ -1,4 +1,5 @@
-import { createTree } from "./arboretum.mjs";
+import { plate } from "../land/plate.mjs";
+import { createTree, treeLimit } from "./arboretum.mjs";
 import { treeClearance } from "./tree-envelope.mjs";
 import { hashCell } from "../land/landform.mjs";
 const { hypot, cos, sin, abs, max, min } = Math;
@@ -45,7 +46,7 @@ export function gardenShade(
   if (!sites?.length || s.growth === 0) return [];
   const placed = [],
     candidates = [],
-    check = treeClearance(s.houses ?? [], extents);
+    check = treeClearance(s.houses ?? [], extents, plate(s));
   function neighbor(t, u, v) {
     return hypot(t.x - u, t.z - v);
   }
@@ -55,7 +56,7 @@ export function gardenShade(
     const fits = check(template);
     const margin = max(0.43, min(1.37, template.size * 0.73));
     for (let j = 0; j < 57; ++j) {
-      if (kept.length + candidates.length >= 96) return;
+      if (kept.length + candidates.length >= treeLimit(plate(s))) return;
       const t =
         target +
         (j % 2 ? -1 : 1) * 0.177 * Math.ceil(j / 2) +
@@ -63,7 +64,7 @@ export function gardenShade(
       const d = r + 0.29 + 0.35 * (j % 3) + dist;
       const u = x + d * Math.sin(t),
         v = z + d * Math.cos(t);
-      if (max(abs(u), abs(v)) > 31.95 || wet(u, v)) continue;
+      if (plate(s).margin(u, v) < 0.05 || wet(u, v)) continue;
       if (blocked(u, v, min(0.755, margin)) || !fits(u, v)) continue;
       const y = bed(u, v);
       if (

@@ -1,3 +1,5 @@
+import { plate } from "../land/plate.mjs";
+import { plateOf } from "../render/ground-ray.mjs";
 import { MAT } from "../buildings/joinery.mjs";
 import { frame, collide } from "./lot.mjs";
 import { pathAt, roadArea } from "./ways.mjs";
@@ -7,14 +9,14 @@ const { abs, sin, cos, atan2, round, max, min, hypot, PI } = Math;
 
 // Project the sill onto the actual road, including its half width. Reject
 // side streets, houses facing away, and landings with too little clearance.
-export function gardenGates(houses, paths, rear = false) {
+export function gardenGates(houses, paths, rear = false, plane = plate()) {
   if (!paths.some((p) => p.paving === 4)) return [];
   const hits = [];
   for (const h of houses) {
     if (h.shop || (h.style !== 1 && h.style !== 2)) continue;
     const f = frame(rear ? { ...h, angle: h.angle + 180 } : h),
       front = f.world(0, f.b);
-    const p = pathAt(paths, front, rear ? 3.16 : 2.025);
+    const p = pathAt(paths, front, rear ? 3.16 : 2.025, plane);
     if (!p || p.way.paving !== 4) continue;
     const [offset, z] = f.local(...p.point);
     const gap = z - f.b - p.way.width * 0.5;
@@ -30,7 +32,9 @@ export function gardenGates(houses, paths, rear = false) {
 }
 
 export function varyGates(s) {
-  const ids = new Set(gardenGates(s.houses, s.paths).map(({ h }) => h.id));
+  const ids = new Set(
+    gardenGates(s.houses, s.paths, false, plate(s)).map(({ h }) => h.id),
+  );
   return s.houses.map((h) =>
     ids.has(h.id)
       ? {
@@ -60,11 +64,12 @@ export function thresholdPlan(s, bed = () => s.level + 1, stage) {
   const plan = [];
   const homes = s.houses ?? [],
     plots = homes.map((h) => frame(h)),
-    inside = roadArea(s.paths);
+    p = plate(s),
+    inside = roadArea(s.paths, p);
   const occupied = [];
   for (const { h, f, gap, point, variant: v, rear } of [
-    ...gardenGates(homes, s.paths),
-    ...gardenGates(homes, s.paths, true),
+    ...gardenGates(homes, s.paths, false, p),
+    ...gardenGates(homes, s.paths, true, p),
   ]) {
     const floor = bed(...point);
     if (floor <= s.level + 0.14) continue;
@@ -75,7 +80,7 @@ export function thresholdPlan(s, bed = () => s.level + 1, stage) {
       const [u, w] = f.world(x, f.b + z),
         y = bed(u, w);
       if (
-        max(abs(u), abs(w)) + r > 31.99 ||
+        p.margin(u, w) < r + 0.01 ||
         y <= s.level + (stage?.(u, w) ?? 0) + 0.138 ||
         abs(y - floor) > 0.041
       )
@@ -274,7 +279,8 @@ export function channels(g, q, r, bed, valid, foot, cut) {
       if (abs(y - bed(ax, az)) > 0.011 || abs(y - bed(bx, bz)) > 0.011)
         continue;
       const slats =
-        max(abs(x), abs(z)) < 31.7 && lo % (n * 8) === (side < 0 ? 2 : 6) * n;
+        plateOf(bed).margin(x, z) > 0.3 &&
+        lo % (n * 8) === (side < 0 ? 2 : 6) * n;
       g.at(x, y, z, angle, () => {
         const tint = g.random() > 0.5 ? 0x9b978f : 0xaba79e;
         for (const d of [-1, 1]) {
@@ -288,7 +294,7 @@ export function channels(g, q, r, bed, valid, foot, cut) {
             line(0.166, -0.032),
           ];
           function section(s, t) {
-            if (max(abs(s.x), abs(s.z)) < 31.999)
+            if (plateOf(bed).margin(s.x, s.z) > 0.001)
               return profile.map(([u, v]) => [u, v, t]);
             return profile.map(([u, v]) => {
               const [X, Z] = cut(s, width + u);

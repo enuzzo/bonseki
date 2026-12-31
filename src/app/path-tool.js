@@ -187,7 +187,12 @@ export function pathTool(
         : 0xffe6aa,
     );
     if (!stroke) {
-      const road = pathAt(read().paths, [p.x, p.z])?.way;
+      const road = pathAt(
+        read().paths,
+        [p.x, p.z],
+        undefined,
+        height.plate,
+      )?.way;
       show(road || null);
       return;
     }
@@ -196,7 +201,12 @@ export function pathTool(
     if (e.shiftKey) stroke.length = 1;
     if (distance(point, stroke.at(-1)) < 0.142 || stroke.length >= 1350) return;
     stroke.push(point);
-    const points = strokePoints(stroke, params.width, params.paving);
+    const points = strokePoints(
+      stroke,
+      params.width,
+      params.paving,
+      height.plate,
+    );
     if (points.length >= 2) show({ ...params, points });
   }
   function start(e, p) {
@@ -218,7 +228,8 @@ export function pathTool(
     const s = read(),
       way = settings();
     if (distance(startXY, [e.clientX, e.clientY]) < 5) {
-      const path = screenHit(e) ?? pathAt(s.paths, raw[0])?.way;
+      const path =
+        screenHit(e) ?? pathAt(s.paths, raw[0], undefined, height.plate)?.way;
       if (path) {
         const { id, points, ...style } = path;
         save({ wayStyle: { ...way, ...style } });
@@ -228,7 +239,7 @@ export function pathTool(
     }
     if (raw.length < 2) return;
     raw[raw.length - 1] = catchEnd(raw.at(-1), s);
-    const points = strokePoints(raw, way.width, way.paving);
+    const points = strokePoints(raw, way.width, way.paving, height.plate);
     if (points.length < 2 || lengthOf(points) < 0.48) return;
     const id = (s.paths ?? []).reduce((a, p) => Math.max(a, p.id), 0) + 1;
     save({ paths: [...(s.paths ?? []), { id, points, ...way }] });

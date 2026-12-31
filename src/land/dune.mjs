@@ -1,3 +1,4 @@
+import { plateOf } from "../render/ground-ray.mjs";
 import { hashCell, groundNoise } from "./landform.mjs";
 import { palmCentre, palmRadius } from "../plants/botany.mjs";
 
@@ -32,7 +33,7 @@ export function palmFoot(s, stems, at, blocked, wood, shade) {
       // scatter and secondary lengths independent of the planting order.
       const group = floor(i / 3);
       const bearing = group * 2.39996323 + 0.17 * random(id, 5000 + group);
-      const a = bearing + 0.092 * (i % 3 - 1) + 0.062 * (n(0) - 0.5);
+      const a = bearing + 0.092 * ((i % 3) - 1) + 0.062 * (n(0) - 0.5);
       const dx = cos(a),
         dz = sin(a);
       const sector =
@@ -42,7 +43,8 @@ export function palmFoot(s, stems, at, blocked, wood, shade) {
       if (n(2) > exposed * (0.74 + 0.94 * sector)) continue;
       const extent =
         (0.022 + 0.072 * n(3) + 0.083 * sector) * scale * exposed * life;
-      const radius = (0.0072 * scale + 0.011 * sqrt(scale) * n(4)) *
+      const radius =
+        (0.0072 * scale + 0.011 * sqrt(scale) * n(4)) *
         (i % 3 === 0 ? 1.08 : 0.61 + 0.28 * n(8));
       let t = 0.16 / height,
         x,
@@ -64,7 +66,8 @@ export function palmFoot(s, stems, at, blocked, wood, shade) {
       if (t < 0 || t > 0.28) continue;
       const phi =
         atan2(e[2] * dx + e[10] * dz, e[0] * dx + e[8] * dz) +
-        (0.94 * random(id, 6000 + group) - 0.47) + 0.67 * (n(5) - 0.5) +
+        (0.94 * random(id, 6000 + group) - 0.47) +
+        0.67 * (n(5) - 0.5) +
         0.23 * sin(5 * a);
       const span =
         (0.032 + 0.142 * n(6) ** 2 + 0.052 * sector) *
@@ -73,7 +76,7 @@ export function palmFoot(s, stems, at, blocked, wood, shade) {
       const X = x + span * cos(phi),
         Z = z + span * sin(phi);
       if (
-        max(abs(x), abs(z), abs(X), abs(Z)) > 31.88 ||
+        min(plateOf(at).margin(x, z), plateOf(at).margin(X, Z)) < 0.12 ||
         blocked(x, z) ||
         blocked(X, Z) ||
         blocked((x + X) * 0.5, (z + Z) * 0.5)
@@ -138,7 +141,7 @@ export function duneFloor(
         const r = (palm ? 0.208 * w : 0.027) + spread * rng(1) ** 1.72;
         const X = x + r * cos(theta),
           Z = z + r * sin(theta);
-        if (max(abs(X), abs(Z)) > 31.86 || blocked(X, Z)) continue;
+        if (plateOf(at).margin(X, Z) < 0.14 || blocked(X, Z)) continue;
         const h = at(X, Z);
         if (h < s.level + 0.15) continue;
         // Sand and litter do not sit on a sheer, newly cut face.
@@ -171,7 +174,7 @@ export function duneFloor(
           const U = X + span * cos(a),
             V = Z + span * sin(a);
           if (
-            max(abs(U), abs(V)) > 31.83 ||
+            plateOf(at).margin(U, V) < 0.17 ||
             blocked(U, V) ||
             blocked(0.5 * (X + U), 0.5 * (Z + V))
           )

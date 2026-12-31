@@ -1,31 +1,39 @@
+import { plate } from "./plate.mjs";
 import { stride } from "../plants/riparian.mjs";
 import { coast } from "../reef/strand-shells.mjs";
 // The metre-scale contact texture cannot locate the lip of an 8 cm stone.
 // Index a continuous approximation of each beach pebble by half-metre cells.
 // Adjacent cells share one transform. The shader fades to zero before the
 // ellipsoid leaves its support, including on an edited, sloping shore.
-export const cellCount = 128,
-  columns = 256,
+export const columns = 256,
   radius = 2.65;
-const pitch = cellCount / 64;
+const pitch = 2;
+// Half-metre cells along each side.
+export const pebbleCells = (p) => [
+  Math.ceil(p.width * pitch),
+  Math.ceil(p.length * pitch),
+];
 export { coast };
 export function pebbleIndex(s, packets, bank) {
   if (!coast(s)) return null;
-  const cells = new Array(cellCount ** 2);
+  const p = plate(s),
+    [across, along] = pebbleCells(p);
+  // Links are packed four to a texel, limits two.
+  const cells = new Array(across * along + ((across * along) % 2));
   const entries = [];
   let links = 0;
   // A negative link identifies the tiny stones that recede with the camera.
   function cover(x, z, extent, sign) {
     const reach = radius * extent;
-    const x0 = Math.max(0, Math.floor((x + 32 - reach) * pitch));
-    const z0 = Math.max(0, Math.floor((z + 32 - reach) * pitch));
-    const x1 = Math.min(cellCount - 1, Math.floor((x + 32 + reach) * pitch));
-    const z1 = Math.min(cellCount - 1, Math.floor((z + 32 + reach) * pitch));
+    const x0 = Math.max(0, Math.floor((x + p.hx - reach) * pitch));
+    const z0 = Math.max(0, Math.floor((z + p.hz - reach) * pitch));
+    const x1 = Math.min(across - 1, Math.floor((x + p.hx + reach) * pitch));
+    const z1 = Math.min(along - 1, Math.floor((z + p.hz + reach) * pitch));
     if (x1 < x0 || z1 < z0) return false;
     const address = sign * ((cells.length * 2 + entries.length) / 4);
     for (let b = z0; b <= z1; b++)
       for (let a = x0; a <= x1; a++) {
-        const index = b * cellCount + a;
+        const index = b * across + a;
         (cells[index] ??= []).push(address);
         links++;
       }

@@ -1,3 +1,4 @@
+import { plate } from "../land/plate.mjs";
 import { home, frame, eave, obstacle } from "./lot.mjs";
 import { hashCell } from "../land/landform.mjs";
 import { distance, lengths, line } from "./ways.mjs";
@@ -8,7 +9,7 @@ const eps = 0.003;
 
 // Survey the same rounded centreline as the path brush. A meeting on paper
 // is a candidate for a crossing, not proof that two decks are level.
-export function streets(paths) {
+export function streets(paths, p = plate()) {
   const nodes = [],
     buckets = new Map(),
     joints = new Map();
@@ -50,7 +51,7 @@ export function streets(paths) {
   }
   const roads = new Map();
   for (const path of paths) {
-    const points = line(path);
+    const points = line(path, p);
     if (points.length < 2) continue;
     const stations = lengths(points);
     const road = {
@@ -90,7 +91,7 @@ export function streets(paths) {
           gz <= floor((max(z, z1) + eps) / 4);
           gz++
         ) {
-          const cell = gx * 32 + gz;
+          const cell = gx * 1024 + gz;
           if (!buckets.has(cell)) buckets.set(cell, []);
           const list = buckets.get(cell);
           for (const b of list) {
@@ -116,7 +117,8 @@ export function streets(paths) {
 // the lots. A narrow lane joining a through road must stop at its T.
 // The editable centreline ends at the cut. The surface continues beyond
 // it when rasterised. Project files keep their normal world bounds.
-export function throughStreets(paths, network = streets(paths)) {
+export function throughStreets(paths, network, p = plate()) {
+  network ??= streets(paths, p);
   for (const way of paths) {
     const road = network.roads.get(way.id);
     if (!road || way.paving < 3) continue;
@@ -127,9 +129,9 @@ export function throughStreets(paths, network = streets(paths)) {
       const dx = x - u,
         dz = z - v;
       if (cut.node.degree > 2 || x * dx + z * dz <= 0) continue;
-      const edge = (a, dir) =>
-        dir ? (32 * Math.sign(dir) - a) / dir : Infinity;
-      const t = min(edge(x, dx), edge(z, dz));
+      const edge = (a, dir, half) =>
+        dir ? (half * Math.sign(dir) - a) / dir : Infinity;
+      const t = min(edge(x, dx, p.hx), edge(z, dz, p.hz));
       if (t <= 0) continue;
       const end = [x + t * dx, z + t * dz].map((c) => +c.toFixed(3));
       if (start) way.points.unshift(end);
@@ -177,9 +179,13 @@ export function encroaches(h, network, space = eave(h)) {
 // street id, side, station along that street, lot width and depth,
 // floors, architecture, surface finish, optional setback. The result
 // is a list of ordinary, independently editable homes in world space.
-export function frontage(paths, seed, parcels) {
-  const network = streets(paths),
-    houses = [];
+export function frontage(paths, seed, parcels, p = plate()) {
+  return build(streets(paths, p), seed, parcels, p);
+}
+// The same for a street that grows one lot at a time: what already stands
+// is not surveyed again.
+export function build(network, seed, parcels, p = plate(), standing = []) {
+  const houses = standing.slice();
   for (const [
     id,
     side,
@@ -214,7 +220,7 @@ export function frontage(paths, seed, parcels) {
       setback = route.width / 2 + front + lot.d / 2;
     const h = home(lot, x - s * setback, z - co * setback);
     const error =
-      obstacle(h, houses) || (encroaches(h, network) ? "strada" : "");
+      obstacle(h, houses, null, p) || (encroaches(h, network) ? "strada" : "");
     if (error)
       throw Error("Lotto " + h.id + " · " + id + " / " + at + " · " + error);
     houses.push(h);

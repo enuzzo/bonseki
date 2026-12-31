@@ -1,3 +1,5 @@
+import { plate } from "../land/plate.mjs";
+import { plateOf } from "../render/ground-ray.mjs";
 import { chain, roadDefaults, trackField, onEdge } from "./ways.mjs";
 import { hiddenSetts } from "../land/hidden-stones.mjs";
 import { teaLanes } from "./stone-street.mjs";
@@ -30,7 +32,7 @@ function runs(q, predicate) {
 // and launch ramps. Its grade is bounded outwards from the high points.
 // Piles, landings and arch springings sample the edited bed independently.
 export function grade(path, bed, sea, houses = [], stage = null) {
-  const q = chain(path);
+  const q = chain(path, undefined, plateOf(bed));
   if (!q.length) return { q, bridges: [], flats: [] };
   const half = path.width * 0.5;
   const dt = q[1].at;
@@ -234,14 +236,15 @@ function outlet(q, a, b, path, bed) {
   if ((a !== 0 && b !== last) || (a === 0 && b === last)) return;
   const edge = dir > 0 ? a : b;
   const end = q[edge];
-  if (
-    max(abs(end.x), abs(end.z)) > 32.00001 ||
-    min(abs(end.x), abs(end.z)) + path.width * 0.5 + 0.6 >= 32
-  )
+  const p = plateOf(bed),
+    toX = p.hx - abs(end.x),
+    toZ = p.hz - abs(end.z);
+  if (min(toX, toZ) < -0.00001 || max(toX, toZ) <= path.width * 0.5 + 0.6)
     return;
-  if (!onEdge([end.x, end.z]) || !end.wet || q[b].at - q[a].at < 2) return;
+  if (!onEdge([end.x, end.z], p) || !end.wet || q[b].at - q[a].at < 2) return;
   if (
-    Math.abs(end.x * end.dx + end.z * end.dz) < 31.999 ||
+    // Square to the side it leaves by, not running along it.
+    abs(toX < toZ ? end.dx : end.dz) < 0.99996 ||
     Math.min(Math.abs(end.dx), Math.abs(end.dz)) > 1e-5
   )
     return;
@@ -712,7 +715,7 @@ function canalView(q, a, b, r, sea, bed, buildings, best) {
       const t = i / 30;
       const [u, , v] = point(r * (1 - 2.14 * t), 1 + 15 * t, 0);
       if (
-        max(abs(u), abs(v)) >= 31.9 ||
+        plateOf(bed).margin(u, v) <= 0.1 ||
         bed(u, v) > sea - 0.03 ||
         buildings.some((h) => h.covers(u, v, 0.2))
       ) {
@@ -765,6 +768,9 @@ export function connections(
   const key =
     roads.length || walls
       ? JSON.stringify([
+          s.width,
+          s.length,
+          s.pitch,
           walls ? s.relief : 0,
           roads,
           s.seed,
@@ -801,7 +807,7 @@ export function connections(
   const granitePaths = new Map();
   const levels = new Map();
   if (g && walls) embankment(g, s, bed, foot);
-  const mask = cached ? null : trackField(roads);
+  const mask = cached ? null : trackField(roads, 1024, plate(s));
   const views = [];
   const furnish = streetDetails(g, s, bed, buildings, foot, mask, views);
   const stops = g?.isolated(0, () => teaLanes(g, s, bed, foot, stage));

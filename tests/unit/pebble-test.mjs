@@ -1,7 +1,8 @@
+import { plate } from "../../src/land/plate.mjs";
 import assert from "node:assert/strict";
 import * as T from "three";
 import {
-  cellCount,
+  pebbleCells,
   columns,
   coast,
   pebbleIndex,
@@ -15,6 +16,7 @@ import { findPlace } from "../../src/places/places.mjs";
 import { bankShape } from "../../src/land/bank-shapes.mjs";
 import { pebble } from "../../src/reef/reef.mjs";
 
+const [cellCount] = pebbleCells(plate());
 const sea = { type: 0, level: 0, bed: 1 };
 const rock = new T.Matrix4().compose(
   new T.Vector3(-0.003, 0.13, -12.995),

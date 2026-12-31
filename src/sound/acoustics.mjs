@@ -1,3 +1,4 @@
+import { plate } from "../land/plate.mjs";
 import { frame } from "../streets/lot.mjs";
 import { rainPower } from "../weather/rain-power.mjs";
 import { seaState } from "../water/seaState.mjs";
@@ -16,10 +17,11 @@ export function survey(s, field) {
     drops = [];
   let wet = 0,
     dry = 0;
-  const last = [];
-  for (let z = -32; z <= 32; z += 2) {
+  const last = [],
+    { hx, hz } = plate(s);
+  for (let z = -hz; z <= hz; z += 2) {
     let left;
-    for (let x = -32, i = 0; x <= 32; x += 2, i++) {
+    for (let x = -hx, i = 0; x <= hx; x += 2, i++) {
       const y = localLevel(x, z);
       const water = height(x, z) < y - 0.015;
       if (water) wet++;

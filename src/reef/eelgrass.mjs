@@ -1,3 +1,4 @@
+import { plate } from "../land/plate.mjs";
 import { BufferGeometry, Float32BufferAttribute } from "three";
 const { sin, cos, min, floor, PI } = Math;
 
@@ -55,21 +56,21 @@ export function ribbonRosette() {
 // to the tips. The rank belongs to the site, so thinning never relocates a
 // surviving stand. Use an independent random stream for the colony.
 export function plantRibbons(s, at, add, ground) {
+  const p = plate(s);
   const n = s.reeds ?? 67;
   if (s.bed !== 3 || !n) return 0;
   let seed = s.seed | 0,
     total = 0;
   const rand = () =>
     ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
-  const shade = (x, z) =>
-    ground[floor(16 * (32 + x)) + 1024 * floor(16 * (32 + z))] || 0;
-  for (let i = 0; i < 1090; i++) {
+  const shade = (x, z) => ground(x, z) || 0;
+  for (let i = 0; i < 1090 * p.share; i++) {
     seed = Math.imul(i + (s.seed | 0) * 2387, 0x45d9f3b);
     seed = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b);
     seed ^= seed >>> 16;
     if (rand() * 100 >= n) continue;
-    const x = rand() * 60 - 30,
-      z = rand() * 60 - 30;
+    const x = rand() * (p.width - 4) - (p.hx - 2),
+      z = rand() * (p.length - 4) - (p.hz - 2);
     const level = s.level - at(x, z);
     if (level < 0.28 || level >= 4.3) continue;
     const light = min(1, (4.32 - level) * 0.43);

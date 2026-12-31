@@ -1,19 +1,23 @@
-// Orthographic footprint on the actual 64 m square. Broad sky occlusion and
+import { plate } from "../land/plate.mjs";
+import { plateOf } from "./ground-ray.mjs";
+// Orthographic footprint on the actual plate. Broad sky occlusion and
 // narrow contact share the same R8 grid. No camera dependence, no wrapping.
-export function contactField(size = 1024) {
-  const pitch = size / 64;
-  const data = new Uint8Array(size * size);
+export function contactField(side = 1024, p = plate()) {
+  const [size, rows] = p.map(side);
+  const pitch = size / p.width,
+    rise = rows / p.length;
+  const data = new Uint8Array(size * rows);
   function put(x, z, radius, opacity, rz = radius, angle = 0) {
     if (!(radius > 0 && rz > 0 && opacity > 0)) return;
-    const u = (32 + x) * pitch - 0.5,
-      v = (32 + z) * pitch - 0.5;
+    const u = (p.hx + x) * pitch - 0.5,
+      v = (p.hz + z) * rise - 0.5;
     const sx = Math.max(1.35, radius * pitch),
       sz = Math.max(1.35, rz * pitch);
     const reach = Math.max(sx, sz);
     const x0 = Math.max(0, Math.ceil(u - reach));
     const x1 = Math.min(size - 1, Math.floor(u + reach));
     const y0 = Math.max(0, Math.ceil(v - reach));
-    const y1 = Math.min(size - 1, Math.floor(v + reach));
+    const y1 = Math.min(rows - 1, Math.floor(v + reach));
     const c = Math.cos(angle),
       s = Math.sin(angle);
     const xx = c / sx,
@@ -31,16 +35,19 @@ export function contactField(size = 1024) {
       }
     }
   }
-  return { data, size, put };
+  const at = (x, z) =>
+    data[Math.floor(pitch * (p.hx + x)) + size * Math.floor(rise * (p.hz + z))];
+  return { data, size, rows, put, at };
 }
 
 // Preserve the R8 field exactly in the first component. Only a shopping
 // street adds GBA for the three colours reaching the pavement. Positions
 // are in each lot's local frame until its last placement and rotation.
 export function poolColours(luma, district, ways, known, bed) {
-  const size = 256,
-    pitch = size / 64;
-  const data = new Uint8Array(size * size * 4);
+  const p = plateOf(bed),
+    [size, rows] = p.map(256),
+    pitch = size / p.width;
+  const data = new Uint8Array(size * rows * 4);
   if (luma) for (let i = 0; i < luma.length; i++) data[i * 4] = luma[i];
   const { max, min, sqrt, cos, sin, ceil, floor, round, PI } = Math;
   function project(sources, h) {
@@ -57,12 +64,12 @@ export function poolColours(luma, district, ways, known, bed) {
       if (y > 4.7 || y <= 0) continue;
       const radius = 1 / sqrt(inverse);
       const span = 0.86 * radius + 0.57;
-      const ax = (32 + x) * pitch - 0.5,
-        az = (32 + z) * pitch - 0.5;
+      const ax = (p.hx + x) * pitch - 0.5,
+        az = (p.hz + z) * pitch - 0.5;
       const x0 = max(0, ceil(ax - span * pitch)),
         x1 = min(size - 1, floor(ax + span * pitch));
       const z0 = max(0, ceil(az - span * pitch)),
-        z1 = min(size - 1, floor(az + span * pitch));
+        z1 = min(rows - 1, floor(az + span * pitch));
       const scale = min(0.437, 0.159 + 0.098 * y) * (0.5 + min(1.47, 0.76 * y));
       for (let j = z0; j <= z1; j++)
         for (let i = x0; i <= x1; i++) {
@@ -85,31 +92,33 @@ export function poolColours(luma, district, ways, known, bed) {
   return data;
 }
 
-// The lower ten metres above water, in horizontal cells 2/3 m wide.
+// The lower ten metres above water, in horizontal cells about 2/3 m wide.
 // Street fixtures are already in world space. Keep this sparse in time:
 // the worker rebuilds the field with the lamps, not with the camera.
 export const glowSize = 96,
   glowLayers = 20;
-export function streetGlow(sources, sea) {
+export const glowMap = (p) => p.map(glowSize, 192);
+export function streetGlow(sources, sea, p = plate()) {
   if (!sources?.length) return;
-  const pitch = glowSize / 64,
-    stride = glowSize * glowSize;
+  const [size, rows] = glowMap(p);
+  const pitch = size / p.width,
+    stride = size * rows;
   // Bottom half stores incident RGB, top half its first moment.
   const height = glowLayers / 2,
     step = stride * height * 4;
   const values = new Float32Array(2 * step);
   const { max, min, sqrt, ceil, floor, round } = Math;
   const lo = (n) => max(0, ceil(n)),
-    hi = (n) => min(glowSize - 1, floor(n));
+    hi = (n, count) => min(count - 1, floor(n));
   for (const [x, y, z, red, green, blue, inv] of sources) {
     const R = 1 / sqrt(inv);
     const h = y - sea - 0.5;
-    const ax = (32 + x) * pitch - 0.5,
-      az = (32 + z) * pitch - 0.5;
+    const ax = (p.hx + x) * pitch - 0.5,
+      az = (p.hz + z) * pitch - 0.5;
     const x0 = lo(ax - pitch * R),
-      x1 = hi(ax + pitch * R);
+      x1 = hi(ax + pitch * R, size);
     const z0 = lo(az - pitch * R),
-      z1 = hi(az + pitch * R);
+      z1 = hi(az + pitch * R, rows);
     const y0 = lo(h - R),
       y1 = min(height - 1, floor(h + R));
     for (let k = y0; k <= y1; k++) {
@@ -121,7 +130,7 @@ export function streetGlow(sources, sea) {
             f = 1 - dist * inv;
           if (f <= 0) continue;
           const weight = (0.69 * f * f) / (1.31 + dist);
-          const n = 4 * (i + j * glowSize + k * stride);
+          const n = 4 * (i + j * size + k * stride);
           values[n] += red * weight;
           values[n + 1] += green * weight;
           values[n + 2] += blue * weight;

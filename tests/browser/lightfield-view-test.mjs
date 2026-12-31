@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { gpuProbe } from "../support/gpu-probe.mjs";
 import { waterIndex } from "../../src/water/refraction.mjs";
-import { span, planes, limit, projectionGain } from "../../src/render/lightfield.mjs";
+import {
+  span,
+  planes,
+  limit,
+  projectionGain,
+} from "../../src/render/lightfield.mjs";
 import { inspectSet } from "../support/inspect-set.mjs";
 import { choose } from "./choice-test.mjs";
 import { studio } from "../support/inquadrature.mjs";
@@ -10,9 +15,13 @@ import { studio } from "../support/inquadrature.mjs";
 // casts a shadow over half the pool. Read the actual additive target.
 const gain = projectionGain(0.18, true);
 const data = await gpuProbe(
-  'export * as three from "three";export {projectLight} from "/src/render/lightfield.js";',
+  'export * as three from "three";export {projectLight} from "/src/render/lightfield.js";export {plateUniforms} from "/src/land/plate.mjs";',
   async ({ gain, limit }) => {
-    const { three: T, projectLight } = await import("/measure.js");
+    const {
+      three: T,
+      projectLight,
+      plateUniforms,
+    } = await import("/measure.js");
     const r = new T.WebGLRenderer({ alpha: true });
     const side = 128;
     const slopes = new Float32Array(side * side * 4);
@@ -71,6 +80,7 @@ const data = await gpuProbe(
         s2: tex,
       }).map(([k, value]) => [k, { value }]),
     );
+    Object.assign(u, plateUniforms());
     const render = projectLight(u, { shadow: { matrix } });
     function shot(strength, phase = 0) {
       for (let i = 0; i < side * side; i++) {

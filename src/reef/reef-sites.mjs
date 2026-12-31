@@ -1,3 +1,4 @@
+import { plateOf } from "../render/ground-ray.mjs";
 // Preset and file IDs 1–3 stay stable. These are geometry slots,
 // before the first species in the arboretum. A living outcrop has its
 // own low base and exactly one crown. The base survives the growth slider.
@@ -68,7 +69,7 @@ export function formReef(
     const distance = width * (0.58 + 0.46 * fragment() ** 1.67);
     const u = x + distance * Math.sin(side),
       v = z + distance * Math.cos(side);
-    if (Math.max(Math.abs(u), Math.abs(v)) > 31.61) continue;
+    if (plateOf(ground).margin(u, v) < 0.39) continue;
     const a = ground(u, v);
     const l = width * (0.062 + 0.32 * fragment() ** 2);
     if (a > params.level - 0.98 - l * 0.47 || Math.abs(a - y) > distance * 0.57)

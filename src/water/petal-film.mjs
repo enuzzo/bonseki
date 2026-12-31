@@ -1,3 +1,4 @@
+import { plateGLSL } from "../land/plate.mjs";
 // Fallen petals on a slow canal. They gather under the banks, stretch into
 // streaks along the current and leave the middle open. Close up each petal is
 // one shape; far away the same density becomes a tint, without shimmering.
@@ -24,14 +25,14 @@ vec2 petalLayer(vec2 p,float density){
 `;
 export const petalFilm =
   fallenPetal +
-  `
+  `${plateGLSL}
 float bankside(vec2 q){
   float near=0.;
   for(int i=0;i<8;i++){
     float a=float(i)*.7853982;
     vec2 e=vec2(cos(a),sin(a));
-    near+=.6*step(-.35,texture2D(shore,(q+.75*e)*(2.5/161.)+.5).r);
-    near+=.4*step(-.35,texture2D(shore,(q+1.7*e)*(2.5/161.)+.5).r);
+    near+=.6*step(-.35,texture2D(shore,nodeUV(q+.75*e)).r);
+    near+=.4*step(-.35,texture2D(shore,nodeUV(q+1.7*e)).r);
   }
   return min(1.,near*.36);
 }

@@ -1,3 +1,4 @@
+import { plateGLSL } from "../land/plate.mjs";
 import { fallenPetal, petalFilm, petalLitter } from "../water/petal-film.mjs";
 import { seaLookups, foamOptics } from "../water/foam-film.mjs";
 import { foothold } from "../land/pebble-light.mjs";
@@ -63,13 +64,13 @@ void rockEdge(inout vec3 stone, inout float height, vec3 local,
 export function rockStage(shader, u) {
   shader.uniforms.cascades = u.cascades;
   shader.uniforms.hasCascade = u.hasCascade;
-  return `
+  return `${plateGLSL}
     uniform sampler2D cascades;
     uniform float hasCascade;
     // The stone is fixed. Wetness and snow follow the live surface
     // and the aerated plume, including the space below the sill.
     float waterline(vec3 p, out float mist) {
-      vec4 stream=hasCascade>.5?texture2D(cascades,p.xz*(2.5/161.)+.5):vec4(0.);
+      vec4 stream=hasCascade>.5?texture2D(cascades,nodeUV(p.xz)):vec4(0.);
       float stage=sea+stream.r;
       mist=smoothstep(.04,.44,stream.a)*(1.-smoothstep(.42,2.7,p.y-stage));
       return stage;
@@ -429,7 +430,7 @@ export function stone(u) {
       "uniform vec2 clastSize; varying float clastFocal; uniform sampler2D cascades; uniform float hasCascade; attribute float channelWear;varying float eroded,reachHeight;attribute vec4 pigment; varying vec4 paint;varying vec3 worldP;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\nclastFocal=clastSize.y*.5*abs(projectionMatrix[1].y);worldP=position;paint=pigment;eroded=channelWear;reachHeight=hasCascade>.5?texture2D(cascades,position.xz*(2.5/161.)+.5).r:0.;",
+        "#include <begin_vertex>\nclastFocal=clastSize.y*.5*abs(projectionMatrix[1].y);worldP=position;paint=pigment;eroded=channelWear;reachHeight=hasCascade>.5?texture2D(cascades,nodeUV(position.xz)).r:0.;",
       );
     s.fragmentShader =
       winter +
@@ -450,7 +451,7 @@ export function stone(u) {
           `
  vec2 q=worldP.xz;
  float h=worldP.y-sea;
- float occlusion=texture2D(footMap,q/64.+.5).r;
+ float occlusion=texture2D(footMap,plateUV(q)).r;
  vec3 landNormal=inverseTransformDirection(normalize(vNormal),viewMatrix);
  float detailHeight=0.;
  // Shared spatial noise. Mip selection suppresses crawling grains on long shots.
@@ -541,7 +542,7 @@ export function stone(u) {
  if(biome<1.5){
    vec4 grit=texture2D(gravelMap,mat2(.49,.83,-.83,.49)*q+.014*vec2(c,b));
    vec3 shell=texture2D(noiseMap,q*vec2(.73,.65)).rgb;
-   float rooted=texture2D(rootMat,q/64.+.5+vec2(b-.5,c-.5)*.0024).r;
+   float rooted=texture2D(rootMat,plateUV(q)+vec2(b-.5,c-.5)*.0024).r;
    float base=smoothstep(.07,.38,h);
    float salt=smoothstep(.71,.954,.64*shell.y+.36*shell.z);
    float speck=smoothstep(.68,.95,.45*grains.r+.48*shell.g+.07*grit.b);
@@ -558,7 +559,7 @@ export function stone(u) {
  if(biome>2.5&&biome<4.5){
    // At the shoreline a fringe of moss and fine roots grows out from
    // each stand, leaving gaps of darker soil among smaller gravel.
-   float rooted=texture2D(rootMat,q/64.+.5+vec2(b-.5,c-.5)*.0022).r;
+   float rooted=texture2D(rootMat,plateUV(q)+vec2(b-.5,c-.5)*.0022).r;
    float bank=smoothstep(-.02,.16,h)*(1.-smoothstep(.096,.33,slope));
    float mottling=.57*(b-.5)+.59*(c-.5)+.29*(grains.r-.5);
    float toes=smoothstep(.095,.66,h+mottling*.58);
@@ -678,7 +679,7 @@ export function stone(u) {
    +outcrop*stoneHeight;
  float gutter=0.;
  if(showTrack>.5){
-   vec4 pathData=texture2D(trackMap,q/64.+.5);
+   vec4 pathData=texture2D(trackMap,plateUV(q));
    float belt=pathData.r;
    float worn=smoothstep(.15,.43,belt+.138*(c-.5)+.165*(grains.g-.5))*smoothstep(-.13,.37,h);
    // Lose the track before the pier, where the path cannot continue
@@ -765,7 +766,7 @@ export function stone(u) {
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
            if(naturalLight<.84 && rooms>.0){
-             vec4 reachLight=texture2D(spillMap,q/64.+.5);
+             vec4 reachLight=texture2D(spillMap,plateUV(q));
              float spill=reachLight.r;
              float lux=rooms*(1.-smoothstep(.05,.84,naturalLight))*spill*smoothstep(-.31,.43,h);
              vec3 lamps=(diffuseColor.rgb*.76+.023)*vec3(1.,.47,.169)*lux;
@@ -821,17 +822,17 @@ varying vec3 pos;
 varying float surf,sideDepth;
 varying vec2 riverSlope;
 `;
-export const wavePoint = `
+export const wavePoint = `${plateGLSL}
 uniform sampler2D cascades;
 uniform float hasCascade;
 uniform sampler2D modes;
 uniform float riverHeight;uniform vec4 waveMix;
 ${swash}
 vec3 wavePoint(vec2 q,out float crest){
- vec2 uv=q/64.+.5;
- float h=texture2D(shore,(uv*160.+.5)/161.).r;
+ vec2 node=nodeUV(q);
+ float h=texture2D(shore,node).r;
  if(hasCascade>.5){
-   vec4 c=texture2D(cascades,(uv*160.+.5)/161.);
+   vec4 c=texture2D(cascades,node);
    if(c.r>.001){
      float depth=max(0.,c.r-h);
      crest=sin(5.1*q.x+3.4*q.y-4.3*time)+.63*sin(7.5*q.y-3.1*q.x-6.1*time);
@@ -840,15 +841,15 @@ vec3 wavePoint(vec2 q,out float crest){
    }
  }
  if(river>.5){
-   vec4 m=texture2D(modes,(uv*160.+.5)/161.);
+   vec4 m=texture2D(modes,node);
    crest=dot(m,waveMix);
    return vec3(q.x,sea+riverHeight*crest,q.y);
  }
- vec4 tr=texture2D(travel,uv);
+ vec4 tr=texture2D(travel,travelUV(q));
  vec3 d=texture2D(d0,q/600.).xyz+texture2D(d1,q/85.).xyz+texture2D(d2,q/12.).xyz;
  float depth=max(0.,-h);
  float wavePhase=beachPhase(q,tr.r,time);
- float edge=smoothstep(0.,1.4,32.-max(abs(q.x),abs(q.y)));
+ float edge=smoothstep(0.,1.4,plateMargin(q));
  crest=sin(wavePhase)*min(1.6,tr.a)*exp(-depth*.26);
  // The depth-limited envelope acts on the combined train, including
  // the refracted component. Never expose the bed with a deep-water trough.
@@ -893,36 +894,36 @@ export function surface(uniforms, side) {
       shared +
       wavePoint +
       (side ? "" : hullWater) +
-      `
+      `${plateGLSL}
  void main(){
  vec2 q=position.xz;
  pos=wavePoint(q,surf);
  reach=vec4(0.);
  basinGradient=vec2(0.);
  if(hasCascade>.5){
-   vec2 tc=q*(2.5/161.)+.5;
+   vec2 tc=nodeUV(q);
    reach=texture2D(cascades,tc);
    if(reach.r>.0){
-     vec2 e=vec2(1./161.,0.);
-     vec4 heights=vec4(texture2D(cascades,tc+e).r,texture2D(cascades,tc-e).r,texture2D(cascades,tc+e.yx).r,texture2D(cascades,tc-e.yx).r);
+     vec4 e=vec4(1./plateGrid.z,0.,0.,1./plateGrid.w);
+     vec4 heights=vec4(texture2D(cascades,tc+e.xy).r,texture2D(cascades,tc-e.xy).r,texture2D(cascades,tc+e.zw).r,texture2D(cascades,tc-e.zw).r);
      heights=mix(vec4(reach.r),heights,step(vec4(.001),heights));
-     basinGradient=vec2(heights.x-heights.y,heights.z-heights.w)/.8;
+     basinGradient=vec2(heights.x-heights.y,heights.z-heights.w)*(.5*plateGrid.xy*plateGrid.zw);
    }
  }
  sideDepth=0.;
  riverSlope=vec2(0.);
  #ifndef WALL
  if(river>.5){
-   vec2 tc=q*(2.5/161.)+.5;
-   vec2 dx=vec2(1./161.,0.);
+   vec2 tc=nodeUV(q);
+   vec4 dx=vec4(1./plateGrid.z,0.,0.,1./plateGrid.w);
    vec4 weights=riverHeight*waveMix;
-   riverSlope=vec2(dot(weights,texture2D(modes,tc+dx)-texture2D(modes,tc-dx)),
-                   dot(weights,texture2D(modes,tc+dx.yx)-texture2D(modes,tc-dx.yx)))/.8;
+   riverSlope=vec2(dot(weights,texture2D(modes,tc+dx.xy)-texture2D(modes,tc-dx.xy)),
+                   dot(weights,texture2D(modes,tc+dx.zw)-texture2D(modes,tc-dx.zw)))*(.5*plateGrid.xy*plateGrid.zw);
  }
  #endif
  #ifdef WALL
  sideDepth=-position.y;
- float bank=texture2D(shore,q*(2.5/161.)+.5).r+sea;
+ float bank=texture2D(shore,nodeUV(q)).r+sea;
  pos.y=mix(max(bank,pos.y),bank,sideDepth);
  #else
  contactWithHull(pos,riverSlope);
@@ -944,19 +945,19 @@ export function surface(uniforms, side) {
       reflectionLaw +
       seaLookups +
       (side ? "" : projectedMirror + wake + foamOptics + petalFilm) +
-      `
+      `${plateGLSL}
  void main(){
  vec2 uv=gl_FragCoord.xy/res;
  vec3 sight=normalize(cameraPosition-pos);
  vec2 q=pos.xz;
- vec4 sh=texture2D(shore,q*(2.5/161.)+.5);
+ vec4 sh=texture2D(shore,nodeUV(q));
  float bed=sh.r+sea;
  float inland=smoothstep(.002,.07,reach.r);
  float depth=max(.0,pos.y-bed);
  {
  vec4 channel=vec4(0.);
  if(river>.5){
-   channel=texture2D(hydroField,q*(2.5/161.)+.5);
+   channel=texture2D(hydroField,nodeUV(q));
    channel.xy=threadVelocity(q,channel.xy,sh.ba,flowPhase);
  }
  vec2 velocity=mix(channel.xy*speed,reach.gb,inland);
@@ -967,7 +968,7 @@ export function surface(uniforms, side) {
    float height=pos.y-sea;
    if(inspect>3.5){
      // The mirror is never rendered in this view. Reuse its sampler.
-     vec3 field=river>.5?texture2D(reflectedLand,q/64.+.5).rgb:crestTraces(q,height);
+     vec3 field=river>.5?texture2D(reflectedLand,plateUV(q)).rgb:crestTraces(q,height);
      gl_FragColor=vec4(mix(baseColor.rgb*.57,field,.57+.4*smoothstep(.04,1.8,depth)),1.);
    }else if(inspect>2.5){
      vec2 grid=q/.8;
@@ -1098,7 +1099,7 @@ export function surface(uniforms, side) {
  if(rain>.0){
    // A footprint can cover more than one crest. Integrate small ripples
    // into unresolved slope energy rather than drawing a bright outline.
-   vec4 impact=texture2D(rainMap,q/64.+.5);
+   vec4 impact=texture2D(rainMap,plateUV(q));
    vec2 slopeRain=impact.xy-impact.zw;
    float resolved=1.-smoothstep(.028,.102,footprint);
    float impactStrength=1.-smoothstep(.26,1.14,amp)*.7;
@@ -1110,7 +1111,7 @@ export function surface(uniforms, side) {
    // Capillary waves in the wash. A pair of crests travels with the
    // arriving wave, another reflects back. Use their actual normals
    // for both paths through the film and filter at screen resolution.
-   vec4 pace=textureLod(hydroField,q/64.+.5,0.);
+   vec4 pace=textureLod(hydroField,travelUV(q),0.);
    vec2 axis=pace.gb, along=vec2(-axis.y,axis.x);
    float phase=beachPhase(q,pace.r,time);
    vec2 st=vec2(dot(q,breeze),dot(q,vec2(-breeze.y,breeze.x)));
@@ -1130,14 +1131,15 @@ export function surface(uniforms, side) {
  vec2 offset=(mat3(viewMatrix)*vec3(slope.x,0.,slope.y)).xy*vec2(res.y/res.x,1.)
     *min(.18,depth*gl_FragCoord.w*1.53)*refractBed;
  #ifdef WALL
- N=normalize(vec3(step(31.99,abs(q.x))*sign(q.x),.0,step(31.99,abs(q.y))*sign(q.y)));
+ vec2 cut=step(plateSpan.xy-.01,abs(q))*sign(q);
+ N=normalize(vec3(cut.x,.0,cut.y));
  offset=vec2(0.,.006*sight.y);
  #endif
  float bg=lensRange.w/(lensRange.y-lensRange.z*texture2D(zbuf,uv).r);
  float path=clamp((bg-1./gl_FragCoord.w)*length(cameraPosition-pos)*gl_FragCoord.w,0.,45.);
  float apparent=path;
  #ifndef WALL
- float margin=32.-max(abs(q.x),abs(q.y));
+ float margin=plateMargin(q);
  float coverage=smoothstep(.0,min(10.,.68+depth*1.14),margin)*refractBed;
  // Snell implies L(real) = n * L(apparent) for the mean surface.
  float filmPath=beach*max(.0,pos.y-sea+.16*amp)/max(.09,sight.y);
@@ -1149,7 +1151,7 @@ export function surface(uniforms, side) {
    offset*=mix(.84,.37,smoothstep(.19,.89,sight.y))*mix(.48,1.,waterColumn/max(.014,depth));
  }
  #endif
- vec2 away=(32.+sign(sight.xz)*q)/max(abs(sight.xz),vec2(.001));
+ vec2 away=(plateSpan.xy+sign(sight.xz)*q)/max(abs(sight.xz),vec2(.001));
  float exitDistance=min(away.x,away.y);
  vec2 ruv=uv+offset*smoothstep(0.,1.4,path);
  if(beach>.5 && amp>0. && refractBed>.0 && footprint<.02 && depth<.45) {
@@ -1197,9 +1199,9 @@ export function surface(uniforms, side) {
    float waterDepth=clamp(sea+reach.r-stone.y,0.,12.);
    vec2 tilt=sun.xz*inversesqrt(${waterIndex * waterIndex - 1}+sun.y*sun.y);
    vec2 entry=stone.xz+waterDepth*tilt;
-   vec2 gate=clamp(entry/64.+.5,.002,.998);
+   vec2 gate=clamp(plateUV(entry),.002,.998);
    float lit=textureLod(rainMap,gate,max(.0,log2(footprint*6.))).a;
-   lit=mix(lit,1.,smoothstep(31.6,32.1,max(abs(entry.x),abs(entry.y))));
+   lit=mix(lit,1.,smoothstep(-.4,.1,-plateMargin(entry)));
    float contrast;
    if(river>.5){
      // Distortion in a river follows the local velocity and hydraulic
@@ -1330,7 +1332,7 @@ export function surface(uniforms, side) {
    for(int i=1;i<=5;i++){
      float d=.43*float(i*i);
      vec3 hit=pos+ref*d;
-     float bankY=sea+textureLod(shore,hit.xz*(2.5/161.)+.5,0.).r;
+     float bankY=sea+textureLod(shore,nodeUV(hit.xz),0.).r;
      float solid=smoothstep(-.13,.14,bankY-hit.y);
      bankPoint=mix(bankPoint,hit,solid*(1.-occlusion));
      occlusion+=solid*(1.-occlusion);
@@ -1363,12 +1365,12 @@ export function surface(uniforms, side) {
  foam+=exp(-depth*8.)*(.04+.72*grain)*min(1.,amp*1.6);
  foam*=.46+.47*smoothstep(.48,1.1,amp);
  }
- vec4 history=texture2D(froth,q/64.+.5);
+ vec4 history=texture2D(froth,plateUV(q));
  vec2 bubbles=history.rg;
 
  if(bubbles.r>.004||bubbles.g>.01){
  vec4 passage=vec4(0.);
- if(river<.5)passage=texture2D(hydroField,q/64.+.5);
+ if(river<.5)passage=texture2D(hydroField,travelUV(q));
  float washPhase=beachPhase(q,passage.r,time);
  vec2 advection=river>.5?velocity:mix(breeze*.52,passage.gb*(.37+.65*sin(washPhase)),1.-smoothstep(.15,2.,depth));
  float cycle=fract(river>.5?flowPhase:time*.67);
@@ -1446,8 +1448,8 @@ export function surface(uniforms, side) {
    col*=1.-.29*solid;
    if(beach>.5 && amp>0. && spume>0. && footprint<.078) {
      vec3 hit=pos-sight*apparent;
-     float height=textureLod(shore,hit.xz*(2.5/161.)+.5,0.).x+sea;
-     vec4 wave=textureLod(hydroField,q/64.+.5,0.);
+     float height=textureLod(shore,nodeUV(hit.xz),0.).x+sea;
+     vec4 wave=textureLod(hydroField,travelUV(q),0.);
      float phase=beachPhase(q,wave.r,time);
      float energy=spume*min(1.,amp*2.1);
      beachWash(col,foam,q,sight,footprint,slice,pitch,(1.-smoothstep(.26,.81,contactDepth)),history.b,phase,energy,lux,

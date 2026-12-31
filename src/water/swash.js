@@ -1,3 +1,4 @@
+import { plateGLSL } from "../land/plate.mjs";
 import { canopyShade, coverageGLSL, beamBand } from "../render/canopyLight";
 // The wave surface and the residual film must have the same phase, including
 // the signed travel time across dry cells. Heights and positions are in metres.
@@ -20,13 +21,13 @@ float uprush(float h,vec4 travelAtPoint,float energy,float phase){
 // Only the column over the set contains rain. Integrate along the line
 // of sight back to the first side/top that the ray leaves. This keeps
 // a near edge sharp even when the camera dollies far into the studio.
-export const airInRain = `
+export const airInRain = `${plateGLSL}
 vec3 throughRain(vec3 lightHere,vec3 p,float wet,float sunlit,float clouds,float level){
   if(wet<=.0)return lightHere;
   vec3 ray=cameraPosition-p;
   float span=max(.01,length(ray));
   vec3 V=ray/span;
-  vec3 side=(vec3(32.,23.+level,32.)-p*sign(V))/max(abs(V),vec3(.0001));
+  vec3 side=(vec3(plateSpan.x,23.+level,plateSpan.y)-p*sign(V))/max(abs(V),vec3(.0001));
   float m=clamp(min(side.x,min(side.y,side.z)),0.,span);
   float density=.00044*wet+.0036*wet*wet*wet;
   float optical=exp(-density*m);
@@ -153,7 +154,7 @@ export const copyWithSwash =
   canopyShade +
   coverageGLSL +
   airInRain +
-  `
+  `${plateGLSL}
 uniform sampler2D opaque,zbuf,froth,noiseMap,shore,travel;
 uniform vec2 res;
 uniform mat4 clipToGround;
@@ -172,7 +173,7 @@ void main(){
     // Before rejecting pixels, compute the derivatives over each
     // complete quad. The gutter has its own coordinates and filter.
     vec2 q=surface.xz;
-    vec4 path=texture2D(trackMap,q/64.+.5);
+    vec4 path=texture2D(trackMap,plateUV(q));
     float margin=4.6*(path.g-.5);
     float angle=(path.b-.5)*6.2831853;
     float flow=dot(q,vec2(cos(angle),sin(angle)));
@@ -196,8 +197,8 @@ void main(){
     }
     if(beach>.5 && amp>.0 && h>-.05 && h<.58){
       vec2 q=surface.xz;
-      vec2 track=texture2D(froth,q/64.+.5).ba;
-      float bed=texture2D(shore,q*(2.5/161.)+.5).r;
+      vec2 track=texture2D(froth,plateUV(q)).ba;
+      float bed=texture2D(shore,nodeUV(q)).r;
       float onSand=1.-smoothstep(.015,.09,abs(h-bed));
       // A broken fringe sticks to the patch reached by the last crest.
       // Its finer structure is fixed to the beach rather than the camera.
@@ -215,7 +216,7 @@ void main(){
       if(storm>0. && fresh>.01){
         // The returning water gathers in streaks downhill. Filtered
         // off-centre taps elongate a world-space texture along the local run.
-        vec2 axis=texture2D(travel,q/64.+.5).gb;
+        vec2 axis=texture2D(travel,travelUV(q)).gb;
         vec2 uv0=q*vec2(8.7,7.9)/256.;
         vec2 step0=axis*.84/256.;
         float threads=.4*texture2D(noiseMap,uv0).r

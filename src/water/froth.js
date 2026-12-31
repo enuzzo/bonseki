@@ -1,3 +1,4 @@
+import { plateGLSL, plateIn } from "../land/plate.mjs";
 import { surfaceDrift } from "./eddy.mjs";
 import { swash } from "./swash";
 import * as T from "three";
@@ -24,7 +25,7 @@ export function foamField(r, u) {
       depthWrite: false,
       vertexShader:
         "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
-      fragmentShader: `
+      fragmentShader: `${plateGLSL}
  uniform sampler2D shore,travel,flow,froth,d0,d1,d2;
  uniform float time,amp,river,roughSea,dt,keep,speed,beach;
  uniform vec2 breeze;
@@ -33,21 +34,21 @@ export function foamField(r, u) {
  uniform float flowPhase;
  varying vec2 v;
  void main(){
-  vec2 q=(v-.5)*64.;
-  vec4 bed=texture2D(shore,q*(2.5/161.)+.5);
+  vec2 q=(v-.5)*2.*plateSpan.xy;
+  vec4 bed=texture2D(shore,nodeUV(q));
   float h=-bed.r;
   if(h<-.58){gl_FragColor=vec4(0.);return;}
-  vec4 tr=texture2D(travel,v);
+  vec4 tr=texture2D(travel,travelUV(q));
   vec2 f=vec2(0.);
   if(river>.5){
-    vec2 flowHere=texture2D(flow,q*(2.5/161.)+.5).xy;
+    vec2 flowHere=texture2D(flow,nodeUV(q)).xy;
     f=threadVelocity(q,flowHere,bed.ba,flowPhase)*speed;
   }
   float phase=beachPhase(q,tr.r,time);
   float impact=sin(phase);
   float swash=1.-smoothstep(.15,2.1,h);
   vec2 adv=river>.5?f:mix(breeze*.32,tr.gb*(.32+impact*1.28),swash);
-  vec2 from=v-clamp(adv,vec2(-4.),vec2(4.))*dt/64.;
+  vec2 from=v-clamp(adv,vec2(-4.),vec2(4.))*dt*plateSpan.zw;
   vec2 old=texture2D(froth,from).rg*keep;
   float bank=(1.-smoothstep(.04,1.3,abs(h)))*smoothstep(-.23,.09,h);
   float exposed=.23+.77*smoothstep(-.61,.62,dot(breeze,tr.gb)+.35*sin(.75*q.x+.91*q.y+.84*time));
@@ -103,6 +104,7 @@ export function foamField(r, u) {
     previous = token;
     dt.value = step;
     index ^= 1;
+    for (const film of pair) film.setSize(...plateIn(u).map(256));
     r.setRenderTarget(pair[index]);
     r.render(mesh, cam);
     r.setRenderTarget(null);

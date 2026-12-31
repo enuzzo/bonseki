@@ -1,3 +1,4 @@
+import { plate, travelSize } from "../land/plate.mjs";
 import { cascadeField } from "./cascades.mjs";
 import { populate, populationBuffers } from "../land/populate.mjs";
 import { shoalTops } from "./soundings.mjs";
@@ -10,7 +11,18 @@ let writer, token, solids;
 let skinSent = false;
 const footprints = new WeakMap();
 self.onmessage = ({
-  data: { field, id, river, coast, seed, batch, recycle, population, passage },
+  data: {
+    field,
+    size,
+    id,
+    river,
+    coast,
+    seed,
+    batch,
+    recycle,
+    population,
+    passage,
+  },
 }) => {
   if (passage) {
     self.postMessage({ passage: surveyPassage(passage) });
@@ -29,6 +41,7 @@ self.onmessage = ({
           grid.map((y) => y - s.level),
           s.springs,
           banks,
+          plate(s),
         )
       : null;
     if (basin) {
@@ -41,6 +54,7 @@ self.onmessage = ({
       solids,
       packet.ways.piers,
       footprints,
+      plate(s),
     );
     const buffers = populationBuffers(packet);
     if (basin) {
@@ -66,20 +80,22 @@ self.onmessage = ({
     return;
   }
   writer = null;
+  const p = plate(size);
   token = id;
   if (coast) {
+    // Wave fronts are traced on a square. It covers the longer side.
+    const side = Math.max(p.width, p.length);
     const map = bakeShoreMap(
-      (x, z) =>
-        field[Math.round((z + 32) * 2.5) * 161 + Math.round((x + 32) * 2.5)],
-      64,
-      128,
+      (x, z) => field[p.node(x, z)],
+      side,
+      travelSize(p),
     );
     const travel = map.travel.image.data;
     self.postMessage({ id, travel }, [travel.buffer]);
   }
   if (river) {
-    const { result } = current(field);
-    writer = surfaceWriter(result, seed);
+    const { result } = current(field, p);
+    writer = surfaceWriter(result, seed, p);
     const frame = writer(0);
     self.postMessage({ id, flow: result, frame }, [frame.data.buffer]);
   }

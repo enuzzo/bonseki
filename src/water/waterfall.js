@@ -1,6 +1,7 @@
 import { appendCurtain, appendSpray, falling } from "./overfall.mjs";
 import { meshHeight } from "../render/ground-ray.mjs";
 import * as T from "three";
+import { plateIn } from "../land/plate.mjs";
 
 // Arc coordinates use flight time. The same texture markers therefore
 // accelerate naturally towards the plunge pool instead of sliding on a wall.
@@ -224,7 +225,7 @@ export function waterfall(scene, un) {
     const drops = [],
       launch = [],
       sizePhase = [];
-    const bed = meshHeight(ground);
+    const bed = meshHeight(ground, plateIn(un));
     const fans = { origins: [], arcs: [], uv: [], crest: [], indices: [] };
     // A project may feed dozens of notches. Keep a single batch,
     // distributing the tessellation budget over the working outlets.

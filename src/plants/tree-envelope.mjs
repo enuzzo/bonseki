@@ -1,3 +1,4 @@
+import { plate } from "../land/plate.mjs";
 import { eave, frame } from "../streets/lot.mjs";
 const { abs, sin, cos, min, max } = Math;
 
@@ -67,7 +68,7 @@ export function crownBoxes(packets, extents, first) {
   return boxes;
 }
 
-export function treeClearance(houses, extents) {
+export function treeClearance(houses, extents, p = plate()) {
   const lots = houses.map((h) => frame(h, eave(h)));
   return (t) => {
     // Apply the same nonuniform scale and bearing as growTrees. Pad for
@@ -139,10 +140,10 @@ export function treeClearance(houses, extents) {
     }
     return (x, z) => {
       if (
-        x + left < -31.985 ||
-        z + top < -31.985 ||
-        x + right > 31.985 ||
-        z + bottom > 31.985
+        x + left < 0.015 - p.hx ||
+        z + top < 0.015 - p.hz ||
+        x + right > p.hx - 0.015 ||
+        z + bottom > p.hz - 0.015
       )
         return false;
       return !lots.some((f) => touches(f, x, z));

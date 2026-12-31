@@ -6,10 +6,16 @@ import { beside, canal } from "../land/canal.mjs";
 const { max, min, abs, ceil, sqrt, atan2 } = Math;
 
 const blocks = [0xaeaba0, 0x9f9a8e, 0xb9b3a6, 0x928f86, 0xa89f8a, 0xc0bbaf];
-export const culvert = { face: 29.3, end: 31.96, span: 2.9, rise: 1.15 };
+export const culvert = (p) => ({
+  face: p.hz - 2.7,
+  end: p.hz - 0.04,
+  span: 2.9,
+  rise: 1.15,
+});
 
 // x of a wall of the canal where it passes a given z.
-export function wallAt(side, z, line = beside(side * canal.half)) {
+export function wallAt(side, z, p) {
+  const line = beside(side * canal.half, p);
   for (let i = 1; i < line.length; i++) {
     const [a, b] = line[i - 1],
       [c, d] = line[i];
@@ -20,10 +26,10 @@ export function wallAt(side, z, line = beside(side * canal.half)) {
 }
 
 // "way" is +1 or -1: which end of the board.
-export function headwall(g, way, top, sea) {
-  const { face, end, span, rise } = culvert;
+export function headwall(g, way, top, sea, p) {
+  const { face, end, span, rise } = culvert(p);
   const walls = [-1, 1]
-    .map((s) => (z) => wallAt(s, z * way))
+    .map((s) => (z) => wallAt(s, z * way, p))
     .sort((a, b) => a(face) - b(face));
   const [left, right] = walls;
   const x0 = left(face) - 0.25,

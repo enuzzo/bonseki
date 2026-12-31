@@ -1,17 +1,18 @@
+import { plate } from "../land/plate.mjs";
 // Surface-only correction in the spare BA channels of the shoreline map.
 // Leave the worker's depth-integrated discharge and the hull support intact.
 // Thicknesses and velocities are in metres and reference m/s respectively.
 const { hypot, exp, min, max, floor, ceil } = Math;
-export function wakeMap(field, flow, rocks, n = 161) {
-  const dx = 64 / (n - 1);
+export function wakeMap(field, flow, rocks, p = plate()) {
+  const { nx: n, nz: rows, pitch: dx } = p;
   let active = 0,
     altered = 0;
   for (let j = 2; j < field.length; j += 4) field[j] = field[j + 1] = 0;
   if (!flow || !rocks.length) return { active, altered };
   for (const [x, z, D, height] of rocks) {
-    const X = (x + 32) / dx,
-      Z = (z + 32) / dx;
-    if (X < 0 || Z < 0 || X >= n - 1 || Z >= n - 1) continue;
+    const X = (x + p.hx) / dx,
+      Z = (z + p.hz) / dx;
+    if (X < 0 || Z < 0 || X >= n - 1 || Z >= rows - 1) continue;
     const ij = floor(X) + n * floor(Z);
     const a = X % 1,
       b = Z % 1;
@@ -38,7 +39,7 @@ export function wakeMap(field, flow, rocks, n = 161) {
     active++;
     for (
       let r = max(0, floor(Z) - radius);
-      r <= min(n - 1, ceil(Z) + radius);
+      r <= min(rows - 1, ceil(Z) + radius);
       r++
     )
       for (

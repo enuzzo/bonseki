@@ -1,5 +1,6 @@
+import { plateGLSL } from "../land/plate.mjs";
 import { wakeSamples } from "./helm.mjs";
-export const wake = `
+export const wake = `${plateGLSL}
 uniform sampler2D reflectionMap;
 uniform vec4 vessel;
 uniform vec3 drive;
@@ -123,7 +124,7 @@ void boatWater(inout vec3 col,inout vec3 env,vec2 q,vec2 slope,float grain,float
  }
  float bow=(1.-smoothstep(.018,.28,abs(dist-.056-.092*(grain-.5))))*smoothstep(.33,2.4,l.x);
  if(river>.5){
-   vec2 current=texture2D(hydroField,q*(2.5/161.)+.5).xy*speed;
+   vec2 current=texture2D(hydroField,nodeUV(q)).xy*speed;
    float upstream=max(0.,-dot(current,p)/max(.4,length(p)));
    float ripple=1.-smoothstep(.015,.18,abs(dist-.081+.045*(grain-.5)));
    col=mix(col,vec3(.69,.85,.86)*lux,min(.58,ripple*upstream*(.22+.69*grain)));

@@ -9,6 +9,7 @@ import {
   maxBytes,
 } from "../../src/app/project-file.mjs";
 import { initial } from "../../src/app/setup.mjs";
+import { plate } from "../../src/land/plate.mjs";
 import { obstacle, dimensions, styles } from "../../src/streets/lot.mjs";
 import { stand, closest } from "../../src/render/optics.mjs";
 const ids = new Set();
@@ -16,13 +17,17 @@ for (const p of places) {
   assert(!ids.has(p.id));
   ids.add(p.id);
   for (const h of p.state.houses)
-    assert.equal(obstacle(h, p.state.houses, h.id), "", p.id + " " + h.id);
+    assert.equal(
+      obstacle(h, p.state.houses, h.id, plate(p.state)),
+      "",
+      p.id + " " + h.id,
+    );
   assert.deepEqual(decodeProject(encodeProject(p.name, p.state, p.pose)), {
     name: p.name,
     state: p.state,
     pose: p.pose,
   });
-  assert.deepEqual(readFrame(p.pose), p.pose);
+  assert.deepEqual(readFrame(p.pose, plate(p.state)), p.pose);
   assert.deepEqual(readState(p.state), p.state);
 }
 const extreme = {

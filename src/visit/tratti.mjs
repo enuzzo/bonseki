@@ -1,6 +1,7 @@
 // Costruzione offline. Ogni tratto separa due superfici realmente visibili
 // dalla posa iniziale. Il disegno inviato al visitatore è solo vettoriale.
 import { Matrix4, MathUtils, PerspectiveCamera, Vector3 } from "three";
+import { plate } from "../land/plate.mjs";
 import { elevation } from "../land/bathymetry.mjs";
 import { cascadeField } from "../water/cascades.mjs";
 import { appendCurtain, falling } from "../water/overfall.mjs";
@@ -50,29 +51,27 @@ function specimen(i) {
 export function model(s) {
   // Come in oceanLab.rebuild, la griglia ha coordinate e quote Float32.
   // Nelle ricette di places gli unici pennelli sono spianata e colore.
-  const grid = Float32Array.from({ length: 161 ** 2 }, (_, i) =>
-    elevation(
-      s,
-      Math.fround((i % 161) * 0.4 - 32),
-      Math.fround(floor(i / 161) * 0.4 - 32),
-    ),
+  const p = plate(s),
+    { nx, nz, density } = p;
+  const grid = Float32Array.from({ length: p.size }, (_, i) =>
+    elevation(s, Math.fround(p.x(i % nx)), Math.fround(p.z(floor(i / nx)))),
   );
   for (const [x, z, r, , tool, power, soft, alt] of s.marks) {
     if (tool === 6) continue;
     if (tool !== 4) throw Error("Pennello del luogo non supportato: " + tool);
     for (
-      let j = max(0, floor((z + 32 - r) * 2.5));
-      j <= min(160, (z + 32 + r) * 2.5);
+      let j = max(0, floor((z + p.hz - r) * density));
+      j <= min(nz - 1, (z + p.hz + r) * density);
       j++
     )
       for (
-        let i = max(0, floor((x + 32 - r) * 2.5));
-        i <= min(160, (x + 32 + r) * 2.5);
+        let i = max(0, floor((x + p.hx - r) * density));
+        i <= min(nx - 1, (x + p.hx + r) * density);
         i++
       ) {
-        const d = hypot(i * 0.4 - 32 - x, j * 0.4 - 32 - z) / r;
+        const d = hypot(p.x(i) - x, p.z(j) - z) / r;
         if (d < 1) {
-          const k = i + j * 161;
+          const k = i + j * nx;
           grid[k] = MathUtils.clamp(
             grid[k] +
               (alt - grid[k]) *
@@ -90,6 +89,7 @@ export function model(s) {
         grid.map((y) => y - s.level),
         s.springs,
         banks,
+        p,
       )
     : { map: null, falls: [] };
   const catalogue = surveyForms(s),
@@ -105,7 +105,7 @@ export function model(s) {
   };
 }
 
-function plate({ pose, state: s }) {
+function sheetFor({ pose, state: s }) {
   const aspect = 1000 / 776,
     aim = new Vector3(...pose.target),
     eye = new Vector3(...pose.eye);
@@ -189,34 +189,35 @@ function plate({ pose, state: s }) {
   // Il terreno e l'acqua del fiume condividono la diagonale di PlaneGeometry.
   // Solo dopo il test di profondità si recuperano quota e maschera delle vie.
   function land({ grid, cascade, ways }) {
+    const p = plate(s),
+      { nx, nz } = p;
     const point = project();
     const sheet = Array.from(grid, (h, k) => {
-      const x = (k % 161) * 0.4 - 32,
-        z = floor(k / 161) * 0.4 - 32;
+      const x = p.x(k % nx),
+        z = p.z(floor(k / nx));
       return [point(x, h, z), point(x, s.level + (cascade?.[4 * k] ?? 0), z)];
     });
-    for (let i = 0; i < 160; i++)
-      for (let j = 0; j < 160; j++) {
-        const k = i + 161 * j;
+    for (let i = 0; i < nx - 1; i++)
+      for (let j = 0; j < nz - 1; j++) {
+        const k = i + nx * j;
         for (let h = 0; h < 2; h++)
           quad(
-            sheet[k + 161][h],
+            sheet[k + nx][h],
             sheet[k][h],
             sheet[k + 1][h],
-            sheet[k + 162][h],
+            sheet[k + nx + 1][h],
             soil + h,
           );
       }
     const base = grid.reduce((a, b) => min(a, b), Infinity) - (s.slice ?? 1.6);
-    for (const [side, [first, step]] of [
-      [0, 1],
-      [0, 161],
-      [160, 161],
-      [25760, 1],
+    for (const [side, [first, step, cells]] of [
+      [0, 1, nx - 1],
+      [0, nx, nz - 1],
+      [nx - 1, nx, nz - 1],
+      [nx * (nz - 1), 1, nx - 1],
     ].entries()) {
-      const wall = (k) =>
-        point((k % 161) * 0.4 - 32, base, floor(k / 161) * 0.4 - 32);
-      for (let i = 0; i < 160; i++) {
+      const wall = (k) => point(p.x(k % nx), base, p.z(floor(k / nx)));
+      for (let i = 0; i < cells; i++) {
         const k = first + i * step;
         quad(
           sheet[k][0],
@@ -238,10 +239,16 @@ function plate({ pose, state: s }) {
     }
     const e = camera.matrixWorld.elements,
       mask = ways.mask;
-    const packed = mask?.length === 4 * 1024 ** 2;
+    const [across, along] = p.map(1024),
+      grain = across / p.width;
+    const packed = mask?.length === 4 * across * along;
     // Il canale rosso unisce terra, assi e lastre. Gli ultimi due hanno
     // già una mesh, anche sui tratti sollevati che lasciano visibile il suolo.
-    const earth = trackField(s.paths.filter((p) => p.paving === 0));
+    const earth = trackField(
+      s.paths.filter((way) => way.paving === 0),
+      1024,
+      p,
+    );
     for (let k = 0; k < label.length; k++) {
       if (label[k] !== soil) continue;
       const x = ((k % W) + 0.5 - W / 2) / focus,
@@ -252,8 +259,8 @@ function plate({ pose, state: s }) {
       if (!mask) continue;
       const X = eye.x + (x * e[0] + y * e[4] - e[8]) / z,
         Z = eye.z + (x * e[2] + y * e[6] - e[10]) / z;
-      const p = floor((X + 32) * 16) + 1024 * floor((Z + 32) * 16);
-      if ((packed && mask[4 * p + 1] >= 128) || earth?.[p] > 64)
+      const at = floor((X + p.hx) * grain) + across * floor((Z + p.hz) * grain);
+      if ((packed && mask[4 * at + 1] >= 128) || earth?.[at] > 64)
         label[k] = road;
     }
   }
@@ -612,7 +619,7 @@ function paths(graph, index) {
 }
 export function tratti(place) {
   return {
-    layers: contours(plate(place))
+    layers: contours(sheetFor(place))
       .map((graph, i) => ({ name: names[i], paths: paths(graph, i) }))
       .filter((l) => l.paths.length),
   };

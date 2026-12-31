@@ -1,3 +1,4 @@
+import { plateGLSL } from "../land/plate.mjs";
 import * as T from "three";
 import { dimensionsOf } from "../streets/lot.mjs";
 
@@ -39,12 +40,12 @@ export function beacons(root, uniforms) {
         world=p.xz;
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
-      fragmentShader: `
+      fragmentShader: `${plateGLSL}
       varying vec3 local;
       varying vec2 world;
       void main(){
         float core=exp(-5.*local.y*local.y);
-        float edge=1.-smoothstep(30.,32.,max(abs(world.x),abs(world.y)));
+        float edge=smoothstep(0.,2.,plateMargin(world));
         float air=local.z*core*edge*pow(max(0.,1.-local.x),2.)*smoothstep(.0,.049,local.x);
         gl_FragColor=vec4(1.,.79,.49,air);
         #include <colorspace_fragment>
