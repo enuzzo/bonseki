@@ -26,7 +26,7 @@ export const neutral = {
 // Sun and sky of a clear day, shared by every film.
 const daylight = {
   key: 2.3,
-  fill: 0.5,
+  fill: 0.8,
   zenith: 0xc2d9ff,
   ground: 0x9a8a74,
   curve: 2,

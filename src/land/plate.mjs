@@ -14,7 +14,7 @@ const usual = 41000,
 
 // Metres of air over the plate, in steps, so that adding a floor seldom lays a
 // new one. The first holds everything up to a ten-floor block on a hill.
-const skies = [44, 90, 170, 330];
+export const skies = [44, 90, 170, 330];
 const headroom = (s) =>
   skies.find((air) => air >= highest(s.houses) + 8) ?? skies.at(-1);
 

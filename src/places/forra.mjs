@@ -76,6 +76,7 @@ export const forra = {
   id: "forra",
   name: "La forra",
   state: readState({
+    stage: 1,
     type: 2,
     seed,
     landform: 2,

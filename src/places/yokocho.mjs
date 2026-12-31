@@ -251,6 +251,7 @@ export function neonQuarter(seed = 900) {
     film: 1,
     macro: 0,
     theme: 9,
+    stage: 3,
     shade: 71,
     amber: 19,
     contact: 96,

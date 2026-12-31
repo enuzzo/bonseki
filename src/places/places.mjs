@@ -48,7 +48,7 @@ const sow = (seed, plants) =>
     ),
   );
 function place(id, name, eye, target, pin, world, formerly) {
-  const state = readState(world);
+  const state = readState({ stage: 1, ...world });
   return {
     id,
     name,
@@ -273,6 +273,7 @@ export const places = [
     [-0.36, 1.15, -11.8],
     [-1, 0, -12],
     {
+      stage: 2,
       type: 0,
       bed: 0,
       seed: 12,
@@ -344,6 +345,7 @@ export const places = [
     [11, 6.6, -10],
     [13, 9, -11],
     {
+      stage: 2,
       seed: 78,
       type: 2,
       bed: 2,

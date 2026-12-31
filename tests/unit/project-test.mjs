@@ -86,7 +86,8 @@ assert.deepEqual(
 );
 assert.deepEqual(
   readState({ type: 0, seed: 1, extra: true, inline: "garbage" }),
-  initial,
+  // Made before the panoramas: it keeps the plain colour it was made on.
+  { ...initial, stage: 0 },
 );
 assert.equal(titleFor("  Alice\n e   Bruno \r"), "Alice e Bruno");
 assert.equal(Array.from(titleFor("🌸".repeat(90))).length, 50);

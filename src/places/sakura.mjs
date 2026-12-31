@@ -238,6 +238,7 @@ export function sakuraStreet(size = { width: 56, length: 128, pitch: 0.4 }) {
     leafFall: 90,
     // The blue hour, when the lanterns and the water say the most.
     theme: 2,
+    stage: 3,
     hour: 18.6,
     direct: 74,
     cloud: 12,

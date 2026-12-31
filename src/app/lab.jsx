@@ -36,6 +36,7 @@ import "./lab.css";
 import { Choice, Morph, Reveal } from "./menus";
 import { plate } from "../land/plate.mjs";
 import { films } from "../render/film.mjs";
+import { stages as backdrops } from "../render/backdrop.js";
 import { oceanLab } from "../render/oceanLab";
 import { listening } from "./listening.mjs";
 import { openLibrary } from "./library";
@@ -1079,6 +1080,7 @@ function App({ book }) {
                 ...(i === 3 ? { tide: 4, wind: 19 } : {}),
               }))}
               {row("cloud", "Nuvolosità", 0, 100, "%")}
+              {row("haze", "Foschia", 0, 100, "%")}
               {select(
                 "film",
                 "Pellicola",
@@ -1206,6 +1208,7 @@ function App({ book }) {
               {!!(s.houses.length || s.paths.length || s.boatMode) &&
                 row("wear", "Patina", 0, 100, "%")}
               {row("shade", "Ombra della base", 0, 100, "%")}
+              {select("stage", "Sfondo", backdrops)}
               {row("slice", "Spessore terra", 0.5, 6, " m", 0.1)}
               <div className="swatches">
                 {moods.map((v, i) => (
@@ -1214,7 +1217,7 @@ function App({ book }) {
                     className={i === active ? "chosen" : ""}
                     aria-pressed={i === active}
                     onClick={() => {
-                      change({ theme: i });
+                      change({ theme: i, stage: 0 });
                       if (i === 6 || i === 7)
                         requestAnimationFrame(() => {
                           document
@@ -1249,7 +1252,7 @@ function App({ book }) {
                   </button>
                 </>
               )}
-              <button onClick={() => change({ theme: -1 })}>
+              <button onClick={() => change({ theme: -1, stage: 0 })}>
                 Predefinito ambiente
               </button>
             </>

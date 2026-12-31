@@ -58,6 +58,7 @@ const rules = {
   film: [0, films.length - 1, true],
   edges: [0, 2, true],
   theme: [-1, 9, true],
+  stage: [0, 4, true],
   cut: [0, 1, true],
   boardSeed: [0, 99999, true],
   landform: [0, 5, true],
@@ -224,6 +225,8 @@ export function readState(src) {
     const [lo, hi, int] = rules[name] || [0, 100];
     out[name] = number(src[name], lo, hi, name, int);
   }
+  // Projects from before the panoramas keep the colour they were made on.
+  if (!Object.hasOwn(src, "stage")) out.stage = 0;
   if (src.other != null) {
     check(object(src.other), "altra metà del giorno");
     out.other = {};

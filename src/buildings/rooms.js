@@ -122,6 +122,21 @@ vec2 plateOf(vec3 p){
  float s=3.5/(3.5+p.z);
  return vec2(.5+p.x*s/4.63,.5-(p.y-1.35)*s/2.7);
 }
+// What people screw into their lamps: mostly warm, some neutral, the bare
+// white tube of a kitchen, now and then a coloured strip behind a shelf.
+vec3 bulb(float draw,float by){
+ if(draw<.5)return mix(vec3(1.22,.88,.56),vec3(1.12,.93,.74),by);
+ if(draw<.76)return mix(vec3(1.05,.97,.86),vec3(1.,.99,.95),by);
+ if(draw<.94)return mix(vec3(.93,1.,1.04),vec3(.84,.98,1.14),by);
+ return by<.4?vec3(1.12,.62,.92):by<.75?vec3(.68,.8,1.3):vec3(1.25,.68,.4);
+}
+// The walls were photographed white or nearly so; tenants paint them.
+vec3 paint(float draw,float by){
+ if(draw<.42)return vec3(1.);
+ vec3 c=draw<.54?vec3(.98,.9,.72):draw<.65?vec3(.74,.84,.72):draw<.75?vec3(.72,.82,.92):
+  draw<.84?vec3(.93,.72,.6):draw<.92?vec3(.62,.66,.68):vec3(.95,.8,.82);
+ return mix(vec3(1.),c,.55+.45*by);
+}
 vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
  vec3 eye=normalize(cameraPosition-houseP);
  float reach=distance(cameraPosition,houseP);
@@ -173,6 +188,10 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
  float dayLod=max(0.,lod-3.);
  vec3 byLamp=textureLod(roomShell,where,lod+.58).rgb;
  vec3 toDay=textureLod(roomRelight,where,dayLod).rgb;
+ if(!office&&!shop){
+   float high=step(.08,p.y)*(1.-smoothstep(2.5,2.62,p.y));
+   byLamp*=mix(vec3(1.),paint(dice(vec3(seed*271.,layer+9.,3.)).x,r.w),high);
+ }
  if(lod<3.4){
    int first=int(layer+.5)*2;
    float open=1.,last=-9.;
@@ -207,15 +226,23 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
  // ------------------------------------------------------- who is at home
  float night=1.-smoothstep(.05,.81,daylight);
  float home=smoothstep(.22,.26,seed);
- float lit=litRooms*home*mix(office||shop?.5:.0,1.,night);
- vec3 hue=office?mix(vec3(1.,.97,.9),vec3(.9,.99,1.08),r.y):mix(vec3(1.1,.93,.76),vec3(1.,.98,.95),r.y);
- vec3 lamp=hue*lit*(shop?1.5:office?.95+.35*r.x:.62+.75*r.x*r.x);
+ // Under a low sky people reach for the switch in the middle of the day: one
+ // home in three when it is grey, more when it rains, hardly any in the sun.
+ float gloom=smoothstep(.4,.95,overcast)*(1.-night);
+ float early=smoothstep(-.03,.03,.03+.5*gloom-mod(seed*7.31+r.w,1.));
+ float use=office||shop?.5+.4*gloom:.8*early;
+ float lit=litRooms*home*mix(use,1.,night);
+ vec4 taste=dice(vec3(seed*389.,layer*3.+1.,room.y*11.));
+ vec3 hue=office?mix(vec3(1.,.97,.9),vec3(.9,.99,1.08),r.y):bulb(taste.x,r.y);
+ // From one small lamp in a corner to every light in the house.
+ float power=taste.y<.22?.3+.2*r.x:taste.y>.86?1.35:.62+.6*r.x*r.x;
+ vec3 lamp=hue*lit*(shop?1.5:office?.95+.35*r.x:power);
  // A screen left on in the dark.
  vec3 glare=(!office&&home<.5&&r.w>.72)?vec3(.16,.3,.62)*(.5+r.x)*night*litRooms:vec3(0.);
  vec3 inside=byDay*(incident*.6+glare+.01)+byLamp*lamp;
 
  vec3 plain=textureLod(roomShell,vec3(.5,.5,layer),9.).rgb;
- plain*=incident*.6+.01+vec3(1.,.95,.86)*.76*litRooms*mix(office||shop?.5:.0,1.,night)*(shop?1.5:office?1.1:.87);
+ plain*=incident*.6+.01+vec3(1.,.95,.86)*.76*litRooms*mix(use,1.,night)*(shop?1.5:office?1.1:.87);
 
  // ----------------------------------------------- blinds, nets, curtains
  vec3 veil=textureLod(roomShell,vec3(.5,.5,layer),8.).rgb*lamp*1.15+glare*.12;

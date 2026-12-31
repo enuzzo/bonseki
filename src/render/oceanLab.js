@@ -78,6 +78,9 @@ import { floorLight } from "./lightfield.mjs";
 import { swellPatterns } from "../water/foam-film.mjs";
 import { foamField } from "../water/froth";
 import { miniatureLens } from "./lens";
+import { airOver } from "./weather.mjs";
+import { bounce } from "./bounce.js";
+import { backdrop } from "./backdrop.js";
 import { loadFilm, lookOf, neutral } from "./film.mjs";
 import { palmLeaf, palmStem } from "../plants/canopy.mjs";
 import { palmSurface } from "../plants/palm-surface";
@@ -632,6 +635,14 @@ export function oceanLab(
   sun.shadow.bias = -0.000098;
   sun.shadow.radius = 1.26;
   un.solarDepth = solarDepth(sun);
+  // What fills the air: sun and sky as radiance, density and its height.
+  un.solarMatrix = { value: sun.shadow.matrix };
+  un.keyLight = { value: new T.Vector3() };
+  un.fillLight = { value: new T.Vector3() };
+  un.skyAbove = { value: new T.Vector3() };
+  un.skyBelow = { value: new T.Vector3() };
+  const secondLight = bounce(r, scene, un, sun);
+  un.airShape = { value: new T.Vector4(0, 10, 0, 44) };
   const projectPool = projectLight(un, sun);
   sun.castShadow = true;
   const props = new T.Group();
@@ -695,6 +706,8 @@ export function oceanLab(
     get: vessel.travel,
     configurable: true,
   });
+  const horizon = backdrop();
+  un.backdrop = horizon.uniforms;
   const photograph = miniatureLens(r, un);
   // Only the workbench tries a look that is not one of the films.
   let trial = null;
@@ -1665,6 +1678,9 @@ export function oceanLab(
         "weather",
         "cloud",
         "clarity",
+        "film",
+        "stage",
+        "haze",
       ].every((k) => prior[k] === s[k])
     )
       return;
@@ -1786,6 +1802,28 @@ export function oceanLab(
       .lerp(new T.Color(0x99bdfc), 1 - day);
     un.light.value.lerp(new T.Color(sunset ? 0xffa252 : 0xffced1), golden);
     sun.color.copy(un.light.value);
+    un.keyLight.value.setFromColor(sun.color).multiplyScalar(sun.intensity);
+    un.fillLight.value
+      .setFromColor(sky.color)
+      .multiplyScalar(sky.intensity / PI);
+    un.skyAbove.value.setFromColor(sky.color).multiplyScalar(sky.intensity);
+    un.skyBelow.value
+      .setFromColor(sky.groundColor)
+      .multiplyScalar(sky.intensity);
+    un.skyDome.value.copy(un.skyAbove.value);
+    un.airShape.value.fromArray(airOver(ground, s, { golden, level: s.level }));
+    horizon.set(s.stage, { day, golden, cloud });
+    // By day the camera opens up for a shaded street; at night it stays dark.
+    photograph.film.metering.value.set(
+      T.MathUtils.lerp(-4.7, -2.45, day),
+      T.MathUtils.lerp(0.25, 0.62, day),
+      T.MathUtils.lerp(0.5, 1.7, day),
+    );
+    photograph.air.dust.value =
+      ((s.haze ?? 40) / 40) *
+      (1 - cloud) *
+      (s.weather > 1 ? 0 : 1) *
+      T.MathUtils.lerp(0.25, 1, day);
     un.sky.value
       .set(0x4ca3df)
       .lerp(new T.Color(0xf7a274), 1 - T.MathUtils.smoothstep(alt, 0, 0.43))
@@ -2415,10 +2453,7 @@ export function oceanLab(
     un.eye.value.copy(camera.position).sub(ctl.target).normalize();
     if (api.tool === 8) builder.draw(dirty, !hand.active && !reveal);
     const cuttings = annual(forms, forest, un.season.value, grove, !reveal);
-    survey(
-      resurvey,
-      !reveal && (cuttings || flurry.visible || raining || un.snow.value > 0),
-    );
+    survey(resurvey, !reveal);
     resurvey = false;
     const shadows = r.shadowMap.needsUpdate;
     r.shadowMap.needsUpdate = false;
@@ -2546,7 +2581,11 @@ export function oceanLab(
       }
       un.streetMirror.value = pavement.texture;
     }
+    // The light that fills the block of air catches up while nothing moves.
+    if (!reveal && secondLight.stale() && secondLight.refresh(false, s.level))
+      dirty = true;
     if (dirty) {
+      const relit = r.shadowMap.needsUpdate;
       camera.layers.set(0);
       r.setRenderTarget(target);
       cacheBeam.value = !reveal && liveFoliage && props.visible;
@@ -2555,9 +2594,11 @@ export function oceanLab(
       } finally {
         cacheBeam.value = false;
       }
+      if (!reveal && relit) secondLight.refresh(true, s.level);
       village.countVisible();
       un.opaque.value = shelterLight(
         r,
+        un,
         camera,
         reveal ? 0 : un.occlude.value,
         un.showTrack.value > 1.5,

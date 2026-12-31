@@ -52,6 +52,10 @@ export const initial = {
   turf: 77,
   roots: 74,
   theme: -1,
+  // What stands behind the model, see render/backdrop.js.
+  stage: 1,
+  // How much air there is between the lens and the things, 40 a clear day.
+  haze: 40,
   boardSeed: 0,
   cut: 0,
   figure: 74,

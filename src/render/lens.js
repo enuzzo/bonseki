@@ -1,6 +1,7 @@
 import { optics } from "./optics.mjs";
 import * as T from "three";
 import { filmShader, filmUniforms } from "./film.mjs";
+import { air } from "./air.js";
 
 // Convert the hardware depth to inverse axial distance once. This is linear
 // in the stored value. The tilted plane is linear in screen Y in that space.
@@ -59,56 +60,76 @@ float radiusAt(vec2 uv) {
   return clamp(defocus,-plane.z,plane.z);
 }
 `;
+// How far the blur of something near can spill, gathered on a coarse grid so
+// that a sharp pixel knows about a wide disc that covers it from the side.
+const spill =
+  shared +
+  `
+void main(){
+  vec2 uv=gl_FragCoord.xy*8./res;
+  float near=0.,far=0.;
+  for(int j=0;j<7;j++)for(int i=0;i<7;i++){
+    vec2 at=(vec2(float(i),float(j))-3.)/3.;
+    float r=radiusAt(uv+at*plane.z/res);
+    near=max(near,r*step(length(at)*plane.z-6.,r));
+    far=max(far,-r);
+  }
+  gl_FragColor=vec4(near,far,0.,1.);
+}`;
 // Half-resolution near coverage and far colour have different visibility rules.
 // Each near sample spreads by its OWN radius. Behind it we reconstruct the
 // background, rejecting sharper foreground occluders. All blending is linear.
+// The taps lie on a sunflower, so a bright window opens into an even disc.
+const taps = 52;
 const layers =
   shared +
   `
+uniform sampler2D spilled;
 layout(location=1) out vec4 foreground;
 void main(){
   vec2 uv=gl_FragCoord.xy*2./res;
   float r=radiusAt(uv);
-  float spacing=min(2.,max(1.,plane.z*.4));
-  vec2 shift=vec2(spacing)/res;
-  vec4 around=vec4(radiusAt(uv+shift),radiusAt(uv-shift),
-                   radiusAt(uv+vec2(shift.x,-shift.y)),radiusAt(uv+vec2(-shift.x,shift.y)));
-  float nearest=max(max(around.x,around.y),max(around.z,around.w));
+  float nearest=texture2D(spilled,uv).r;
+  float disk=max(1.45,-r);
+  float wide=max(disk,nearest);
   if(abs(r)<1.55 && nearest<1.8){
     gl_FragColor=shot(uv);
     foreground=vec4(0.);
     return;
   }
-  vec4 farSum=vec4(0.);
-  float total=0.;
+  vec4 farSum=shot(uv)*.6;
+  float total=.6;
   vec3 front=vec3(0.);
   float coverage=0.;
-  float disk=max(1.45,abs(r));
-  float cell=spacing*spacing/3.14159265;
-  for (int j=-2;j<=2;j++) for(int i=-2;i<=2;i++){
-    vec2 delta=vec2(float(i),float(j))*spacing;
-    float dist=length(delta);
-    vec2 tap=uv+delta/res;
+  float cell=wide*wide/${taps}.;
+  float gap=max(.82,.62*sqrt(cell));
+  float turn=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  for(int i=0;i<${taps};i++){
+    float dist=sqrt((float(i)+.5)/${taps}.)*wide;
+    float a=float(i)*2.39996323+turn*.12;
+    vec2 tap=uv+vec2(cos(a),sin(a))*dist/res;
     float t=radiusAt(tap);
     vec4 rgba=shot(tap);
-    float nearWeight=smoothstep(dist-.82,dist+.82,t)*smoothstep(1.5,2.4,t)
+    float nearWeight=smoothstep(dist-gap,dist+gap,t)*smoothstep(1.5,2.4,t)
                         *cell/max(2.25,t*t);
     front+=nearWeight*rgba.rgb;
     coverage+=nearWeight*rgba.a;
-    float visible=1.-smoothstep(.42,1.64,t-min(0.,r));
-    float farWeight=visible*smoothstep(dist-.95,dist+.95,disk);
+    // Far light reaches this pixel only if its own disc is wide enough.
+    float visible=(1.-smoothstep(.42,1.64,t-min(0.,r)))*mix(1.,smoothstep(dist-gap-1.,dist+gap,-t),.75);
+    float farWeight=visible*smoothstep(dist-gap,dist+gap,disk);
     farSum+=rgba*farWeight;
     total+=farWeight;
   }
   foreground=vec4(front/max(1.,coverage),min(1.,coverage));
-  gl_FragColor=total>.001?farSum/total:shot(uv);
+  gl_FragColor=farSum/total;
 }`;
 const composite =
   filmShader +
   shared +
   `
-uniform sampler2D background,foreground;
-uniform float guide;
+uniform sampler2D background,foreground,stray,meter;
+uniform vec3 metering; // the level it aims at in stops, how far, the most
+uniform float guide,veil;
 uniform vec3 reticle;
 void main(){
   vec2 uv=gl_FragCoord.xy/res;
@@ -131,6 +152,9 @@ void main(){
     pixel=mix(pixel,bg,smoothstep(1.58,2.6,size));
     pixel=fg+pixel*(1.-fg.a);
   }
+  // Some light always strays in the glass. It carries no threshold: only what
+  // is far brighter than the rest is seen to glow.
+  if(guide<.5)pixel=mix(pixel,texture2D(stray,uv),veil);
   if(guide>.5 && pixel.a>.8){
     float band=1.-smoothstep(.5,1.2,size);
     float l=dot(pixel.rgb,vec3(.2126,.7152,.0722));
@@ -145,7 +169,10 @@ void main(){
   // Coverage is premultiplied in linear light. Convert the colour alone,
   // then restore premultiplication for the browser's transparent canvas.
   vec3 light=pixel.rgb/max(.0001,pixel.a);
-  if(guide<.5)light=develop(light,gl_FragCoord.xy);
+  if(guide<.5){
+    float stops=(metering.x-texture2D(meter,vec2(.5)).r)*metering.y;
+    light=develop(light*exp2(clamp(stops,-.7,metering.z)),gl_FragCoord.xy);
+  }
   gl_FragColor=vec4(light,pixel.a);
   #include <colorspace_fragment>
   gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(1.))*pixel.a;
@@ -167,8 +194,17 @@ export function miniatureLens(renderer, un) {
     minFilter: T.NearestFilter,
     magFilter: T.NearestFilter,
   });
+  const reach = new T.WebGLRenderTarget(1, 1, {
+    depthBuffer: false,
+    type: T.HalfFloatType,
+  });
   const uniforms = {
     film: { value: film.texture },
+    spilled: { value: reach.texture },
+    stray: { value: null },
+    veil: { value: 0.045 },
+    meter: { value: null },
+    metering: { value: new T.Vector3(-2.6, 0.6, 1.5) },
     distances: { value: film.depthTexture },
     support: un.support,
     res: un.res,
@@ -201,7 +237,17 @@ export function miniatureLens(renderer, un) {
     quad.frustumCulled = false;
     return quad;
   }
-  const gather = pass(layers),
+  const atmosphere = air(renderer, un, {
+    distances: uniforms.distances,
+    clipToWorld: { value: new T.Matrix4() },
+    lensRange: uniforms.lensRange,
+    plane: uniforms.plane,
+    optic: uniforms.optic,
+    res: un.res,
+    ...un.backdrop,
+  });
+  const collect = pass(spill),
+    gather = pass(layers),
     resolve = pass(composite);
   // Pin a point on the visible surface, not a screen coordinate. Only one
   // pixel is drawn per tap and the CPU never waits for a depth readback.
@@ -246,11 +292,12 @@ export function miniatureLens(renderer, un) {
     const { x, y } = un.res.value;
     film.setSize(x, y);
     blur.setSize(Math.ceil(x / 2), Math.ceil(y / 2));
+    reach.setSize(Math.ceil(x / 8), Math.ceil(y / 8));
     uniforms.guide.value = Number(guide);
     uniforms.plane.value.set(
       distance,
       offset,
-      scale ? Math.min(5.15, y * 0.0047) : 0,
+      scale ? y * 0.017 : 0,
       following && un.drive.value.x >= 0 ? un.eye.value.y : 0,
     );
     uniforms.optic.value.set(
@@ -266,6 +313,13 @@ export function miniatureLens(renderer, un) {
       view.matrixWorldInverse,
     );
     canPick = true;
+    atmosphere.uniforms.clipToWorld.value
+      .copy(uniforms.worldToClip.value)
+      .invert();
+    const breathed = atmosphere.develop(film, view, x, y);
+    uniforms.film.value = breathed.film;
+    uniforms.stray.value = breathed.stray;
+    uniforms.meter.value = breathed.meter;
     if (guide) {
       const cursor = uniforms.reticle.value;
       cursor.set(anchor.x * x, anchor.y * y, renderer.getPixelRatio());
@@ -284,13 +338,17 @@ export function miniatureLens(renderer, un) {
     }
     uniforms.anchor.value.copy(anchor);
     if (scale) {
+      renderer.setRenderTarget(reach);
+      renderer.render(collect, camera);
       renderer.setRenderTarget(blur);
       renderer.render(gather, camera);
     }
     renderer.setRenderTarget(null);
     renderer.render(resolve, camera);
+    if (!guide) atmosphere.float(view, center);
   }
   render.film = uniforms;
+  render.air = atmosphere.uniforms;
   render.edges = (samples) => {
     if (film.samples === samples) return;
     film.dispose();

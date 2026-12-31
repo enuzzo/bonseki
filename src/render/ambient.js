@@ -1,4 +1,7 @@
 import * as T from "three";
+import { plateGLSL } from "../land/plate.mjs";
+import { bounced } from "./bounce.js";
+import { canopyShade } from "./canopyLight.js";
 // Local sky visibility from the depth of the opaque plate. Work in metres,
 // and cache the result with the geometry: ripples and moving crowns should
 // not re-run the estimator on a stationary camera.
@@ -14,6 +17,7 @@ const estimate =
   z +
   `
 uniform float localOcclusion;
+uniform mat4 viewToWorld;
 // Use the shorter of the one-sided derivatives to avoid tilting the
 // normal at a silhouette. UVs, the eye and the projection use one basis.
 vec3 slope(ivec2 p,ivec2 d,vec3 ray,vec2 pitch,float o){
@@ -58,13 +62,45 @@ void main() {
    shade+=max(0.,angle-.067)*vis*vis;
    sp=mat2(-.737368879,.675490294,-.675490294,-.737368879)*sp;
  }
- gl_FragColor=vec4(min(1.,shade*.275),0.,0.,1.);
+ gl_FragColor=vec4(min(1.,shade*.275),(mat3(viewToWorld)*normal)*.5+.5);
 }
 `;
 const apply =
   z +
   `
 uniform sampler2D lit,shade;
+${plateGLSL}
+${bounced}
+${canopyShade}
+uniform highp sampler2DShadow solarDepth;
+uniform mat4 solarMatrix,viewToWorld;
+uniform vec3 keyLight,skyAbove,skyBelow,sun;
+// The materials have already been lit by the sun and by an even sky. Work out
+// how much of each they received, and give them the sky and the neighbours that
+// they really have. What is brighter than a white wall could be shines by
+// itself, and keeps its light.
+vec3 relight(vec3 c,vec3 site,vec3 n){
+  float sky;
+  vec3 near;
+  float sure=lightAround(site,n,sky,near);
+  if(sure<=0.)return c;
+  vec3 s=site+n*.03;
+  vec4 q=solarMatrix*vec4(s,1.);
+  vec3 t=q.xyz/q.w;
+  vec2 arm=vec2(.00036);
+  float open=.25*(texture(solarDepth,vec3(t.xy+arm,t.z-.0002))+
+    texture(solarDepth,vec3(t.xy-arm,t.z-.0002))+
+    texture(solarDepth,vec3(t.xy+arm*vec2(1.,-1.),t.z-.0002))+
+    texture(solarDepth,vec3(t.xy-arm*vec2(1.,-1.),t.z-.0002)));
+  if(canopyPower>0.)open*=1.-canopyPower*underLeaves(s,1.5);
+  vec3 key=keyLight*max(0.,dot(n,sun))*open;
+  vec3 dome=mix(skyBelow,skyAbove,.5+.5*n.y);
+  vec3 before=key+dome,after=key+dome*(.1+.98*sky)+near*4.4;
+  const vec3 y=vec3(.3,.55,.15);
+  float white=.3*dot(before,y),shown=dot(c,y);
+  vec3 owed=c*min(1.,white/max(shown,.00001));
+  return c+owed*(mix(vec3(1.),after/max(before,vec3(.0001)),sure)-1.);
+}
 uniform float power, localOcclusion;
 float neighbor(ivec2 p,ivec2 d,float self,float z,float metric){
  ivec2 x=clamp(p+d,ivec2(0),ivec2(size)-1);
@@ -88,6 +124,10 @@ void main(){
    // Let very bright lamps stay emissive. Sky/background alpha and the
    // resolved depth must stay exact for Snell, occlusion picks and focus.
    float luminous=smoothstep(.72,1.,dot(colour.rgb,vec3(.32,.55,.13)));
+   vec2 pitch=glass.xy*2./size;
+   vec3 site=(viewToWorld*vec4(vec3(gl_FragCoord.xy*pitch-glass.xy,-1.)*z,1.)).xyz;
+   vec3 n=normalize(texelFetch(shade,p,0).gba*2.-1.);
+   colour.rgb=relight(colour.rgb,site,n);
    colour.rgb*=1.-power*(1.-.86*luminous)*vec3(.868,.898,.92)*recessed;
  }
  gl_FragColor=colour;
@@ -100,7 +140,6 @@ export function nearShade(target) {
   });
   const visibility = new T.WebGLRenderTarget(1, 1, {
     depthBuffer: false,
-    format: T.RedFormat,
   });
   const shared = {
     plane: { value: target.depthTexture },
@@ -110,7 +149,29 @@ export function nearShade(target) {
     shade: { value: visibility.texture },
     localOcclusion: { value: 0 },
     power: { value: 1 },
+    viewToWorld: { value: null },
   };
+  // The light of the scene arrives by reference, whenever it is ready.
+  const borrow = [
+    "plateSpan",
+    "plateGrid",
+    "plateSky",
+    "probeCells",
+    "probeRise",
+    "probeOpen",
+    "probeWarm",
+    "probeLean",
+    "probePower",
+    "crownDepth",
+    "crownMatrix",
+    "canopyPower",
+    "solarDepth",
+    "solarMatrix",
+    "keyLight",
+    "skyAbove",
+    "skyBelow",
+    "sun",
+  ];
   const screen = new T.PlaneGeometry(2, 2);
   const surface = (fragmentShader) => {
     const mesh = new T.Mesh(
@@ -128,7 +189,9 @@ export function nearShade(target) {
   };
   const project = surface(estimate),
     resolve = surface(apply);
-  function paint(renderer, view, amount, urban = false) {
+  function paint(renderer, un, view, amount, urban = false) {
+    for (const name of borrow) shared[name] ??= un[name];
+    shared.viewToWorld.value = view.matrixWorld;
     shared.localOcclusion.value = urban ? 1 : 0;
     if (!(amount > 0)) return target.texture;
     const w = target.width,
