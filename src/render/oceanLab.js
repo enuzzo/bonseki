@@ -19,6 +19,7 @@ import { lilyLeaf, waterFlower } from "../plants/watergarden.mjs";
 import { ribbonRosette } from "../reef/eelgrass.mjs";
 import { crushed } from "../land/striation";
 import { litPlane } from "./lit-plane";
+import { rockFace } from "./rock-face.js";
 import { swimmers } from "../life/waterlife";
 import { annualFall } from "../plants/petals";
 import { snowfall } from "../weather/snowfall";
@@ -351,6 +352,7 @@ export function oceanLab(
       mesh.geometry = slab(p);
     }
     ({ pigment, channelWear, position: positions } = bed.geometry.attributes);
+    face.level();
     bases = new Float32Array(p.size);
     for (let i = 0; i < 4; i++) {
       sides.children[i].geometry.dispose();
@@ -1288,6 +1290,12 @@ export function oceanLab(
       litPlane(cacheSunFraction(material, cacheBeam), un.solarDepth),
       un,
     );
+  const face = rockFace(scene, un, bed, (material) =>
+    throughWater(
+      litPlane(cacheSunFraction(material, cacheBeam), un.solarDepth),
+      un,
+    ),
+  );
   const boundsOf = (g) => {
     if (!g.boundingBox) g.computeBoundingBox();
     return [...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray()];
@@ -1405,7 +1413,10 @@ export function oceanLab(
     blocks,
     obstacles,
     boulders: stones,
+    cliff,
   }) {
+    face.set(cliff);
+    canvas.dataset.rock = String((cliff?.mesh?.index.length ?? 0) / 3);
     grove++;
     if (exposure || basinMap) {
       if (exposure) channelWear.array.set(exposure);
@@ -1667,6 +1678,7 @@ export function oceanLab(
         "density",
         "landform",
         "rockiness",
+        "rock",
         "growth",
         "turf",
         "roots",
@@ -1742,6 +1754,7 @@ export function oceanLab(
       (s.springs !== prior.springs ||
         s.density !== prior.density ||
         s.rockiness !== prior.rockiness ||
+        s.rock !== prior.rock ||
         s.growth !== prior.growth ||
         s.turf !== prior.turf ||
         s.roots !== prior.roots ||
@@ -1946,7 +1959,7 @@ export function oceanLab(
         terrainMaterial,
       ][v];
       props.visible = v < 2 || v === 4;
-      village.root.visible = props.visible;
+      village.root.visible = face.root.visible = props.visible;
       un.refractBed.value = reveal || s.opticalDepth === false ? 0 : 1;
       un.inspect.value = v;
 

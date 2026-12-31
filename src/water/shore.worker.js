@@ -56,6 +56,10 @@ self.onmessage = ({
       footprints,
       plate(s),
     );
+    const solid = packet.cliff?.tops;
+    if (solid)
+      for (let i = 0; i < solid.length; i++)
+        if (solid[i] > packet.tops[i]) packet.tops[i] = solid[i];
     const buffers = populationBuffers(packet);
     if (basin) {
       packet.basin = basin;

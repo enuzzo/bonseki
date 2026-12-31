@@ -62,6 +62,9 @@ export const initial = {
   islands: 2,
   landform: 0,
   rockiness: 64,
+  // Which rock the steep ground is made of (src/land/lithology.mjs); 0 is the
+  // ground of the first releases, with blocks dropped on it.
+  rock: 0,
   relief: 4,
   clarity: 84,
   polarizer: 0,

@@ -1,0 +1,39 @@
+// The rocks a place can be made of. A rock is a set of rules, not a texture:
+// how it splits, how its corners wear, what falls at its foot and what colour
+// it is when fresh, weathered, wet or stained. Lengths are metres, angles
+// degrees, colours linear.
+//
+// joints: two steep families and the sheets that follow the hill. `turn` is
+// measured from the direction the hillside faces, `dip` from the vertical for
+// the steep families and from the horizontal for the sheets, `gap` is the
+// median distance between planes and `spread` its log-normal deviation.
+export const granodiorite = {
+  name: "Granodiorite",
+  joints: [
+    { turn: 17, dip: 4, gap: 1.5, spread: 0.45 },
+    { turn: 101, dip: -5, gap: 1.7, spread: 0.45 },
+    { dip: 16, gap: 1.35, spread: 0.55 },
+  ],
+  // How far joints stop short of each other: 0 cuts everything at the same
+  // spacing, 1 leaves whole faces of several metres beside shattered zones.
+  massive: 0.8,
+  // Radius of a corner on the wall, and as a part of the block where weather
+  // or waves have worked on it longest.
+  corner: [0.022, 0.06],
+  worn: 0.24,
+  rubble: { largest: 3.4, median: 0.8, angle: 34 },
+  tones: {
+    fresh: [0.42, 0.41, 0.39],
+    weathered: [0.33, 0.3, 0.25],
+    stain: [0.34, 0.2, 0.105],
+    soil: [0.075, 0.056, 0.034],
+  },
+};
+
+// The number kept in a project. 0 is the ground of the first releases, with
+// blocks dropped on it.
+export const rocks = [null, granodiorite];
+export const rockOf = (s) =>
+  (s.rockiness ?? 64) > 0 && !(s.bed === 5 && !s.islands)
+    ? (rocks[s.rock ?? 0] ?? null)
+    : null;

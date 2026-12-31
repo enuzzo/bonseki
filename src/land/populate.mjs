@@ -14,6 +14,7 @@ import { Object3D, Color } from "three";
 import { pebbleIndex, coast } from "./pebble-index.mjs";
 import { contactField, poolColours, streetGlow } from "../render/contact.mjs";
 import { outcrops } from "./crag.mjs";
+import { cliff } from "./cliff.mjs";
 import { gardenLayout, growPalm } from "../plants/garden.mjs";
 import { torrentBank } from "../water/torrent-bank.mjs";
 import { meshHeight } from "../render/ground-ray.mjs";
@@ -42,7 +43,7 @@ export function populate({
   // Leave a strip free along the cut, then spread over the rest.
   const across = (r, strip) => r * (p.width - 2 * strip) - (p.hx - strip),
     along = (r, strip) => r * (p.length - 2 * strip) - (p.hz - strip);
-  const surfaceAt = gridSampler(grid, p);
+  let surfaceAt = gridSampler(grid, p);
   const lots = pathObstacles(s);
   const stage =
     cascade && s.springs?.length
@@ -107,6 +108,12 @@ export function populate({
         );
       }
   }
+  // Bare rock comes after houses and roads, which were laid on the ground as it
+  // was modelled, and before everything that grows, which stands on the rock.
+  const rock = cliff(s, surfaceAt, blocked);
+  if (rock.mesh) surfaceAt = rock.stand;
+  for (const { x, z, wide } of rock.rubble ?? [])
+    shadeFoot(x, z, 0.1 + 1.15 * wide, 0.9);
   const alluvial = s.bed === 4;
   const tropics = s.type < 2;
   const growth = (s.growth ?? 74) / 100;
@@ -440,7 +447,7 @@ export function populate({
         growPalm(x, y, z, i, H, az, w, scale, rand, add, shadeFoot);
       }
   }
-  const allTrees = wildTrees(s, surfaceAt);
+  const allTrees = wildTrees(s, surfaceAt, rock.mesh ? rock.barren : undefined);
   const trees = allTrees.filter(
     (t) =>
       !garden.reserved(t.x, t.z) &&
@@ -475,7 +482,7 @@ export function populate({
     garden.meadowBed,
   );
   const planted = garden.emit(add, shadeFoot, skipTint);
-  let blocks = outcrops(s, surfaceAt, add);
+  let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {
     // outcrops counts candidates, excluding shoreline gravel. Report
     // retained blocks when some candidates were vetoed by the stream.
@@ -572,6 +579,9 @@ export function populate({
       ? poolColours(spill?.data, district, ways, known, surfaceAt)
       : spill?.data,
     blocks,
+    cliff: rock.mesh
+      ? { mesh: rock.mesh, sink: rock.sink, tops: rock.tops }
+      : null,
     treeCount: groups
       .slice(treeStart)
       .reduce((a, b) => a + b.length, groups[12].length),
@@ -593,6 +603,7 @@ export function populationBuffers({
   district = [],
   glow,
   spill,
+  cliff: rock,
 }) {
   const list = [
     ...bankBuffers(bank),
@@ -602,6 +613,12 @@ export function populationBuffers({
     flowers.buffer,
   ];
   if (exposure) list.push(exposure.buffer);
+  if (rock)
+    list.push(
+      ...Object.values(rock.mesh).map((a) => a.buffer),
+      rock.sink.buffer,
+      rock.tops.buffer,
+    );
   if (clasts) list.push(clasts.buffer);
   const court = ways?.courtyard?.mesh;
   if (court)

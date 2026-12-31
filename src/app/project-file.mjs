@@ -1,3 +1,4 @@
+import { rocks } from "../land/lithology.mjs";
 import { initial, springLimit } from "./setup.mjs";
 import { distances, pitches, plate, sides } from "../land/plate.mjs";
 import { home } from "../streets/lot.mjs";
@@ -59,6 +60,7 @@ const rules = {
   edges: [0, 2, true],
   theme: [-1, 9, true],
   stage: [0, 4, true],
+  rock: [0, rocks.length - 1, true],
   cut: [0, 1, true],
   boardSeed: [0, 99999, true],
   landform: [0, 5, true],
