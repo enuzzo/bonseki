@@ -9,6 +9,7 @@ import { readState } from "../../src/app/project-file.mjs";
 import { gridSampler } from "../../src/land/populate.mjs";
 import { elevation } from "../../src/land/bathymetry.mjs";
 import { plate } from "../../src/land/plate.mjs";
+import { roadArea } from "../../src/streets/ways.mjs";
 import { onStairs } from "../../src/streets/stairs.mjs";
 import {
   setOut,
@@ -155,4 +156,35 @@ console.log(`Oggetti: ${set.props.length / STRIDE} posati, ${lamps} luci`);
   assert.equal(names.filter((n) => n === "meguro_bridge").length, 1);
   assert.equal(names.filter((n) => n === "meguro_barrier").length, 2);
   assert.ok(!names.includes("red_deck"));
+}
+
+// Along the canal the railings run without a gap, and nothing the city has
+// fixed to its walls stands in a street.
+{
+  const city = readState(sakuraStreet()),
+    bed = (x, z) => elevation(city, x, z),
+    { standing } = connections(city, bed, () => {}),
+    of = (test) => standing.filter(([name]) => test.test(name)),
+    ends = of(/^rail_(blue|brown)(_b)?$/).flatMap(
+      ([, x, , z, turn, , , , , long]) => {
+        assert.ok(long < 0 && long > -1.45, `a bay ${-2 * long} m long`);
+        const [u, w] = [Math.cos(turn) * long, -Math.sin(turn) * long];
+        return [
+          [x - u, z - w],
+          [x + u, z + w],
+        ];
+      },
+    );
+  const loose = ends.filter(
+    ([x, z], i) =>
+      !ends.some(([u, v], j) => i !== j && Math.hypot(u - x, v - z) < 0.03),
+  );
+  assert.ok(ends.length > 200, `${ends.length / 2} bays`);
+  // Two loose ends to a run: a dozen of runs on the quays, two rails a bridge.
+  assert.ok(loose.length < 60, `${loose.length} loose ends`);
+  const street = roadArea(city.paths, plate(city));
+  for (const [name, x, , z] of of(/^(ladder|culvert|rail_end|lifebuoy)/))
+    assert.ok(!street(x, z, 0), `${name} stands in a street`);
+  for (const name of ["ladder", "culvert", "rail_end", "rail_end_stone"])
+    assert.ok(of(new RegExp(`^${name}$`)).length > 1, name);
 }

@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 folder, name = Path(sys.argv[1]), sys.argv[2]
 out = Path(__file__).resolve().parent.parent / "src/props"
@@ -83,6 +83,25 @@ normal = np.asarray(Image.open(folder / "normal.png").convert("RGB"))
 orm = np.asarray(Image.open(folder / "orm.png").convert("RGB"), np.float32)
 rgb = colour[..., :3] * (0.35 + 0.65 * orm[..., :1] / 255)
 cut = colour[..., 3].min() < 250
+# tone.json beside the set calms what came out too bright or too gaudy:
+# {"object": [saturation, brightness]}, over the part of the atlas it uses.
+if (folder / "tone.json").exists():
+    tone = json.loads((folder / "tone.json").read_text())
+    tall, wide = rgb.shape[:2]
+    keep = np.ones((tall, wide, 2), np.float32)
+    for node in nodes:
+        if node["name"] not in tone:
+            continue
+        (piece,) = gltf["meshes"][node["mesh"]]["primitives"]
+        spot = read(piece["attributes"]["TEXCOORD_0"]) * (wide, tall)
+        mask = Image.new("L", (wide, tall))
+        pen = ImageDraw.Draw(mask)
+        for face in read(piece["indices"]).reshape(-1, 3):
+            pen.polygon([tuple(map(float, spot[k])) for k in face], fill=255)
+        inside = np.asarray(mask.filter(ImageFilter.MaxFilter(9))) > 0
+        keep[inside] = np.minimum(keep[inside], tone[node["name"]])
+    grey = rgb @ np.float32([0.2126, 0.7152, 0.0722])[:, None]
+    rgb = ((grey + (rgb - grey) * keep[..., :1]) * keep[..., 1:]).clip(0, 255)
 sheet = np.dstack([rgb, colour[..., 3]]) if cut else rgb
 Image.fromarray(sheet.round().astype("u1")).save(out / f"{name}-colour.webp", quality=88, method=6, exact=True)
 relief = np.dstack([normal[..., 0], normal[..., 1], orm[..., 1].round().astype("u1")])

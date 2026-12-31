@@ -10,6 +10,8 @@ import lanternsColour from "./lanterns-colour.webp";
 import lanternsRelief from "./lanterns-relief.webp";
 import polesColour from "./poles-colour.webp";
 import polesRelief from "./poles-relief.webp";
+import railingsColour from "./railings-colour.webp";
+import railingsRelief from "./railings-relief.webp";
 import terraceColour from "./terrace-colour.webp";
 import terraceRelief from "./terrace-relief.webp";
 import gardenColour from "./garden-colour.webp";
@@ -35,6 +37,12 @@ const files = {
     colour: polesColour,
     relief: polesRelief,
     lamps: "1.",
+  },
+  railings: {
+    shapes: new URL("./railings.bin", import.meta.url),
+    colour: railingsColour,
+    relief: railingsRelief,
+    cut: true,
   },
   terrace: {
     shapes: new URL("./terrace.bin", import.meta.url),
@@ -69,12 +77,12 @@ export function showProps(scene, un, dress, repaint) {
     current = null;
 
   function material(name) {
-    const { leaves, lamps } = files[name],
+    const { leaves, lamps, cut = leaves } = files[name],
       relief = { value: null };
     const m = new T.MeshStandardMaterial({
       map: new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1),
       side: T.DoubleSide,
-      alphaTest: leaves ? 0.43 : 0,
+      alphaTest: cut ? 0.43 : 0,
     });
     m.customProgramCacheKey = () => "props-" + name;
     m.onBeforeCompile = (s) => {
@@ -159,8 +167,8 @@ export function showProps(scene, un, dress, repaint) {
     const depth = new T.MeshDepthMaterial({
       depthPacking: T.RGBADepthPacking,
       side: T.DoubleSide,
-      map: leaves ? m.map : null,
-      alphaTest: leaves ? 0.43 : 0,
+      map: cut ? m.map : null,
+      alphaTest: cut ? 0.43 : 0,
     });
     return { m, depth, relief };
   }
@@ -179,7 +187,7 @@ export function showProps(scene, un, dress, repaint) {
       look = material(name);
     look.m.map = colour;
     look.m.vertexColors = Object.values(shapes).some((a) => a.tint);
-    if (f.leaves) look.depth.map = colour;
+    if (f.leaves || f.cut) look.depth.map = colour;
     look.relief.value = relief;
     const forms = {};
     for (const [k, a] of Object.entries(shapes)) {

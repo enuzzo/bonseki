@@ -295,18 +295,37 @@ function canalBridge(g, q, a, b, r, bed, foot, support, rail, clear) {
     blade(s * (deck - 0.29), 0.256, -0.404, 0.058, MAT.steel, 0x405964);
     if (!rail) continue;
     const x = s * (deck - 0.098);
-    for (const y of [0.29, 0.58, 0.815])
-      blade(
-        x,
-        y > 0.8 ? 0.098 : 0.044,
-        y,
-        y > 0.8 ? 0.064 : 0.043,
-        MAT.metal,
-        paint,
-      );
+    if (clear) {
+      // The railing of the quay goes on over the water, front to the walkers.
+      const bays = max(1, round((length - 0.3) / 2)),
+        stop = (i) =>
+          p3(
+            station((0.15 + ((length - 0.3) * i) / bays) / length),
+            s * (deck - 0.13),
+            0.063,
+          );
+      for (let i = 0; i < bays; i++) {
+        const [u, v] = [stop(i), stop(i + 1)];
+        g.bay(
+          (i * 3 + s + round(length * 7)) % 8 ? "rail_blue" : "rail_blue_b",
+          ...(s > 0 === (a !== 0) ? [v, u] : [u, v]),
+          2,
+        );
+      }
+    } else
+      for (const y of [0.29, 0.58, 0.815])
+        blade(
+          x,
+          y > 0.8 ? 0.098 : 0.044,
+          y,
+          y > 0.8 ? 0.064 : 0.043,
+          MAT.metal,
+          paint,
+        );
     for (let i = 0; i <= n; i++) {
       const p = station((0.095 + ((length - 0.19) * i) / n) / length);
       const steel = i === 0 || i === n;
+      if (clear && !steel) continue;
       const pt = (y) => p3(p, x, y);
       const w = steel ? 0.129 : 0.08;
       g.rod(pt(0.05), pt(0.886), w, MAT.metal, paint, 6);
