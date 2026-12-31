@@ -77,6 +77,7 @@ export const MAT = {
   soffit: 69,
   glow: 70,
   step: 72,
+  quay: 73,
   boarded: 74,
   boardwalk: 75,
 };
@@ -510,7 +511,8 @@ export function joinery(seed = 1, detail = false) {
       { id, box: detail },
     );
   }
-  function box(x, y, z, w, h, d, m, col, shade = 1) {
+  // `chart` gives a point its place on a picture larger than the block.
+  function box(x, y, z, w, h, d, m, col, shade = 1, chart = null) {
     if (w < 0.00001 || d < 0.00001 || h < 0.00001) return;
     const l = x - w / 2,
       r = x + w / 2,
@@ -519,6 +521,8 @@ export function joinery(seed = 1, detail = false) {
       k = z - d / 2,
       f = z + d / 2;
     const opts = { id: random(), shade, box: detail };
+    const side = (...at) =>
+      face(...at, m, col, chart ? { ...opts, mapAt: at.map(chart) } : opts);
     const a = [l, b, f],
       b1 = [r, b, f],
       c1 = [r, t, f],
@@ -527,12 +531,12 @@ export function joinery(seed = 1, detail = false) {
       g = [r, b, k],
       i = [r, t, k],
       j = [l, t, k];
-    face(a, b1, c1, d1, m, col, opts);
-    face(g, e, j, i, m, col, opts);
-    face(b1, g, i, c1, m, col, opts);
-    face(e, a, d1, j, m, col, opts);
-    face(d1, c1, i, j, m, col, opts);
-    face(e, g, b1, a, m, col, opts);
+    side(a, b1, c1, d1);
+    side(g, e, j, i);
+    side(b1, g, i, c1);
+    side(e, a, d1, j);
+    side(d1, c1, i, j);
+    side(e, g, b1, a);
   }
   function rod(a, b, w, m, col, sides = 4, ratio = 1) {
     const dir = unit(sub(b, a));

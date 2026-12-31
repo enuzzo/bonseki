@@ -90,11 +90,32 @@ def scanned(folder, name):
     return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (relief * 255).round().astype("u1")
 
 
+def stains(path):
+    """What water has written on a wall, against its cleanest parts. It repeats
+    sideways only: the top is the coping and the bottom is under water. Where the
+    others hold relief, this one says how rough: algae shine, dry lime does not."""
+    im = Image.open(path).convert("RGB").resize((round(SIDE / (1 - BAND)), SIDE), Image.LANCZOS)
+    lit = np.log((np.asarray(im, float) / 255) ** 2.2 + 0.004)
+    # The slow drift of the light goes, sideways only.
+    broad = lit.mean(0, keepdims=True)
+    broad = soften(np.pad(broad, ((0, 0), (SIDE, SIDE), (0, 0)), "symmetric"), SIDE / 5)[:, SIDE:-SIDE]
+    lit = close(lit - broad)
+    lit -= np.percentile(lit, 72, axis=(0, 1))
+    grey = lit @ [0.3, 0.55, 0.15]
+    ratio = np.exp(np.clip(lit, -2.6, 0.6))
+    low = np.linspace(0, 1, SIDE)[:, None]
+    wet = np.clip((low - 0.72) / 0.2, 0, 1) * np.clip(-grey / 0.8, 0, 1)
+    print(f"{path.stem}: contrast {grey.std():.2f}")
+    rough = 0.5 * (1 - 0.6 * wet)
+    return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (rough * 255).round().astype("u1")
+
+
 def main(folder, out="src/render/surfaces"):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     pairs = [sheet(Path(folder) / f"{n}.png") for n in NAMES]
     pairs += [scanned(Path(folder), n) for n in SCANS]
+    pairs.append(stains(Path(folder) / "colature.png"))
     with tempfile.TemporaryDirectory() as tmp:
         for name, i, q in (("colour", 0, 82), ("relief", 1, 80)):
             png = Path(tmp) / f"{name}.png"

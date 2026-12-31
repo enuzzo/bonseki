@@ -1,12 +1,12 @@
-// Twelve photographed surfaces that every built thing and every rock can wear.
+// Thirteen photographed surfaces that every built thing and every rock can wear.
 // They say how a point differs from its surroundings, not what colour it is:
-// a green wall and a pink one share one plaster. The last three are scans from
-// Poly Haven (CC0). Made by tools/surfaces.py.
+// a green wall and a pink one share one plaster. Three are scans from Poly Haven
+// (CC0). Made by tools/surfaces.py.
 import * as T from "three";
 import colourURL from "./surfaces/colour.webp";
 import reliefURL from "./surfaces/relief.webp";
 
-const LAYERS = 12;
+const LAYERS = 13;
 function stack(data, side) {
   const t = new T.DataArrayTexture(data, side, side, LAYERS);
   t.colorSpace = T.SRGBColorSpace;
@@ -65,7 +65,8 @@ export function surfaces(arrived) {
 
 // Layers: 0 plaster, 1 wood, 2 stone, 3 fired clay, 4 asphalt, 5 concrete,
 // 6 rock, 7 painted metal, 8 dry earth with grass, 9 concrete cast between
-// boards, 10 a weathered boardwalk, 11 bark of a cherry.
+// boards, 10 a weathered boardwalk, 11 bark of a cherry, 12 the stains of a
+// canal wall, which hang from the coping and repeat only sideways.
 export const skin = `
 #ifndef SKIN
 #define SKIN
@@ -81,6 +82,18 @@ vec4 skinRead(vec2 uv,float layer,float drift,vec2 dx,vec2 dy){
   vec4 a=textureGrad(skins,vec3(uv+fract(vec2(.7548,.5698)*i),layer),dx,dy);
   vec4 b=textureGrad(skins,vec3(uv+fract(vec2(.7548,.5698)*(i+1.)),layer),dx,dy);
   return mix(a,b,f);
+}
+// x in metres along the wall, y from the coping (0) to the water (1).
+vec4 stains(vec2 at){
+  vec2 uv=vec2(at.x/4.6,clamp(at.y*.86,.004,.996));
+  vec2 dx=dFdx(uv),dy=dFdy(uv);
+  float k=uv.x*.6,i=floor(k),f=smoothstep(.3,.7,k-i);
+  // Every few metres another part of the picture, sometimes mirrored.
+  vec2 a=vec2(mod(i,2.)<1.?1.:-1.,.7548*i),b=vec2(-a.x,.7548*(i+1.));
+  vec4 one=textureGrad(skins,vec3(uv.x*a.x+a.y,uv.y,12.),dx*vec2(a.x,1.),dy*vec2(a.x,1.));
+  vec4 two=textureGrad(skins,vec3(uv.x*b.x+b.y,uv.y,12.),dx*vec2(b.x,1.),dy*vec2(b.x,1.));
+  vec4 t=mix(one,two,f);
+  return mix(vec4(1.),vec4(t.rgb*2.,2.*t.a),skinned);
 }
 // rgb multiplies the colour; a is the height in metres. slope is how the
 // height changes from this pixel to the next ones, for bumped().

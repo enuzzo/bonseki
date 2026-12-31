@@ -120,6 +120,8 @@ ${roomView}
 const pigment = `
 #include <color_fragment>
 float kind=floor(faceUV.z+.5), key=faceUV.w;
+bool quay=kind==73.;
+if(quay)kind=43.;
 bool wetCap=kind==66., outdoorCase=kind==67., ceiling=kind==69., stepped=kind==72.;
 if(ceiling)kind=14.;
 if(stepped)kind=10.;
@@ -343,6 +345,12 @@ if(wears>=0){
   diffuseColor.rgb*=mix(vec3(1.),seen.rgb,worn);
   shine*=1.+worn*clamp(seen.a/skinDeep[wears],-.4,.4);
   lean*=worn;
+}
+if(quay){
+  // What rain, tide and algae have written on the wall of a canal.
+  vec4 past=stains(faceUV.xy);
+  diffuseColor.rgb*=past.rgb;
+  shine*=1.+1.5*(1.-past.a);
 }
 if(snow>0.&&kind!=5.&&kind!=6.&&kind!=9.){
  vec3 n=inverseTransformDirection(normalize(vNormal),viewMatrix);

@@ -52,7 +52,22 @@ function masonry(g, q, side, top, sea) {
       y,
       (p[2] + r[2]) / 2,
       atan2(r[0] - p[0], r[2] - p[2]),
-      () => g.box(side * depth * 0.5, 0, 0, depth, h, len - 0.012, m, c, shade),
+      () =>
+        g.box(
+          side * depth * 0.5,
+          0,
+          0,
+          depth,
+          h,
+          len - 0.012,
+          m,
+          c,
+          shade,
+          // Metres along the wall; from the coping, 0, to the water, 1.
+          m === MAT.quay
+            ? ([, v, w]) => [(from + to) / 2 + w, (top - y - v) / (top - sea)]
+            : null,
+        ),
     );
   };
   for (let at = 0; at < length; at += 1.4)
@@ -70,7 +85,6 @@ function masonry(g, q, side, top, sea) {
   for (let row = 0; row < rows; row++) {
     const y = top - 0.16 - (row + 0.5) * course,
       out = 0.021 * row;
-    const damp = max(0, min(1, (sea + 1.15 - y) / 1.1));
     for (let at = row % 2 ? -0.36 : 0, j = 0; at < length; at += 0.72, j++) {
       const n = (row * 7 + j * 5 + floor(at * 0.31)) % blocks.length;
       const proud = 0.014 * sin(j * 9.17 + row * 2.7);
@@ -81,9 +95,9 @@ function masonry(g, q, side, top, sea) {
         course - 0.012,
         out + proud,
         0.34,
-        MAT.cutStone,
+        MAT.quay,
         blocks[n],
-        (1.02 - 0.014 * row) * (1 - 0.42 * damp),
+        1.02 - 0.014 * row,
       );
       if (row === 4 && j % 9 === 4) {
         const p = station(at + 0.36);
