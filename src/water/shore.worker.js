@@ -1,7 +1,7 @@
 import { plate, travelSize } from "../land/plate.mjs";
 import { cascadeField } from "./cascades.mjs";
 import { populate, populationBuffers } from "../land/populate.mjs";
-import { shoalTops } from "./soundings.mjs";
+import { overRock, shoalTops } from "./soundings.mjs";
 import { reefSkin } from "../reef/reef-skin.mjs";
 import { surfaceWriter } from "./river.mjs";
 import { current } from "./current.mjs";
@@ -49,17 +49,16 @@ self.onmessage = ({
       population.banks = banks;
     }
     const packet = populate(population);
-    packet.tops = shoalTops(
-      packet.packets,
-      solids,
-      packet.ways.piers,
-      footprints,
-      plate(s),
+    packet.tops = overRock(
+      shoalTops(
+        packet.packets,
+        solids,
+        packet.ways.piers,
+        footprints,
+        plate(s),
+      ),
+      packet.cliff?.tops,
     );
-    const solid = packet.cliff?.tops;
-    if (solid)
-      for (let i = 0; i < solid.length; i++)
-        if (solid[i] > packet.tops[i]) packet.tops[i] = solid[i];
     const buffers = populationBuffers(packet);
     if (basin) {
       packet.basin = basin;

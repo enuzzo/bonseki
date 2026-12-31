@@ -261,6 +261,15 @@ export function shoalTops(packets, shapes, piers = [], cache, p = plate()) {
   return tops;
 }
 
+// The rock of the cliffs is one mesh of its own (land/cliff.mjs) and brings its
+// heights with it.
+export function overRock(tops, rock) {
+  if (rock)
+    for (let i = 0; i < tops.length; i++)
+      if (rock[i] > tops[i]) tops[i] = rock[i];
+  return tops;
+}
+
 // Make soundings on demand, separate from the water texture. The live
 // brush mutates the bed in place, an incoming survey replaces the tops.
 // The pilot sends a copy to the planner, never this cache itself.

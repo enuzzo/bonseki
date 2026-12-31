@@ -56,7 +56,9 @@ function surface(base, alt) {
 }
 let samples = 0;
 for (const name of ["ciliegi", "borgo", "vetro"]) {
-  const s = (oldPlace(name) ?? findPlace(name)).state;
+  // The bank alone, on the ground it was compared on. With a rock of its own a
+  // place lays its bank on the blocks: cliff-test.mjs.
+  const s = { ...(oldPlace(name) ?? findPlace(name)).state, rock: 0 };
   const { bankRelief, turf } = s;
   assert(bankRelief > 0 && turf > 0);
   const count = surface(s, { ...s, bankRelief: 0 });

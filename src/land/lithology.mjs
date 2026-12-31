@@ -24,7 +24,7 @@ export const granodiorite = {
   rubble: { largest: 3.4, median: 0.8, angle: 34 },
   tones: {
     fresh: [0.42, 0.41, 0.39],
-    weathered: [0.33, 0.3, 0.25],
+    weathered: [0.31, 0.3, 0.27],
     stain: [0.34, 0.2, 0.105],
     soil: [0.075, 0.056, 0.034],
   },

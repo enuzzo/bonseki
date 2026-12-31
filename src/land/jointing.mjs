@@ -7,6 +7,15 @@ import { hashCell } from "./landform.mjs";
 const { floor, sin, cos, exp, max, min, sqrt, log, PI, imul } = Math;
 const rad = PI / 180;
 
+const corner = (u, v, w, seed) => {
+  let h =
+    imul(u, 0x5692161d) ^
+    imul(v, 0x4f1bbcdc) ^
+    imul(w, 0x2c1b3c6d) ^
+    imul(seed, 0x632be5ab);
+  h = imul(h ^ (h >>> 15), 0x7feb352d);
+  return ((h ^ (h >>> 14)) >>> 0) / 2147483648 - 1;
+};
 export function lattice3(x, y, z, seed) {
   const i = floor(x),
     j = floor(y),
@@ -17,21 +26,17 @@ export function lattice3(x, y, z, seed) {
   a = a * a * (3 - 2 * a);
   b = b * b * (3 - 2 * b);
   c = c * c * (3 - 2 * c);
-  const at = (u, v, w) => {
-    let h =
-      imul(u, 0x5692161d) ^
-      imul(v, 0x4f1bbcdc) ^
-      imul(w, 0x2c1b3c6d) ^
-      imul(seed, 0x632be5ab);
-    h = imul(h ^ (h >>> 15), 0x7feb352d);
-    return ((h ^ (h >>> 14)) >>> 0) / 2147483648 - 1;
-  };
   const near =
-    (at(i, j, k) * (1 - a) + at(i + 1, j, k) * a) * (1 - b) +
-    (at(i, j + 1, k) * (1 - a) + at(i + 1, j + 1, k) * a) * b;
+    (corner(i, j, k, seed) * (1 - a) + corner(i + 1, j, k, seed) * a) *
+      (1 - b) +
+    (corner(i, j + 1, k, seed) * (1 - a) + corner(i + 1, j + 1, k, seed) * a) *
+      b;
   const far =
-    (at(i, j, k + 1) * (1 - a) + at(i + 1, j, k + 1) * a) * (1 - b) +
-    (at(i, j + 1, k + 1) * (1 - a) + at(i + 1, j + 1, k + 1) * a) * b;
+    (corner(i, j, k + 1, seed) * (1 - a) + corner(i + 1, j, k + 1, seed) * a) *
+      (1 - b) +
+    (corner(i, j + 1, k + 1, seed) * (1 - a) +
+      corner(i + 1, j + 1, k + 1, seed) * a) *
+      b;
   return near * (1 - c) + far * c;
 }
 
@@ -56,7 +61,11 @@ export function jointing(record, seed, facing = 0) {
   const N = [
     steep(A),
     steep(B),
-    [sin(facing) * sin(C.dip * rad), cos(C.dip * rad), cos(facing) * sin(C.dip * rad)],
+    [
+      sin(facing) * sin(C.dip * rad),
+      cos(C.dip * rad),
+      cos(facing) * sin(C.dip * rad),
+    ],
   ];
   const det = dot(N[0], cross(N[1], N[2]));
   const M = [cross(N[1], N[2]), cross(N[2], N[0]), cross(N[0], N[1])].map((v) =>
@@ -84,7 +93,8 @@ export function jointing(record, seed, facing = 0) {
       y = u * M[0][1] + v * M[1][1] + t * M[2][1],
       z = u * M[0][2] + v * M[1][2] + t * M[2][2];
     warp(x, y, z, w);
-    for (let i = 0; i < 3; i++) warp(x - w[0], y - w[1], z - w[2], w);
+    // One step back is enough: every point goes through the same reckoning.
+    warp(x - w[0], y - w[1], z - w[2], w);
     out[0] = x - w[0];
     out[1] = y - w[1];
     out[2] = z - w[2];
@@ -92,12 +102,20 @@ export function jointing(record, seed, facing = 0) {
   };
 
   // Master joints, shifted from a regular grid by up to a third of a cell.
-  const master = (axis, i) =>
-    cell[axis] *
-    (i + 0.33 * (hashCell(i, axis + 5, seed + 19) / 2147483648 - 1));
+  const lines = [new Map(), new Map(), new Map()];
+  const master = (axis, i) => {
+    let v = lines[axis].get(i);
+    if (v === undefined) {
+      v =
+        cell[axis] *
+        (i + 0.33 * (hashCell(i, axis + 5, seed + 19) / 2147483648 - 1));
+      lines[axis].set(i, v);
+    }
+    return v;
+  };
   const roots = new Map();
   function root(i, j, k) {
-    const name = i + "," + j + "," + k;
+    const name = ((i + 512) * 1024 + j + 512) * 1024 + k + 512;
     let node = roots.get(name);
     if (!node) {
       node = {
@@ -128,12 +146,13 @@ export function jointing(record, seed, facing = 0) {
     const c = [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2);
     const zone = lattice3(c[0] / 6.5, c[1] / 6.5, c[2] / 5, seed + 131);
     const loose = exp(
-      record.massive * (0.5 - 1.9 * zone) + 0.5 * (rnd(1) + rnd(2) - 1),
+      record.massive * (0.62 - 2.5 * zone) + 0.5 * (rnd(1) + rnd(2) - 1),
     );
     let axis = -1,
       most = force ? 0.8 : 1.45;
     for (let k = 0; k < 3; k++) {
-      const gauss = sqrt(-2 * log(1 - 0.999 * rnd(3 + k))) * cos(2 * PI * rnd(6 + k));
+      const gauss =
+        sqrt(-2 * log(1 - 0.999 * rnd(3 + k))) * cos(2 * PI * rnd(6 + k));
       const gap = gaps[k] * loose * exp(0.55 * spreads[k] * gauss);
       const ratio = force ? size[k] : size[k] / gap;
       if (ratio > most && size[k] > 0.62) {
@@ -155,18 +174,34 @@ export function jointing(record, seed, facing = 0) {
       at,
     ]);
   }
+  let last = null;
   function leafIn(q) {
+    // Most questions come in groups about one block.
+    if (
+      last?.kids === null &&
+      q[0] >= last.lo[0] &&
+      q[0] < last.hi[0] &&
+      q[1] >= last.lo[1] &&
+      q[1] < last.hi[1] &&
+      q[2] >= last.lo[2] &&
+      q[2] < last.hi[2]
+    )
+      return last;
     let node = root(slot(0, q[0]), slot(1, q[1]), slot(2, q[2]));
-    for (let kids; (kids = split(node)); )
+    for (let kids; (kids = split(node));)
       node = q[kids[2]] < kids[3] ? kids[0] : kids[1];
-    return node;
+    return (last = node);
   }
   // Every block that may touch the box, skipping what `far` rejects.
   function visit(box, far, found) {
     const lo = [Infinity, Infinity, Infinity],
       hi = [-Infinity, -Infinity, -Infinity];
     for (let c = 0; c < 8; c++) {
-      const q = toJoints(box[c & 1], box[2 + ((c >> 1) & 1)], box[4 + (c >> 2)]);
+      const q = toJoints(
+        box[c & 1],
+        box[2 + ((c >> 1) & 1)],
+        box[4 + (c >> 2)],
+      );
       for (let k = 0; k < 3; k++) {
         lo[k] = min(lo[k], q[k] - 0.6);
         hi[k] = max(hi[k], q[k] + 0.6);
@@ -199,7 +234,12 @@ export function jointing(record, seed, facing = 0) {
       }
     };
     const middle = (n) =>
-      toWorld((n.lo[0] + n.hi[0]) / 2, (n.lo[1] + n.hi[1]) / 2, (n.lo[2] + n.hi[2]) / 2, [0, 0, 0]);
+      toWorld(
+        (n.lo[0] + n.hi[0]) / 2,
+        (n.lo[1] + n.hi[1]) / 2,
+        (n.lo[2] + n.hi[2]) / 2,
+        [0, 0, 0],
+      );
     // Breaks a block found earlier and returns the two parts, or nothing.
     visit.part = (node) => {
       const kids = split(node, true);
@@ -207,12 +247,14 @@ export function jointing(record, seed, facing = 0) {
       for (const n of [kids[0], kids[1]]) {
         n.kids = null;
         n.centre = middle(n);
+        n.reach = node.reach;
       }
       return [kids[0], kids[1]];
     };
     for (let i = slot(0, lo[0]); i <= slot(0, hi[0]); i++)
       for (let j = slot(1, lo[1]); j <= slot(1, hi[1]); j++)
-        for (let k = slot(2, lo[2]); k <= slot(2, hi[2]); k++) walk(root(i, j, k));
+        for (let k = slot(2, lo[2]); k <= slot(2, hi[2]); k++)
+          walk(root(i, j, k));
   }
   return { N, M, gaps, toJoints, toWorld, leafIn, visit, seed };
 }

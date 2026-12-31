@@ -13,21 +13,28 @@ function granite(u) {
   const vec = ([a, b, c]) => `vec3(${a},${b},${c})`;
   m.onBeforeCompile = (s) => {
     seasons(s.uniforms, u);
-    for (const k of ["sea", "noiseMap", "rain", "grainPower", "greenBed", "rockForm"])
+    for (const k of [
+      "sea",
+      "noiseMap",
+      "rain",
+      "grainPower",
+      "greenBed",
+      "rockForm",
+    ])
       s.uniforms[k] = u[k];
     s.uniforms.skins = u.skins ?? { value: null };
     s.uniforms.skinned = u.skinned ?? { value: 0 };
     s.vertexShader =
-      "attribute vec4 wear; attribute float tone; varying vec4 worn; varying float blockTone; varying vec3 rockP;\n" +
+      "attribute vec4 wear; attribute vec2 tone; varying vec4 worn; varying float blockTone,below; varying vec3 rockP;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\nworn=wear; blockTone=tone; rockP=position;",
+        "#include <begin_vertex>\nworn=wear; blockTone=tone.x; below=tone.y; rockP=position;",
       );
     s.fragmentShader =
       winter +
       tactile +
       skin +
-      "uniform sampler2D noiseMap; uniform float sea,rain,rockForm; varying vec4 worn; varying float blockTone; varying vec3 rockP;\n" +
+      "uniform sampler2D noiseMap; uniform float sea,rain,rockForm; varying vec4 worn; varying float blockTone,below; varying vec3 rockP;\n" +
       rockStage(s, u) +
       s.fragmentShader
         .replace(
@@ -50,15 +57,19 @@ function granite(u) {
         // paler, and iron bleeds out of the joints.
         float old=smoothstep(.12,.42,blockTone+.5*(wide.r-.5));
         vec3 rock=mix(${vec(tones.fresh)},${vec(tones.weathered)},old*(.7+.3*hand.r));
-        rock*=.86+.28*blockTone;
+        rock*=(.86+.28*blockTone)*mix(.82,1.1,smoothstep(.3,.68,wide.r));
         rock=mix(rock,${vec(tones.stain)},.55*near*smoothstep(.45,.75,wide.g+.35*(hand.r-.5)));
-        // Water that runs down from the ledges leaves darker, algal streaks.
-        float run=texture2D(noiseMap,vec2(dot(rockP.xz,vec2(.8,-.6))*.045,rockP.y*.006)).g;
-        rock*=1.-.24*(1.-flatTop)*smoothstep(.5,.8,run+.3*(wide.b-.5)+.12*(hand.b-.5));
+        // Water seeps from under a ledge and dries on its way down: some
+        // faces have a few streaks, most have none.
+        float along=dot(rockP.xz,vec2(-faceNormal.z,faceNormal.x));
+        vec3 seep=texture2D(noiseMap,vec2(along*.11,floor(blockTone*64.)*.137)).rgb;
+        float from=step(.8,fract(blockTone*37.+floor(1.5*atan(faceNormal.x,faceNormal.z))*.31));
+        float reach=.3+3.2*seep.g*seep.g;
+        rock*=1.-.26*from*(1.-flatTop)*smoothstep(.5,.66,seep.r+.1*(hand.b-.5))*smoothstep(reach,.1*reach,below);
         // Quartz, feldspar and mica, up to a centimetre each.
         float salt=smoothstep(.56,.7,grain.r),pepper=smoothstep(.6,.74,grain.g);
         rock*=1.+.2*salt-.38*pepper;
-        rock*=mix(vec3(1.),photo.rgb,.75)*mix(vec3(1.),far.rgb,.55);
+        rock*=mix(vec3(1.),photo.rgb,.7)*mix(vec3(1.),far.rgb,.35);
         // The lake falls in summer and leaves a pale band; the line it touches
         // now is dark.
         float edge=rise+.12*(hand.r-.5);
@@ -101,8 +112,9 @@ function granite(u) {
   return m;
 }
 
-// Wherever the ground is drawn it is lowered by the same amount, shadows
-// included, or the rock would stand in the shade of ground nobody sees.
+// Where rock is bare the ground goes down under it, shadows included, or the
+// rock would stand in the shade of ground nobody sees. The way down is left
+// out, and the bottom is as dark as the inside of a joint.
 function sunken(material) {
   const modify = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
@@ -110,11 +122,22 @@ function sunken(material) {
   material.onBeforeCompile = (shader, renderer) => {
     modify.call(material, shader, renderer);
     shader.vertexShader =
-      "attribute float sink;\n" +
+      "attribute vec2 sink; varying vec2 sunk;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\ntransformed.y-=sink;",
+        "#include <begin_vertex>\ntransformed.y-=sink.x; sunk=sink;",
       );
+    shader.fragmentShader =
+      "varying vec2 sunk;\n" +
+      shader.fragmentShader
+        .replace(
+          "void main() {",
+          "void main() {\nif(sunk.x>.05&&sunk.y<.999) discard;",
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          "if(sunk.y>.5) outgoingLight=dot(outgoingLight,vec3(.05))*vec3(1.,.86,.7);\n#include <opaque_fragment>",
+        );
   };
   return material;
 }
@@ -135,7 +158,10 @@ export function rockFace(scene, un, bed, dress) {
     g.attributes.sink ??
     (g.setAttribute(
       "sink",
-      new T.BufferAttribute(new Float32Array(g.attributes.position.count), 1),
+      new T.BufferAttribute(
+        new Float32Array(2 * g.attributes.position.count),
+        2,
+      ),
     ),
     g.attributes.sink);
   still(bed.geometry);
@@ -165,7 +191,7 @@ export function rockFace(scene, un, bed, dress) {
       g.setAttribute("position", new T.BufferAttribute(position, 3));
       g.setAttribute("normal", new T.BufferAttribute(normal, 3));
       g.setAttribute("wear", new T.BufferAttribute(wear, 4));
-      g.setAttribute("tone", new T.BufferAttribute(tone, 1));
+      g.setAttribute("tone", new T.BufferAttribute(tone, 2));
       g.setIndex(new T.BufferAttribute(index, 1));
       g.computeBoundingSphere();
       mesh.visible = true;

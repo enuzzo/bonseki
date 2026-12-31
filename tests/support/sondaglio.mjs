@@ -40,7 +40,7 @@ export function surveyForms(s) {
   return result;
 }
 
-import { depthChart, shoalTops } from "../../src/water/soundings.mjs";
+import { depthChart, overRock, shoalTops } from "../../src/water/soundings.mjs";
 import { populate } from "../../src/land/populate.mjs";
 
 export function surveyWater(s, water) {
@@ -51,7 +51,10 @@ export function surveyWater(s, water) {
   const { extents, solids } = surveyForms(s);
   const packet = populate({ s, grid, extents });
   const t = performance.now();
-  const tops = shoalTops(packet.packets, solids, packet.ways.piers);
+  const tops = overRock(
+    shoalTops(packet.packets, solids, packet.ways.piers),
+    packet.cliff?.tops,
+  );
   const corrected = depthChart()(water, 1, tops, s.level);
   const ms = performance.now() - t;
   let closed = 0;
