@@ -35,6 +35,14 @@ float mirrorLever(float zSurface, float sampleDepth) {
 
 export const projectedMirror = `
 uniform sampler2D reflectedDepth;
+varying vec3 mirrorBlur;
+// How far out of focus a mirrored thing is, as a share of the frame's height.
+// It stands as far behind the water as it does in front of it, so the lens
+// must not judge it by the distance of the surface that carries it.
+float mirrorDefocus(float stored,float y) {
+  float inverseZ=(lensRange.y-lensRange.z*min(stored,.999999))/lensRange.w;
+  return min(.017,max(0.,mirrorBlur.x+mirrorBlur.y*y-inverseZ*mirrorBlur.z));
+}
 uniform mat4 projectionMatrix;
 vec4 banks(vec3 ray) {
   // At the contact line there is no lever arm. A distant roof takes the
@@ -88,7 +96,29 @@ vec4 banks(vec3 ray) {
   float spread=nearWater*min(1.,amp*2.7)*lever*(.008+.015*solve);
   dx*=sqrt(1.+spread*spread/max(.000000001,dot(dx,dx)));
   dy*=sqrt(1.+spread*spread/max(.000000001,dot(dy,dy)));
-  return textureGrad(reflectedLand,lookup,dx,dy)*visible;
+  vec4 plain=textureGrad(reflectedLand,lookup,dx,dy)*visible;
+  // Ripples too fine to draw lengthen what they mirror towards the eye, the
+  // more the farther it stands from its own foot.
+  float drawn=river*lever;
+  float here=mirrorDefocus(textureLod(reflectedDepth,lookup,0.).x,gl_FragCoord.y/res.y);
+  vec2 wide=vec2(max(here,mirrorBlur.x>0.?.6*here+.0015*drawn:0.)+.002*drawn,here+.018*drawn);
+  float tall=float(textureSize(reflectedLand,0).y);
+  float inked=smoothstep(.6,1.6,wide.y*tall);
+  if(inked<=0.)return plain;
+  float turn=.12*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  float level=max(0.,log2(sqrt(wide.x*wide.y/14.)*1.8*tall));
+  vec4 soft=vec4(0.);
+  float total=0.;
+  for(int i=0;i<14;i++) {
+    float f=sqrt((float(i)+.5)/14.),a=float(i)*2.39996323+turn;
+    vec2 at=lookup+f*vec2(cos(a)*wide.x*res.y/res.x,sin(a)*wide.y);
+    // A sharp thing keeps its light to itself: only blurred ones reach out.
+    float reach=mirrorDefocus(textureLod(reflectedDepth,at,0.).x,gl_FragCoord.y/res.y)+.012*drawn;
+    float w=mix(.12,1.,smoothstep(.55*f*wide.y,f*wide.y+.0008,reach));
+    soft+=w*textureLod(reflectedLand,at,level);
+    total+=w;
+  }
+  return mix(plain,soft/total*visible,inked);
 }
 // Ripples too small to draw stretch each lamp into a column of light.
 vec3 lampColumns(vec3 ray,float broken) {

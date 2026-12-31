@@ -916,6 +916,8 @@ export function surface(uniforms, side) {
       wavePoint +
       (side ? "" : hullWater) +
       `${plateGLSL}
+ uniform vec4 lensRange,mirrorLens,mirrorAim;
+ varying vec3 mirrorBlur;
  void main(){
  vec2 q=position.xz;
  pos=wavePoint(q,surf);
@@ -954,6 +956,16 @@ export function surface(uniforms, side) {
  // project it into the flipped camera. A screen-space Y flip alone drifts.
  vec4 reflectedPos=gl_Position+projectionMatrix*viewMatrix[1]*(2.*(sea-pos.y));
  mirroredClip=vec3(reflectedPos.x,-reflectedPos.y,reflectedPos.w);
+ // The same thin lens as the photograph: what it focuses on, and how fast
+ // things blur away from there.
+ float subject=mirrorAim.z;
+ if(subject<=0.){
+   float d=textureLod(zbuf,mirrorAim.xy,0.).r;
+   subject=d<.999999?lensRange.w/(lensRange.y-lensRange.z*d):mirrorLens.w;
+ }
+ subject=max(max(2.,1.04*mirrorLens.y),subject+mirrorAim.w);
+ float strength=mirrorLens.x/(1.-mirrorLens.y/subject)/res.y;
+ mirrorBlur=vec3((1./subject-mirrorLens.z*mirrorAim.y)*strength,mirrorLens.z*strength,strength);
  }`,
     fragmentShader:
       shared +
@@ -1052,7 +1064,7 @@ export function surface(uniforms, side) {
    slope=slope*keep+ripple*shelter;
    unresolved*=keep*keep;
  }
- float flake=0.,driftingGrain=.5,filament=.5;
+ float driftingGrain=.5,filament=.5;
  if(river>.5){
    // Two overlapping, bounded traces follow local bank shear without stretching forever.
    float tick=flowPhase/1.37+.24*n(q*.16);
@@ -1070,12 +1082,8 @@ export function surface(uniforms, side) {
    // Fine aeration at changing seams. The grains themselves follow the current.
    vec2 fleckScale=vec2(8.7,5.6)/256.;
    float feather=max(0.,log2(footprint*5.7));
-   vec2 bubblesA=seaNoise(A*fleckScale,feather).xy;
-   vec2 bubblesB=seaNoise(B*fleckScale,feather).xy;
-   vec2 fleck=mix(bubblesA,bubblesB,smoothstep(0.,1.,a));
+   vec4 fleck=mix(seaNoise(A*fleckScale,feather),seaNoise(B*fleckScale,feather),smoothstep(0.,1.,a));
    driftingGrain=fleck.x*.74+.26*fleck.y;
-   float strip=smoothstep(.095,.38,rip.w+.17*surf);
-   flake=strip*smoothstep(.64,.94,driftingGrain)*smoothstep(.15,2.,length(velocity));
    if(speed>1.5){
      // Stretch flecks parallel to the main axis of the reach.
      filament=mix(seaNoise(vec2(A.x*1.8,A.y*.39)/256.,lod).w,
@@ -1085,8 +1093,14 @@ export function surface(uniforms, side) {
    float band=1.-smoothstep(.15,.43,footprint);
    float swirl=smoothstep(.03,.46,length(sh.ba)*vortices);
    float wake=1.+.55*sh.g+.16*exp(-channel.z)+.68*swirl;
-   ripple+=swirl*.44*vec2(-sh.a,sh.b)*sin(2.94*q.y+.72*q.x+flowPhase*3.86);
-   slope=riverSlope*1.28+drive*wake*(ripple*.123*band+vec2(.014,.032)*fine*(1.-smoothstep(.055,.20,footprint)));
+   // Swells alone cut a reflection into oily islands. A river carries short
+   // ripples on top, in patches: ruffled where threads meet, glass over the
+   // boils between them. What a pixel cannot resolve widens its reflection.
+   float ruffled=mix(.25,1.,smoothstep(-.10,.16,rip.w+.4*rip.y));
+   vec2 chop=(fleck.xy-.5+.6*(fleck.zw-.5))*ruffled;
+   float seen=1.-smoothstep(.045,.17,footprint);
+   slope=riverSlope*1.28+drive*wake*(ripple*.074*band+chop*.13*seen+vec2(.014,.032)*fine*(1.-smoothstep(.055,.20,footprint)));
+   unresolved=.0011*drive*drive*wake*ruffled*(1.35-seen);
  }
  // Short overlapping backtraces reset before the flow can stretch
  // a ripple across an entire bend. At the sill use the actual face normal.
@@ -1383,7 +1397,7 @@ export function surface(uniforms, side) {
  }
  vec2 grains=seaNoise((q*3.2+slope*3.-breeze*time*.94)/256.).xy;
  float grain=river>.5?driftingGrain:grains.x*.64+.36*grains.y;
- float foam=.49*flake*amp;
+ float foam=0.;
  if(roughSea<.5 && river<.5){
  // The offshore crest itself is transparent. Only a narrow
  // breaking front and the air it leaves in the history go white.

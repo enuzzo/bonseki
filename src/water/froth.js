@@ -56,17 +56,18 @@ export function foamField(r, u) {
   float source;
   if(river>.5){
    float speedHere=length(f);
-   float rapid=smoothstep(.40,1.04,speedHere/sqrt(9.81*max(.12,h)));
-   float shear=min(1.,length(dFdx(f))*2.+length(dFdy(f))*2.);
+   // Water takes in air where it runs faster than its own waves and has to
+   // fall back on itself: near Froude one, never in a smooth reach, however
+   // much its threads shear. A calm village river has no white in it.
+   float froude=speedHere/sqrt(9.81*max(.12,h));
+   float rapid=smoothstep(.82,1.36,froude);
+   float breaking=smoothstep(.52,1.05,froude);
    float pulse=.55+.45*sin(q.y*3.+q.x*1.9+time*(1.4+.74*speed)+1.8*sin(q.x*1.3+time));
    float activeFlow=smoothstep(.04,.77,speedHere);
    // Keep air entrainment patchy. A submerged bar is not a continuous breaker.
-   float strike=bed.g*(.27+.54*pulse);
-   float seam=smoothstep(.17,.85,shear)*(.15+.32*pulse);
-   float flank=smoothstep(.11,.47,length(bed.ba)*vortices)*smoothstep(.085,.45,shear);
-   seam=max(seam,flank*(.24+.64*pulse));
-   source=max(strike,max(rapid*(.10+.43*pulse),seam))*activeFlow;
-   impact=pulse*activeFlow;
+   float strike=bed.g*(.27+.54*pulse)*breaking;
+   source=max(strike,rapid*(.10+.43*pulse))*activeFlow;
+   impact=pulse*activeFlow*breaking;
    hit=bank*.12*impact;
   }else{
    vec4 big=texture2D(d0,q/600.);

@@ -221,6 +221,9 @@ export function miniatureLens(renderer, un) {
     guide: { value: 0 },
     ...filmUniforms(),
   };
+  // Water blurs its own reflections: it needs the same lens.
+  un.mirrorLens = { value: new T.Vector4() };
+  un.mirrorAim = { value: new T.Vector4() };
   const camera = new T.Camera();
   const geometry = new T.PlaneGeometry(2, 2);
   function pass(fragmentShader, vertexShader = focusVertex) {
@@ -306,6 +309,15 @@ export function miniatureLens(renderer, un) {
       gradient * 2 * tanHalf,
       state.level,
     );
+    un.mirrorLens.value.set(
+      y * scale,
+      focal / 10,
+      gradient * 2 * tanHalf,
+      distance,
+    );
+    const pinned = render.pinnedDepth();
+    const aimed = pinned ? 0.5 + (0.5 * projected.y) / pinned : anchor.y;
+    un.mirrorAim.value.set(anchor.x, aimed, pinned, offset);
     renderer.setRenderTarget(film);
     renderer.render(scene, view);
     uniforms.worldToClip.value.multiplyMatrices(
