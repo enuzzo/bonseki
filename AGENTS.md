@@ -40,9 +40,16 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   there. The towers were modelled from knowledge, without a photo study: a New York place needs one first.
 - Each building draws only the pieces a camera can resolve (`src/buildings/grades.mjs`, `src/render/farDetail.js`).
   Streets, plants and stones are not simplified with distance yet.
-- Behind every pane there is a photographed room (`src/buildings/rooms.js`), sixteen of them in four layers. To add or
+- Behind every pane there is a photographed room (`src/buildings/rooms.js`), twenty-four of them in four layers. To add or
   change one: model it in `tools/rooms.py`, have Codex photograph it, empty it, cut out its furniture and paint its object
-  map, then `tools/rooms_layers.py`. Pictures and prompts are in `$PAYLOAD_DIR/stanze/`.
+  map, then `tools/rooms_layers.py`. Pictures and prompts are in `$PAYLOAD_DIR/stanze/`. Homes differ on purpose
+  (enuzzo, 2026-12-31): rich and poor, tidy and not, each with its own lamps, some lit by day when it rains.
+- Surfaces are photographs too: `tools/surfaces.py` makes `src/render/surfaces/` from the eight pictures in
+  `$PAYLOAD_DIR/materia/`. They carry only what departs from the average, so the colour still comes from the place.
+- Behind the model stands a photographed horizon, out of focus (`src/render/backdrop.js`; pictures in `$PAYLOAD_DIR/cieli/`,
+  made by `tools/skies.py`). Glass and water mirror it through a uniform array, because their shaders have no free
+  texture unit: count the samplers before adding one, the limit is 16.
+- The picture has a light meter: a brighter lamp darkens the rest a little. Browser checks that compare zones allow for it.
 - A place can keep two sets of light, for day and for night: `other` in its state (`src/app/daybreak.mjs`).
 - Each place is shot on its own film: `film` in its state, looks in `src/render/film.mjs`.
 - A place can be small. Fifty metres of one quiet street, done completely, are worth more than a district. The first such
