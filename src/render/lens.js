@@ -3,50 +3,82 @@ import * as T from "three";
 import { filmShader, filmUniforms } from "./film.mjs";
 import { air } from "./air.js";
 
-// Convert the hardware depth to inverse axial distance once. This is linear
-// in the stored value. The tilted plane is linear in screen Y in that space.
-const focusVertex = `
-uniform sampler2D distances,support;
+const corner = "void main(){gl_Position=vec4(position.xy,0.,1.);}";
+// The hand on the focus ring. One texel remembers what the lens is focused on,
+// as an inverse distance (blur is linear in it, so a pull looks even) taken at
+// the bottom edge of the frame. What slides along with the camera is followed
+// without delay. What jumps is first given time to go away again, a rail or a
+// twig crossing the picture, and then reached like a focus puller would.
+// x subject, y how far the ring still is from it, z its speed, w how long
+// something else has been in front.
+const pulling = `
+uniform sampler2D distances,support,before;
 uniform vec4 plane,optic,lensRange;
 uniform vec2 anchor,res;
 uniform vec4 pin;
 uniform mat4 worldToClip;
-varying vec3 coc;
+uniform float beat;
 float inv(float d){return mix(1./lensRange.x,1./lensRange.y,d);}
-float median(float a,float b,float c){return max(min(a,b),min(max(a,b),c));}
 void main(){
-  gl_Position=vec4(position.xy,0.,1.);
-  vec2 stepX=vec2(1.35/res.x,0.),stepY=vec2(0.,1.35/res.y);
+  vec2 stepX=vec2(max(1.35,.005*res.y)/res.x,0.),stepY=vec2(0.,max(1.35/res.y,.005));
   float fd=texture2D(distances,anchor).r;
   // A thin rail or a gap between leaves should not pull focus across the bay.
   vec2 x=vec2(texture2D(distances,anchor+stepX).r,texture2D(distances,anchor-stepX).r);
   vec2 y=vec2(texture2D(distances,anchor+stepY).r,texture2D(distances,anchor-stepY).r);
   // Median of five. Sort each pair and throw away the two extremes.
-  fd=median(max(min(x.x,x.y),min(y.x,y.y)),min(max(x.x,x.y),max(y.x,y.y)),fd);
+  float low=max(min(x.x,x.y),min(y.x,y.y)),high=min(max(x.x,x.y),max(y.x,y.y));
+  fd=max(min(low,high),min(max(low,high),fd));
   float focus=plane.x;
-  float axis=0.;
-  if(plane.w!=0.)focus-=(texture2D(support,vec2(.5)).x-optic.w)*plane.w;
-  else if(fd<.999999){focus=1./inv(fd);axis=anchor.y-.5;}
+  float at=.5;
+  bool free=true;
+  if(plane.w!=0.){focus-=(texture2D(support,vec2(.5)).x-optic.w)*plane.w;free=false;}
+  else if(fd<.999999){focus=1./inv(fd);at=anchor.y;}
   if(pin.w>.5){
     vec4 p=worldToClip*pin;
     if(p.w>lensRange.x){
       // Ease back to AF only after the pin leaves the frame.
       float keep=1.-smoothstep(1.,1.24,max(abs(p.x),abs(p.y))/p.w);
       focus=mix(focus,p.w,keep);
-      axis=mix(axis,.5*p.y/p.w,keep);
+      at=mix(at,.5+.5*p.y/p.w,keep);
+      free=free&&keep<.5;
     }
   }
   // The thin-lens equation has no real image at or inside f.
   focus=max(max(2.,1.04*optic.y),focus+plane.y);
-  float scale=optic.x/(1.-optic.y/focus);
-  coc=vec3((1./focus-optic.z*(.5+axis))*scale,optic.z*scale,scale);
+  float subject=1./focus-optic.z*at;
+  vec4 was=texture2D(before,vec2(.5));
+  if(beat<=0.){gl_FragColor=vec4(subject,0.,0.,0.);return;}
+  float gap=was.y,speed=was.z,waited=0.;
+  if(abs(subject-was.x)*optic.x>.0024*res.y){
+    if(free&&was.w<.14){subject=was.x;waited=was.w+beat;}
+    else gap+=was.x-subject;
+  }
+  // A critically damped spring, exact for any frame time: no overshoot.
+  float stiff=1.3863/.15;
+  float push=speed+gap*stiff,fade=exp(-stiff*beat);
+  gap=fade*(gap+push*beat);
+  speed=fade*(speed-push*stiff*beat);
+  gl_FragColor=vec4(subject,gap,speed,waited);
+}`;
+// Blur grows linearly in inverse distance. The tilted plane is linear in
+// screen Y in that space.
+const focusVertex = `
+uniform sampler2D focusing;
+uniform vec4 optic;
+varying vec3 coc;
+void main(){
+  gl_Position=vec4(position.xy,0.,1.);
+  vec4 ring=texture2D(focusing,vec2(.5));
+  float at=ring.x+ring.y;
+  float scale=optic.x/(1.-optic.y*min(at+.5*optic.z,1./max(2.,1.04*optic.y)));
+  coc=vec3(at,optic.z,1.)*scale;
 }`;
 const shared = `
 uniform sampler2D distances,film;
 // One undefined or infinite sample must not grow into a white square.
 vec4 shot(vec2 uv){
   vec4 c=texture2D(film,uv);
-  if(c.r<64.&&c.g<64.&&c.b<64.&&c.r>=0.&&c.g>=0.&&c.b>=0.)return vec4(min(c.rgb,vec3(12.)),c.a);
+  if(c.r<64.&&c.g<64.&&c.b<64.&&c.r>=0.&&c.g>=0.&&c.b>=0.)return vec4(min(c.rgb,vec3(24.)),c.a);
   c=texture2D(film,uv+vec2(2.5/float(textureSize(film,0).x),0.));
   return vec4(clamp(c.rgb,0.,1.),1.);
 }
@@ -60,6 +92,25 @@ float radiusAt(vec2 uv) {
   return clamp(defocus,-plane.z,plane.z);
 }
 `;
+// The iris seen through the barrel. Away from the centre of the picture the
+// front of the lens hides a side of it: discs become cat's eyes and the
+// corners lose the light that is hidden, both together, both gone when the
+// iris closes. Everything in units of the iris radius.
+const glass = `
+uniform vec2 barrel; // radius of the barrel, its shift at the corner
+vec2 field(vec2 uv){
+  vec2 frame=vec2(res.x/res.y,1.);
+  return (uv-.5)*frame/(.5*length(frame));
+}
+float opening(vec2 h){
+  float d=barrel.y*length(h),b=barrel.x;
+  if(d<=b-1.)return 1.;
+  float one=acos(clamp((d*d+1.-b*b)/(2.*d),-1.,1.));
+  float two=acos(clamp((d*d+b*b-1.)/(2.*d*b),-1.,1.));
+  float kite=.5*sqrt(max(0.,(1.+b-d)*(d+1.-b)*(d-1.+b)*(d+1.+b)));
+  return max(.2,(one+b*b*two-kite)/3.14159265);
+}
+`;
 // How far the blur of something near can spill, gathered on a coarse grid so
 // that a sharp pixel knows about a wide disc that covers it from the side.
 const spill =
@@ -67,70 +118,117 @@ const spill =
   `
 void main(){
   vec2 uv=gl_FragCoord.xy*8./res;
-  float near=0.,far=0.;
+  float near=0.;
   for(int j=0;j<7;j++)for(int i=0;i<7;i++){
     vec2 at=(vec2(float(i),float(j))-3.)/3.;
     float r=radiusAt(uv+at*plane.z/res);
-    near=max(near,r*step(length(at)*plane.z-6.,r));
-    far=max(far,-r);
+    near=max(near,r*step((length(at)-.34)*plane.z,r));
   }
-  gl_FragColor=vec4(near,far,0.,1.);
+  gl_FragColor=vec4(near,0.,0.,1.);
 }`;
-// Half-resolution near coverage and far colour have different visibility rules.
-// Each near sample spreads by its OWN radius. Behind it we reconstruct the
-// background, rejecting sharper foreground occluders. All blending is linear.
-// The taps lie on a sunflower, so a bright window opens into an even disc.
-const taps = 52;
-const layers =
+// Half size, sorted by what each point does. What lies in front and what does
+// not are kept apart, each multiplied by its own weight, so that smaller
+// copies of them can be read without the colour of one leaking in the other.
+// A disc then always finds the small lamp that lights it.
+const sorting =
   shared +
   `
-uniform sampler2D spilled;
+layout(location=1) out vec4 ahead;
+layout(location=2) out vec4 extent;
+void main(){
+  vec2 uv=gl_FragCoord.xy*2./res;
+  vec4 back=vec4(0.),front=vec4(0.),more=vec4(0.);
+  for(int i=0;i<4;i++){
+    vec2 at=uv+(vec2(float(i&1),float(i>>1))-.5)/res;
+    vec4 c=shot(at);
+    float r=radiusAt(at);
+    float n=smoothstep(1.,2.4,r);
+    // Something sharp hardly counts beside something blurred.
+    float f=(1.-n)*mix(.03,1.,smoothstep(.5,1.7,-r));
+    back+=vec4(c.rgb,1.)*f;
+    front+=vec4(c.rgb,1.)*n;
+    more+=vec4(max(0.,-r)*f,r*n,c.a*f,c.a*n);
+  }
+  gl_FragColor=.25*back;
+  ahead=.25*front;
+  extent=.25*more;
+}`;
+// Each near sample spreads by its OWN radius over whatever is behind it.
+// Behind, far light reaches a pixel only if its own disc is wide enough.
+// The taps lie on a sunflower, so a bright window opens into an even disc.
+const taps = 44;
+const layers =
+  shared +
+  glass +
+  `
+uniform sampler2D spilled,backs,fronts,extents;
 layout(location=1) out vec4 foreground;
+const float N=${taps}.;
+vec2 leaf(int i,float turn){
+  float a=float(i)*2.39996323+turn;
+  return vec2(cos(a),sin(a))*sqrt((float(i)+.5)/N);
+}
 void main(){
   vec2 uv=gl_FragCoord.xy*2./res;
   float r=radiusAt(uv);
   float nearest=texture2D(spilled,uv).r;
-  float disk=max(1.45,-r);
-  float wide=max(disk,nearest);
-  if(abs(r)<1.55 && nearest<1.8){
-    gl_FragColor=shot(uv);
-    foreground=vec4(0.);
-    return;
+  vec2 h=field(uv)*barrel.y;
+  float turn=.75*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  vec4 own=textureLod(backs,uv,0.);
+  float cover=textureLod(extents,uv,0.).b;
+  gl_FragColor=own.a>1e-4?vec4(own.rgb,cover)/own.a:shot(uv);
+  foreground=vec4(0.);
+  float wide=r>1.5?max(r,nearest):-r;
+  if(wide>.9){
+    float gap=max(.8,1.1*wide/sqrt(N));
+    float level=max(0.,log2(.9*wide/sqrt(N)));
+    vec4 sum=vec4(own.rgb,cover)*(r>1.5?0.:.35);
+    float total=own.a*(r>1.5?0.:.35);
+    for(int i=0;i<${taps};i++){
+      vec2 a=leaf(i,turn);
+      vec2 at=uv+a*wide/res;
+      vec4 c=textureLod(backs,at,level);
+      vec4 e=textureLod(extents,at,level);
+      float w=1.;
+      if(r<=1.5){
+        float t=e.r/max(1e-4,c.a),dist=length(a)*wide;
+        float rho=min(1.,dist/max(t,.5));
+        w=mix(.05,1.,smoothstep(dist-gap,dist+gap,t))*(1.2-.4*rho*rho);
+        w*=1.-smoothstep(barrel.x-.07,barrel.x+.07,length(a-h));
+      }
+      sum+=w*vec4(c.rgb,e.b);
+      total+=w*c.a;
+    }
+    if(total>1e-4)gl_FragColor=sum/total;
   }
-  vec4 farSum=shot(uv)*.6;
-  float total=.6;
-  vec3 front=vec3(0.);
-  float coverage=0.;
-  float cell=wide*wide/${taps}.;
-  float gap=max(.82,.62*sqrt(cell));
-  float turn=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-  for(int i=0;i<${taps};i++){
-    float dist=sqrt((float(i)+.5)/${taps}.)*wide;
-    float a=float(i)*2.39996323+turn*.12;
-    vec2 tap=uv+vec2(cos(a),sin(a))*dist/res;
-    float t=radiusAt(tap);
-    vec4 rgba=shot(tap);
-    float nearWeight=smoothstep(dist-gap,dist+gap,t)*smoothstep(1.5,2.4,t)
-                        *cell/max(2.25,t*t);
-    front+=nearWeight*rgba.rgb;
-    coverage+=nearWeight*rgba.a;
-    // Far light reaches this pixel only if its own disc is wide enough.
-    float visible=(1.-smoothstep(.42,1.64,t-min(0.,r)))*mix(1.,smoothstep(dist-gap-1.,dist+gap,-t),.75);
-    float farWeight=visible*smoothstep(dist-gap,dist+gap,disk);
-    farSum+=rgba*farWeight;
-    total+=farWeight;
+  if(nearest>1.6){
+    float gap=max(.8,1.1*nearest/sqrt(N));
+    float level=max(0.,log2(.9*nearest/sqrt(N)));
+    float cell=nearest*nearest/N/opening(field(uv));
+    vec4 front=vec4(0.);
+    float covered=0.;
+    for(int i=0;i<${taps};i++){
+      vec2 a=leaf(i,turn);
+      vec2 at=uv+a*nearest/res;
+      vec4 c=textureLod(fronts,at,level);
+      if(c.a<1e-3)continue;
+      vec4 e=textureLod(extents,at,level);
+      float t=e.g/c.a,dist=length(a)*nearest;
+      float rho=min(1.,dist/max(t,.5));
+      float w=smoothstep(dist-gap,dist+gap,t)*cell/max(2.25,t*t)*(.8+.4*rho*rho);
+      w*=1.-smoothstep(barrel.x-.07,barrel.x+.07,length(a*nearest/max(t,.5)+h));
+      front+=w*vec4(c.rgb,e.a);
+      covered+=w*c.a;
+    }
+    // Colour and the share of the background it hides.
+    foreground=vec4(front.rgb,covered)/max(1.,covered);
   }
-  foreground=vec4(front/max(1.,coverage),min(1.,coverage));
-  gl_FragColor=farSum/total;
 }`;
+// Still light, not yet a picture: dust and stray light come after.
 const composite =
-  filmShader +
   shared +
   `
-uniform sampler2D background,foreground,stray,meter;
-uniform vec3 metering; // the level it aims at in stops, how far, the most
-uniform float guide,veil;
-uniform vec3 reticle;
+uniform sampler2D background,foreground;
 void main(){
   vec2 uv=gl_FragCoord.xy/res;
   vec4 pixel=shot(uv);
@@ -149,14 +247,34 @@ void main(){
     vec2 layerUV=gl_FragCoord.xy/(2.*ceil(res*.5));
     vec4 fg=texture2D(foreground,layerUV);
     vec4 bg=texture2D(background,layerUV);
-    pixel=mix(pixel,bg,smoothstep(1.58,2.6,size));
-    pixel=fg+pixel*(1.-fg.a);
+    pixel=mix(pixel,bg,smoothstep(1.3,2.3,size));
+    pixel=vec4(fg.rgb,fg.a)+pixel*(1.-fg.a);
   }
-  // Some light always strays in the glass. It carries no threshold: only what
-  // is far brighter than the rest is seen to glow.
-  if(guide<.5)pixel=mix(pixel,texture2D(stray,uv),veil);
+  gl_FragColor=pixel;
+}`;
+const printing =
+  filmShader +
+  shared +
+  glass +
+  `
+uniform sampler2D whole,stray,meter;
+uniform vec3 metering; // the level it aims at in stops, how far, the most
+uniform float guide,veil,falloff,slant;
+uniform vec3 reticle;
+void main(){
+  vec2 uv=gl_FragCoord.xy/res;
+  vec4 pixel=texture2D(whole,uv);
+  if(guide<.5){
+    // Some light always strays in the glass. It carries no threshold: only
+    // what is far brighter than the rest is seen to glow.
+    pixel=mix(pixel,texture2D(stray,uv),veil);
+    // The corners look at the iris from the side and through the barrel.
+    vec2 off=(uv-.5)*vec2(res.x/res.y,1.)*slant;
+    float natural=1./(1.+dot(off,off));
+    pixel.rgb*=mix(1.,natural*natural*opening(field(uv)),falloff);
+  }
   if(guide>.5 && pixel.a>.8){
-    float band=1.-smoothstep(.5,1.2,size);
+    float band=1.-smoothstep(.5,1.2,abs(radiusAt(uv)));
     float l=dot(pixel.rgb,vec3(.2126,.7152,.0722));
     pixel.rgb=mix(vec3(l*.41),pixel.rgb*.79+vec3(.04,.25,.147),band);
     // Mark the measured point only in the focus assistant, never in the photo.
@@ -178,6 +296,9 @@ void main(){
   gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(1.))*pixel.a;
 }`;
 
+// The widest disc, as a share of the height of the picture.
+const widest = 0.03;
+
 export function miniatureLens(renderer, un) {
   const film = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1),
@@ -188,6 +309,28 @@ export function miniatureLens(renderer, un) {
     count: 2,
     type: T.HalfFloatType,
   });
+  const sorted = new T.WebGLRenderTarget(1, 1, {
+    depthBuffer: false,
+    count: 3,
+    type: T.HalfFloatType,
+    generateMipmaps: true,
+    minFilter: T.LinearMipmapLinearFilter,
+  });
+  const whole = new T.WebGLRenderTarget(1, 1, {
+    depthBuffer: false,
+    type: T.HalfFloatType,
+  });
+  const texel = () =>
+    new T.WebGLRenderTarget(1, 1, {
+      depthBuffer: false,
+      type: T.FloatType,
+      minFilter: T.NearestFilter,
+      magFilter: T.NearestFilter,
+    });
+  let ring = texel(),
+    earlier = texel(),
+    clock = 0,
+    cut = true;
   const spot = new T.WebGLRenderTarget(1, 1, {
     depthBuffer: false,
     type: T.FloatType,
@@ -201,8 +344,17 @@ export function miniatureLens(renderer, un) {
   const uniforms = {
     film: { value: film.texture },
     spilled: { value: reach.texture },
+    backs: { value: sorted.textures[0] },
+    fronts: { value: sorted.textures[1] },
+    extents: { value: sorted.textures[2] },
+    whole: { value: whole.texture },
+    before: { value: null },
+    beat: { value: 0 },
+    barrel: { value: new T.Vector2(9, 0) },
+    falloff: { value: 0.65 },
+    slant: { value: 0 },
     stray: { value: null },
-    veil: { value: 0.045 },
+    veil: { value: 0.02 },
     meter: { value: null },
     metering: { value: new T.Vector3(-2.6, 0.6, 1.5) },
     distances: { value: film.depthTexture },
@@ -223,7 +375,8 @@ export function miniatureLens(renderer, un) {
   };
   // Water blurs its own reflections: it needs the same lens.
   un.mirrorLens = { value: new T.Vector4() };
-  un.mirrorAim = { value: new T.Vector4() };
+  un.focusing = { value: ring.texture };
+  uniforms.focusing = un.focusing;
   const camera = new T.Camera();
   const geometry = new T.PlaneGeometry(2, 2);
   function pass(fragmentShader, vertexShader = focusVertex) {
@@ -246,12 +399,16 @@ export function miniatureLens(renderer, un) {
     lensRange: uniforms.lensRange,
     plane: uniforms.plane,
     optic: uniforms.optic,
+    focusing: un.focusing,
     res: un.res,
     ...un.backdrop,
   });
-  const collect = pass(spill),
+  const aim = pass(pulling, corner),
+    collect = pass(spill),
+    sort = pass(sorting),
     gather = pass(layers),
-    resolve = pass(composite);
+    resolve = pass(composite),
+    print = pass(printing);
   // Pin a point on the visible surface, not a screen coordinate. Only one
   // pixel is drawn per tap and the CPU never waits for a depth readback.
   const pick = pass(
@@ -264,7 +421,7 @@ export function miniatureLens(renderer, un) {
       vec4 p=clipToWorld*vec4(vec3(anchor,d)*2.-1.,1.);
       gl_FragColor=vec4(p.xyz/p.w,1.-step(.999999,d));
     }`,
-    "void main(){gl_Position=vec4(position.xy,0.,1.);}",
+    corner,
   );
   let generation = 0,
     canPick = false;
@@ -285,7 +442,7 @@ export function miniatureLens(renderer, un) {
       return;
     }
     const distance = view.position.distanceTo(center);
-    const { focal, scale, gradient, offset, tanHalf } = optics(
+    const { focal, scale, gradient, offset, tanHalf, iris } = optics(
       view.aspect,
       distance,
       state,
@@ -295,12 +452,16 @@ export function miniatureLens(renderer, un) {
     const { x, y } = un.res.value;
     film.setSize(x, y);
     blur.setSize(Math.ceil(x / 2), Math.ceil(y / 2));
+    sorted.setSize(blur.width, blur.height);
     reach.setSize(Math.ceil(x / 8), Math.ceil(y / 8));
+    whole.setSize(x, y);
+    uniforms.barrel.value.set(iris / 2.6, (0.675 * iris) / 2.6);
+    uniforms.slant.value = 2 * tanHalf;
     uniforms.guide.value = Number(guide);
     uniforms.plane.value.set(
       distance,
       offset,
-      scale ? y * 0.017 : 0,
+      scale ? y * widest : 0,
       following && un.drive.value.x >= 0 ? un.eye.value.y : 0,
     );
     uniforms.optic.value.set(
@@ -315,9 +476,6 @@ export function miniatureLens(renderer, un) {
       gradient * 2 * tanHalf,
       distance,
     );
-    const pinned = render.pinnedDepth();
-    const aimed = pinned ? 0.5 + (0.5 * projected.y) / pinned : anchor.y;
-    un.mirrorAim.value.set(anchor.x, aimed, pinned, offset);
     renderer.setRenderTarget(film);
     renderer.render(scene, view);
     uniforms.worldToClip.value.multiplyMatrices(
@@ -328,10 +486,26 @@ export function miniatureLens(renderer, un) {
     atmosphere.uniforms.clipToWorld.value
       .copy(uniforms.worldToClip.value)
       .invert();
-    const breathed = atmosphere.develop(film, view, x, y);
-    uniforms.film.value = breathed.film;
-    uniforms.stray.value = breathed.stray;
-    uniforms.meter.value = breathed.meter;
+    uniforms.film.value = atmosphere.breathe(film, view, x, y);
+    uniforms.anchor.value.copy(anchor);
+    const now = un.time.value;
+    uniforms.beat.value = cut || now - clock > 0.5 ? 0 : now - clock;
+    clock = now;
+    cut = false;
+    [ring, earlier] = [earlier, ring];
+    uniforms.before.value = earlier.texture;
+    draw(aim, ring);
+    un.focusing.value = ring.texture;
+    if (scale) {
+      draw(collect, reach);
+      draw(sort, sorted);
+      draw(gather, blur);
+    }
+    draw(resolve, whole);
+    if (!guide) atmosphere.float(view, center, whole);
+    const glare = atmosphere.glare(whole, x, y);
+    uniforms.stray.value = glare.stray;
+    uniforms.meter.value = glare.meter;
     if (guide) {
       const cursor = uniforms.reticle.value;
       cursor.set(anchor.x * x, anchor.y * y, renderer.getPixelRatio());
@@ -348,17 +522,16 @@ export function miniatureLens(renderer, un) {
         }
       }
     }
-    uniforms.anchor.value.copy(anchor);
-    if (scale) {
-      renderer.setRenderTarget(reach);
-      renderer.render(collect, camera);
-      renderer.setRenderTarget(blur);
-      renderer.render(gather, camera);
-    }
-    renderer.setRenderTarget(null);
-    renderer.render(resolve, camera);
-    if (!guide) atmosphere.float(view, center);
+    draw(print, null);
   }
+  function draw(quad, to) {
+    renderer.setRenderTarget(to);
+    renderer.render(quad, camera);
+  }
+  // Another view, not a movement of the same one: focus is simply there.
+  render.cut = () => {
+    cut = true;
+  };
   render.film = uniforms;
   render.air = atmosphere.uniforms;
   render.edges = (samples) => {

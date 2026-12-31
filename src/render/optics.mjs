@@ -24,6 +24,10 @@ export const closest = stand / 22;
 export const macroStart = stand / 10;
 const mm = 10,
   sensor = 24;
+// How soft the reference plane may go a fifth of the frame away from the focus,
+// as a share of the height. A model on a table photographed from close by has a
+// narrow slice in focus: that is what tells the eye it is small.
+const slack = 0.0021;
 const degrees = Math.PI / 180;
 // In macro, the distance between lens and image plane is v=f*u/(u-f).
 // Blend the extra extension below the previous stop so the old framing
@@ -80,12 +84,12 @@ export function optics(
   // Positive tilt points DOWN. Upper rays cross a horizontal surface farther away.
   const gradient = (-mm * Math.sin(swing * degrees)) / focal;
   // Pick a physical stop for a usable slice through the centre. Allow a radius
-  // of 0.021 mm at 22 percent of the frame height away on the reference plane.
+  // of 0.05 mm at 22 percent of the frame height away on the reference plane.
   const unit = (focal * focal) / (2 * sensor * mm);
   const minimum = 3.2 * Math.max(1, stand / distance) ** 1.04;
   const need =
     (unit * Math.abs(waterSlope + gradient) * 2 * tanHalf * 0.22) /
-    (0.00087 * (1 - focal / (distance * mm)));
+    (slack * (1 - focal / (distance * mm)));
   const iris = settings.iris || Math.min(22, Math.max(minimum, need));
   return {
     tanHalf,

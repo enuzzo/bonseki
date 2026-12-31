@@ -868,6 +868,7 @@ export function oceanLab(
   });
   function reset() {
     walk.leave();
+    photograph.cut();
     autoFocus();
     closeUp = false;
     ctl.target.set(0, -3.3, 0);
@@ -1848,6 +1849,8 @@ export function oceanLab(
       T.MathUtils.lerp(0.25, 0.62, day),
       T.MathUtils.lerp(0.5, 1.7, day),
     );
+    // Lamps in the dark show what the glass does with stray light.
+    photograph.film.veil.value = T.MathUtils.lerp(0.032, 0.018, day);
     photograph.air.dust.value =
       ((s.haze ?? 40) / 40) *
       (1 - cloud) *
@@ -1992,6 +1995,7 @@ export function oceanLab(
     compose(frame) {
       if (!frame) return;
       walk.leave();
+      photograph.cut();
       const site = frame.site;
       const y = site ? height(site[0], site[2]) : 0;
       const point = (p) => [p[0], p[1] + y, p[2]];

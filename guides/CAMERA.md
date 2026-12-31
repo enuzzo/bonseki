@@ -31,15 +31,24 @@ develops, `src/render/film.mjs` holds the stocks, `src/water/reflection.mjs` blu
 - **Closer means less in focus**, down to the diffraction floor: keep N(1+m) under 32.
 - Left out on purpose: distortion, coloured fringes, anamorphic streaks, dirt on the glass. They say "filter".
 
+## How the lens is built
+
+One texel (`pulling`) remembers the focus as an inverse distance. What slides along with the camera is followed at once;
+what jumps waits 0.14 s, in case it was only a rail, and is then reached by a critically damped spring. Lens, water and
+dust read that texel. `photograph.cut()` puts the focus there at once: call it for another view, never for a movement.
+
+`sorting` splits the half-size picture into what lies in front and what does not, each multiplied by its weight, with
+smaller copies. A tap reads the copy as wide as the gap between taps, so a lamp smaller than the gap still fills its disc.
+`layers` gathers the two apart. `opening()` is the overlap of iris and barrel: it cuts the discs and darkens the corners
+with one number. Dust and stray light are added in linear light; `printing` meters, develops and encodes.
+
 ## Known defects, most visible first
 
-1. Near and far share one blur, so sharp edges bleed into what is behind them.
-2. The gather has no prefilter: small bright points sparkle while the camera moves.
-3. Autofocus has no memory: it jumps.
-4. Water measures its own focus and blurs what the lens blurs again.
-5. Dust is drawn after the film curve and focuses on the centre of the orbit.
-6. No vignetting and no cat's eye.
-7. A still photograph could converge over many samples of the lens; it is one frame like the others.
+1. The water is blurred by its own focus and then again by the lens, at the distance of its surface.
+2. A still photograph could converge over many samples of the lens; it is one frame like the others.
+3. No grain on the film stocks.
+4. The orbit stops dead: starts and arrivals are not eased. Walking (`src/app/walking.mjs`) is.
+5. A pixel on an edge takes its blur from one sample out of four, so thin bright edges can still twinkle.
 
 Strike one out when it is solved, with the commit.
 

@@ -925,7 +925,8 @@ export function surface(uniforms, side) {
       wavePoint +
       (side ? "" : hullWater) +
       `${plateGLSL}
- uniform vec4 lensRange,mirrorLens,mirrorAim;
+ uniform vec4 lensRange,mirrorLens;
+ uniform sampler2D focusing;
  varying vec3 mirrorBlur;
  void main(){
  vec2 q=position.xz;
@@ -967,14 +968,10 @@ export function surface(uniforms, side) {
  mirroredClip=vec3(reflectedPos.x,-reflectedPos.y,reflectedPos.w);
  // The same thin lens as the photograph: what it focuses on, and how fast
  // things blur away from there.
- float subject=mirrorAim.z;
- if(subject<=0.){
-   float d=textureLod(zbuf,mirrorAim.xy,0.).r;
-   subject=d<.999999?lensRange.w/(lensRange.y-lensRange.z*d):mirrorLens.w;
- }
- subject=max(max(2.,1.04*mirrorLens.y),subject+mirrorAim.w);
- float strength=mirrorLens.x/(1.-mirrorLens.y/subject)/res.y;
- mirrorBlur=vec3((1./subject-mirrorLens.z*mirrorAim.y)*strength,mirrorLens.z*strength,strength);
+ vec4 ring=texture2D(focusing,vec2(.5));
+ float at=ring.x+ring.y;
+ float strength=mirrorLens.x/(1.-mirrorLens.y*min(at+.5*mirrorLens.z,1./max(2.,1.04*mirrorLens.y)))/res.y;
+ mirrorBlur=vec3(at,mirrorLens.z,1.)*strength;
  }`,
     fragmentShader:
       shared +

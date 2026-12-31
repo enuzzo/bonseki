@@ -41,7 +41,7 @@ varying vec3 mirrorBlur;
 // must not judge it by the distance of the surface that carries it.
 float mirrorDefocus(float stored,float y) {
   float inverseZ=(lensRange.y-lensRange.z*min(stored,.999999))/lensRange.w;
-  return min(.017,max(0.,mirrorBlur.x+mirrorBlur.y*y-inverseZ*mirrorBlur.z));
+  return min(.03,max(0.,mirrorBlur.x+mirrorBlur.y*y-inverseZ*mirrorBlur.z));
 }
 uniform mat4 projectionMatrix;
 vec4 banks(vec3 ray) {

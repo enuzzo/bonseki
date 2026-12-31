@@ -130,17 +130,19 @@ void main(){
 
 const shrink = `
 uniform sampler2D from;
+uniform float tame;
 uniform vec2 size;
 void main(){
   vec2 uv=gl_FragCoord.xy/size,h=.5/size;
   vec4 c=vec4(0.);
   for(int j=-1;j<=1;j+=2)for(int i=-1;i<=1;i+=2){
     vec4 t=texture2D(from,uv+h*vec2(float(i),float(j)));
-    // One burning pixel must not flicker through the whole chain.
-    c+=t/(1.+.25*max(t.r,max(t.g,t.b)));
+    // One burning pixel must not flicker through the whole chain. Once is
+    // enough: weighed at every level, a small lamp would never glow.
+    c+=t/(1.+tame*max(t.r,max(t.g,t.b)));
   }
   c*=.25;
-  gl_FragColor=c/max(.2,1.-.25*max(c.r,max(c.g,c.b)));
+  gl_FragColor=c/max(.2,1.-tame*max(c.r,max(c.g,c.b)));
 }`;
 const grow = `
 uniform sampler2D from,under;
@@ -181,6 +183,7 @@ ${plateGLSL}
 ${sunThrough}
 uniform vec3 eyeAt,sun,keyLight,heart;
 uniform vec4 airShape,plane,optic;
+uniform sampler2D focusing;
 uniform vec2 res,breeze;
 uniform float time,span;
 uniform highp sampler2D distances;
@@ -200,9 +203,11 @@ void main(){
   gl_Position=clip;
   float z=clip.w;
   // Defocus of the thin lens at this depth: few motes are ever sharp.
-  float focus=max(2.,plane.x);
-  float blur=abs(1./z-1./focus)*optic.x;
-  float disc=max(1.1,min(blur,res.y*.012));
+  vec4 ring=texture2D(focusing,vec2(.5));
+  float at=ring.x+ring.y;
+  float blur=optic.x/(1.-optic.y*min(at+.5*optic.z,1./max(2.,1.04*optic.y)));
+  blur*=abs(1./z-at-optic.z*(clip.y/z*.5+.5));
+  float disc=max(1.1,min(blur,plane.z));
   gl_PointSize=2.*disc+1.;
   rim=disc;
   vec3 way=normalize(p-eyeAt);
@@ -266,6 +271,7 @@ export function air(renderer, un, shared) {
     under: { value: null },
     size: { value: new T.Vector2() },
     share: { value: 0.6 },
+    tame: { value: 0 },
     before: { value: null },
     follow: { value: 1 },
   };
@@ -322,18 +328,23 @@ export function air(renderer, un, shared) {
     renderer.render(quad, camera);
   };
   return {
-    // The film with its air, and the light that strays in the glass.
-    develop(film, view, x, y) {
+    // The film with its air.
+    breathe(film, view, x, y) {
       haze.setSize(Math.ceil(x / 2), Math.ceil(y / 2));
       aired.setSize(x, y);
       uniforms.eyeAt.value.copy(view.position);
       uniforms.film.value = film.texture;
       draw(marching, haze);
       draw(breathing, aired, haze.width, haze.height);
+      return aired.texture;
+    },
+    // The light that strays in the glass, and what the meter reads.
+    glare(picture, x, y) {
       let w = x,
         h = y,
-        from = aired;
+        from = picture;
       for (const level of down) {
+        uniforms.tame.value = from === picture ? 0.25 : 0;
         w = Math.max(2, Math.ceil(w / 2));
         h = Math.max(2, Math.ceil(h / 2));
         level.setSize(w, h);
@@ -357,10 +368,10 @@ export function air(renderer, un, shared) {
         draw(growing, up[i]);
         from = up[i];
       }
-      return { film: aired.texture, stray: from.texture, meter: meter.texture };
+      return { stray: from.texture, meter: meter.texture };
     },
-    // Straight onto the picture, each with its own defocus.
-    float(view, centre) {
+    // Into the light of the picture, each with its own defocus.
+    float(view, centre, picture) {
       if (!(uniforms.dust.value > 0)) return;
       uniforms.heart.value.copy(centre);
       uniforms.span.value = Math.min(
@@ -369,6 +380,7 @@ export function air(renderer, un, shared) {
       );
       const auto = renderer.autoClear;
       renderer.autoClear = false;
+      renderer.setRenderTarget(picture);
       renderer.render(motes, view);
       renderer.autoClear = auto;
     },
