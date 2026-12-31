@@ -19,6 +19,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { releaseLabel } from "../app/release.mjs";
 import "./Scelta.css";
 
 const categorie = [
@@ -396,6 +397,7 @@ export default function Scelta({
                   <>
                     <div className="ro-scheda">
                       {archivio} · {ora} · {sfondo}
+                      <small className="ro-versione">{releaseLabel}</small>
                     </div>
                     <Tasto
                       icona={Camera}

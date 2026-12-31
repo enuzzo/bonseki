@@ -89,6 +89,8 @@ repository first, then the art.
 - `isola` is the prototype's name. It survives in storage keys and in the `.isola.json` format: people have saved
   projects, so old files must keep opening.
 - `docs/` is generated. Change the sources and run `npm run sito`.
+- Every release carries a number and a time (enuzzo, 2026-12-31), shown at the bottom right as `v15 · 20261231-1434`: run
+  `npm run rilascio` right before a push he approved, once. It reads the number that is online, stamps the next and rebuilds.
 - `src/legacy/` is the first editor. Only the development server opens it, at `/`; the current app is at `/?acqua`.
 - `src/ultra/` is third-party code with its own licence in `public/ultra/`.
 

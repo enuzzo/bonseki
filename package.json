@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "sito": "node tools/sito.mjs",
+    "rilascio": "node tools/rilascio.mjs",
     "test:sito": "ISOLA_GPU_LIMIT=88 node tests/browser/sito-test.mjs",
     "test:tratti": "node tests/unit/tratti-test.mjs",
     "verifica": "node tools/verifica.mjs"

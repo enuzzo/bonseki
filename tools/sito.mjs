@@ -18,6 +18,7 @@ import { tratti } from "../src/visit/tratti.mjs";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
 import { places } from "../src/places/places.mjs";
+import { release as version } from "../src/app/release.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 export const origin = "https://enuzzo.github.io/bonseki/";
@@ -143,7 +144,8 @@ export async function release() {
         .replace(/<title>.*?<\/title>/, "<title>Bonseki</title>")
         .replace(
           /<html[^>]*>/,
-          '$&\n<meta name="robots" content="noindex,nofollow">',
+          '$&\n<meta name="robots" content="noindex,nofollow">' +
+            `\n<meta name="release" content="${version.number} ${version.stamp}">`,
         ),
     ),
   );

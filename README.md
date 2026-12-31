@@ -39,6 +39,8 @@ npm run sito
 npm run verifica
 ```
 
+Per pubblicare, al posto del primo comando usa `npm run rilascio`: dà il numero successivo a quello in rete, scrive data e ora in `src/app/release.mjs` e poi ricrea `docs/`. Il numero si legge in basso a destra nel sito e nel tag `release` della pagina.
+
 Il primo comando ricrea `docs/`. Il secondo confronta tutti i file con una nuova build e controlla i percorsi nell’indice Git. Per il collaudo nel browser, `npm run test:sito` usa una sessione isolata di Chrome su macOS con controllo della temperatura della GPU.
 
 GitHub Pages serve **main /docs** su `/bonseki/`. Il sito si apre direttamente su Punta Corallo. I comandi locali non inviano modifiche a GitHub.

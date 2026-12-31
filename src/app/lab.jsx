@@ -2,6 +2,7 @@ import { defaults, springLimit } from "./setup.mjs";
 import { preference, profiles } from "./governor.mjs";
 import { Table, Swatch } from "./studio";
 import { edition, feature, labTitle, onPages } from "./version.mjs";
+import { releaseLabel } from "./release.mjs";
 import { PathSettings } from "./paths";
 import { fishChoices } from "../life/fish.mjs";
 import { HouseSettings, HouseRack, SiteGuide } from "./houses";
@@ -1504,6 +1505,9 @@ function App({ book }) {
         {btn("Foto PNG", Camera, () => api.photo())}
         {btn("Nascondi · H", EyeOff, () => vis(true))}
       </footer>
+      <small className="release" title="Versione pubblicata">
+        {releaseLabel + (onPages ? "" : " · locale")}
+      </small>
       {hide && (
         <button
           className="back"
