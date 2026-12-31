@@ -4,6 +4,7 @@ import { storefront } from "../shops/shopfront.mjs";
 import { lighthouse } from "./faro.mjs";
 import { mansion } from "./mansion.mjs";
 import { skyscraper } from "./skyscraper.mjs";
+import { grade } from "./grades.mjs";
 import { tileSheet } from "./kawara.mjs";
 import { joinery, MAT } from "./joinery.mjs";
 import {
@@ -1509,7 +1510,8 @@ export function buildDistrict(
       site.treads,
       site.dock,
     ]);
-    const mesh = known?.[id] === key ? null : buildHome(decorated, site, gate);
+    const mesh =
+      known?.[id] === key ? null : grade(buildHome(decorated, site, gate));
     return { h, y: site.base, key, mesh };
   });
 }

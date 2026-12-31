@@ -8,6 +8,7 @@ import { cookingSteam } from "../shops/cooking-steam";
 import { litPlane } from "../render/lit-plane";
 import { snowSheet, blanketMaterial } from "../weather/roof-snow.mjs";
 import { winter, seasons } from "../weather/winter";
+import { thinOut } from "../render/farDetail.js";
 import * as T from "three";
 import { throughWater } from "../water/refraction.mjs";
 import { beacons } from "./beacon";
@@ -960,6 +961,7 @@ export function asGeometry(mesh) {
     geo.setAttribute(name, new T.InterleavedBufferAttribute(vb, n, start));
   geo.setIndex(new T.BufferAttribute(mesh.indices, 1));
   geo.computeBoundingSphere();
+  geo.userData.reach = mesh.reach;
   return geo;
 }
 // An uncoated, parallel thin plate. Two Fresnel interfaces, negligible
@@ -1088,7 +1090,7 @@ export function settlement(scene, un, canvas, view) {
   const primer = new T.MeshBasicMaterial({ colorWrite: false });
   throughWater(primer, un);
   function prime(obj) {
-    const mesh = new T.Mesh(obj.geometry, primer);
+    const mesh = thinOut(new T.Mesh(obj.geometry, primer));
     mesh.renderOrder = -88;
     mesh.userData.depthOnly = true;
     mesh.raycast = () => {};
@@ -1219,7 +1221,7 @@ export function settlement(scene, un, canvas, view) {
     for (const { h, y, key, mesh } of entries) {
       let obj = plots.get(h.id);
       if (!obj) {
-        obj = new T.Mesh(asGeometry(mesh), skin(mesh));
+        obj = thinOut(new T.Mesh(asGeometry(mesh), skin(mesh)));
         obj.castShadow = obj.receiveShadow = true;
         obj.onAfterRender = record;
         obj.layers.enable(3);
