@@ -1310,14 +1310,14 @@ export function oceanLab(
   const face = rockFace(scene, un, bed, dress, () => {
     dirty = true;
   });
+  // Something has landed after the place was on screen.
   const redraw = () => {
     dirty = true;
+    pace.settle(performance.now());
   };
   const thicket = foliage(scene, un, dress, redraw, "scrub");
   const ivy = foliage(scene, un, dress, redraw, "ivy");
-  const belongings = showProps(scene, un, dress, () => {
-    dirty = true;
-  });
+  const belongings = showProps(scene, un, dress, redraw);
   const boundsOf = (g) => {
     if (!g.boundingBox) g.computeBoundingBox();
     return [...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray()];
@@ -2479,6 +2479,7 @@ export function oceanLab(
     ),
   );
   function draw(ms) {
+    if (!canvas.dataset.ready) pace.settle(ms);
     if (document.hidden || !pace.due(ms, requestedPhoto, document.hasFocus()))
       return;
     const nowTier = requestedPhoto ? 0 : pace.tier;
@@ -2885,6 +2886,7 @@ export function oceanLab(
       canvas.dataset.coast !== "pending"
     ) {
       canvas.dataset.ready = "true";
+      pace.settle(performance.now());
       window.dispatchEvent(new Event("isola-ready"));
     } else if (canvas.dataset.ready) {
       // The timestamp for the first complete frame predates its shader

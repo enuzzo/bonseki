@@ -161,3 +161,22 @@ ac.set(1, t);
 assert.equal(cycle(26, 30, false, false), 26 * 60);
 assert.equal(ac.tier, 0);
 console.log("Tempo GPU · mediana, isteresi, finestra inattiva e ritorno OK");
+
+// Opening a place is not evidence of a slow device: shaders compile and the sets
+// of objects land one after the other, each with a hitch. The same hitches
+// without a word from the page still lower the quality.
+for (const told of [true, false]) {
+  const c = previewClock(0, 0);
+  let ms = 0;
+  for (let set = 0; set < 9; set++) {
+    if (told) c.settle(ms);
+    for (const d of [140, 95, 60, 30, 16.7, 16.7, 16.7]) {
+      ms += d;
+      c.due(ms);
+    }
+  }
+  assert.equal(c.tier === 0, told);
+  // Told or not, a device that stays slow afterwards is found out.
+  for (let i = 0; i < 60; i++) c.due((ms += 60));
+  assert.ok(c.tier >= 3);
+}

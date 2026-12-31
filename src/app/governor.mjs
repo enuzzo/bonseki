@@ -165,6 +165,11 @@ export function previewClock(mode = 0, t = 0) {
       wake(ms);
     },
     wake,
+    // Something is being loaded: the hitch it causes says nothing about how
+    // fast the device draws. The level stays, the evidence starts afresh.
+    settle(ms) {
+      reset(ms + 600);
+    },
     input(ms) {
       activity = ms;
     },
