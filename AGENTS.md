@@ -74,8 +74,14 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   change one: model it in `tools/rooms.py`, have Codex photograph it, empty it, cut out its furniture and paint its object
   map, then `tools/rooms_layers.py`. Pictures and prompts are in `$PAYLOAD_DIR/stanze/`. Homes differ on purpose
   (enuzzo, 2026-12-31): rich and poor, tidy and not, each with its own lamps, some lit by day when it rains.
-- Surfaces are photographs too: `tools/surfaces.py` makes `src/render/surfaces/` from the nine pictures in
-  `$PAYLOAD_DIR/materia/`. They carry only what departs from the average, so the colour still comes from the place.
+- Good textures everywhere are a dogma (enuzzo, 2026-12-31): no surface that a camera can come near stays a plain colour.
+- Surfaces are photographs too: `tools/surfaces.py` makes the nineteen layers of `src/render/surfaces/` from the pictures
+  and scans in `$PAYLOAD_DIR/materia/`. They carry only what departs from the average, so the colour still comes from the
+  place. All live in one array: a new layer costs memory, never a texture unit. Thirty-one scans already chosen for Tokyo,
+  the desert, the river village and Liguria wait in `materia/libreria/`.
+- A wall is set with `g.wall`: it knows its foot and its top, so rain runs from the coping and damp climbs from the street.
+  Every shop is dressed for its trade in `src/shops/dress.mjs` (enuzzo, 2026-12-31: "each one is special"): boards, iron,
+  stucco or glazed tiles outside, cedar inside wherever people sit and eat.
 - Behind the model stands a photographed horizon, out of focus (`src/render/backdrop.js`; pictures in `$PAYLOAD_DIR/cieli/`,
   made by `tools/skies.py`). A sky with a sun in it is turned until that sun stands where ours does. Glass and water mirror it through a uniform array, because their shaders have no free
   texture unit: count the samplers before adding one, the limit is 16.
@@ -112,6 +118,9 @@ materials. Rules only decide where a thing stands, how many there are, how it is
 
 ## Goals for later
 
+- Places to come (enuzzo, 2026-12-31): a petrol station in the middle of nowhere, in the desert, and new houses for the
+  village on the river. Each starts from a real, hand-built diorama, chosen and archived with maker and source: its
+  quality and its composition have already been proved by someone. No hurry: few things, done well.
 - Weather leaves traces (enuzzo, 2026-12-31). Today rain and snow fall and nothing answers. Rain should gather on roofs and
   run off the eaves and down the gutters, make rivulets and puddles in the street, ring the water it falls on, and leave
   things wet for a while; snow should settle, slide and melt into drips. One chain of cause and effect, not separate
@@ -127,7 +136,7 @@ repository first, then the art.
   better or save work per frame.
 - Close-ups are the weakest point today. For camera, close-range detail and textures, start from the studies in the
   sibling repository `../ignota` (its `AGENTS.md`, `docs/` and `src/render/`), where that work is furthest ahead.
-- People in the scenes are the last refinement.
+- Cars, then people, are the last refinements.
 - One place, one geology (enuzzo, 2026-12-31): a cliff, its blocks and the rubble at its foot are the same rock, cut by the
   same joints, taken from a real site. No stone grows out of another, and fallen ones lie at the bottom. The study, with a
   real site for every place, is in `$PAYLOAD_DIR/rocce/`.

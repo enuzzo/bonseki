@@ -19,6 +19,9 @@ from PIL import Image
 # In the order of src/render/surfaces.js.
 NAMES = "intonaco legno pietra terracotta asfalto cemento roccia metallo terreno".split()
 SCANS = "wood_textured_concrete wood_planks_grey sakura_bark".split()
+# After the canal wall: a wall under the rain, sprayed stucco, blackened boards, iron, tiles, cedar.
+WALLS = "white_stucco_02 japanese_wooden_wall corrugated_iron_02".split()
+BOARDS = ["japanese_cedar_planks"]
 SIDE = 1024
 BAND = 0.2  # how much of the picture is spent on closing it
 
@@ -75,11 +78,15 @@ def sheet(path):
     return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (relief * 255).round().astype("u1")
 
 
-def scanned(folder, name):
+def scanned(folder, name, hue=1):
+    if not (folder / f"{name}-diffuse.jpg").exists():
+        folder = folder / "scansioni"
     c = Image.open(folder / f"{name}-diffuse.jpg").convert("RGB").resize((SIDE, SIDE), Image.LANCZOS)
     lit = np.log((np.asarray(c, float) / 255) ** 2.2 + 0.004)
     # Only the broadest shade goes: streaks and stains are what a scan is for.
     lit -= soften(lit, SIDE / 5)
+    grey = lit @ [0.3, 0.55, 0.15]
+    lit = grey[..., None] + hue * (lit - grey[..., None])
     ratio = np.exp(np.clip(lit, -1.6, 0.69))
     ratio /= ratio.mean((0, 1))
     h = Image.open(folder / f"{name}-displacement.jpg").convert("F").resize((SIDE, SIDE), Image.LANCZOS)
@@ -110,16 +117,96 @@ def stains(path):
     return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (rough * 255).round().astype("u1")
 
 
+def rained(path):
+    """A wall between a roof slab and the street, against its cleanest parts:
+    runs of water at the top, damp and moss at the foot. Repeats sideways."""
+    im = Image.open(path).convert("RGB")
+    w, h = im.size
+    im = im.crop((0, round(h * 0.026), w, h)).resize((round(SIDE / (1 - BAND)), SIDE), Image.LANCZOS)
+    lit = np.log((np.asarray(im, float) / 255) ** 2.2 + 0.004)
+    broad = soften(np.pad(lit.mean(0, keepdims=True), ((0, 0), (SIDE, SIDE), (0, 0)), "symmetric"), SIDE / 5)
+    lit = close(lit - broad[:, SIDE:-SIDE])
+    lit -= np.percentile(lit, 60, axis=(0, 1))
+    grey = lit @ [0.3, 0.55, 0.15]
+    ratio = np.exp(np.clip(lit, -2.6, 0.6))
+    # The grain has a scan of its own; here the relief says where the wall is wet.
+    wet = np.clip(-soften(grey[..., None], 4)[..., 0] / 0.9, 0, 1)
+    print(f"{path.stem}: contrast {grey.std():.2f}")
+    return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (127.5 * (1 - wet)).round().astype("u1")
+
+
+def bands(mortar, least):
+    """Middles of the runs of mortar along a line."""
+    on = np.concatenate([[False], mortar, [False]])
+    edges = np.flatnonzero(on[1:] != on[:-1]).reshape(-1, 2)
+    return [(a + b) / 2 for a, b in edges if b - a >= least]
+
+
+def tiles(path, across=4, down=14):
+    """A picture of tiles in running bond, laid again on an exact grid: every
+    tile is cut out along the middle of its joints and put in its own cell."""
+    im = Image.open(path).convert("RGB")
+    a = np.asarray(im, float)
+    # Mortar is grey, the glaze is not.
+    grey = a.max(2) - a.min(2) < 0.5 * np.median(a.max(2) - a.min(2))
+    rows = bands(grey.mean(1) > 0.6, 3)
+    step = np.median(np.diff(rows))
+    rows = [r for r in rows if 0 < r < im.height]
+    w, h = SIDE // across, SIDE / down
+    pool = []
+    for y0, y1 in zip(rows, rows[1:]):
+        if abs(y1 - y0 - step) > 0.2 * step:
+            continue
+        line = grey[int(y0 + 0.3 * step) : int(y0 + 0.7 * step)].mean(0) > 0.7
+        cuts = bands(line, 3)
+        for x0, x1 in zip(cuts, cuts[1:]):
+            if 2 * step < x1 - x0 < 5 * step:
+                pool.append((x0, y0, x1, y1))
+    print(f"{path.stem}: {len(pool)} whole tiles")
+    out = np.zeros((SIDE, SIDE, 3))
+    order = np.random.default_rng(7).permutation(across * down) % len(pool)
+    for k, i in enumerate(order):
+        r, c = divmod(k, across)
+        top, end = round(r * h), round((r + 1) * h)
+        cell = im.resize((w, end - top), Image.LANCZOS, box=pool[i])
+        x = (np.arange(w) + c * w + (w // 2 if r % 2 else 0)) % SIDE
+        out[top:end, x] = np.asarray(cell, float)
+    lit = np.log((out / 255) ** 2.2 + 0.004)
+    lum = lit @ [0.3, 0.55, 0.15]
+    # The flame's colours, half as strong: one sheet serves tiles of any glaze.
+    lit -= np.median(lit, axis=(0, 1))
+    ratio = np.exp(np.clip(0.5 * lit + 0.5 * (lum - np.median(lum))[..., None], -2, 0.69))
+    # Joints are exactly on the grid: their depth is drawn, the glaze adds its ripples.
+    y = np.abs((np.arange(SIDE) / h + 0.5) % 1 - 0.5) * h
+    y = np.repeat(y[:, None], SIDE, 1)
+    odd = (np.arange(SIDE) // h % 2)[:, None] * 0.5
+    x = np.abs((np.arange(SIDE)[None] / w + odd + 0.5) % 1 - 0.5) * w
+    edge = np.clip((np.minimum(x, y) - 3.5) / 5, 0, 1)
+    fine = lum[..., None]
+    fine = (soften(fine, 1) - soften(fine, 9))[..., 0]
+    relief = 0.12 + (0.78 + 0.1 * np.tanh(fine / (2 * fine.std()))) * edge * (2 - edge)
+    return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (np.clip(relief, 0, 1) * 255).round().astype("u1")
+
+
 def main(folder, out="src/render/surfaces"):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     pairs = [sheet(Path(folder) / f"{n}.png") for n in NAMES]
     pairs += [scanned(Path(folder), n) for n in SCANS]
     pairs.append(stains(Path(folder) / "colature.png"))
+    pairs.append(rained(Path(folder) / "pioggia.png"))
+    pairs += [scanned(Path(folder), n) for n in WALLS]
+    pairs.append(tiles(Path(folder) / "piastrelle.png"))
+    pairs += [scanned(Path(folder), n, 0.4) for n in BOARDS]
+    # Two columns, read downwards: a WebP ends at 16383 pixels.
+    if len(pairs) % 2:
+        pairs.append([np.full_like(p, 128) for p in pairs[0]])
+    half = len(pairs) // 2
     with tempfile.TemporaryDirectory() as tmp:
         for name, i, q in (("colour", 0, 82), ("relief", 1, 80)):
             png = Path(tmp) / f"{name}.png"
-            Image.fromarray(np.concatenate([p[i] for p in pairs])).save(png)
+            column = [np.concatenate([p[i] for p in part]) for part in (pairs[:half], pairs[half:])]
+            Image.fromarray(np.concatenate(column, 1)).save(png)
             subprocess.run(
                 ["cwebp", "-quiet", "-q", str(q), "-m", "5", str(png), "-o", str(out / f"{name}.webp")], check=True
             )

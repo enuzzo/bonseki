@@ -1227,30 +1227,32 @@ function modern(g, h, k) {
       at(q + (s * W) / 2, y, z, PI * 0.5 * s, () => {
         glazing(g, D, level, k, -D * 0.2, false, f % 2 === 0);
         const cut = D * (f % 2 ? 0.28 : -0.24);
-        box(
+        g.wall(
           cut,
           1.436,
           0.154,
           min(2.21, D * 0.372),
           2.88,
           0.301,
-          concrete,
+          MAT.stucco,
           concreteHue,
+          { street: !f },
         );
       });
     }
     const edge = -sign * (w * 0.5 - 0.146);
     const shearD = d * (f % 2 ? 0.466 : 0.683);
     const rear = -d / 2 + 0.102;
-    box(
+    g.wall(
       edge,
       y + 1.42,
       rear + shearD / 2,
       0.222,
       2.86,
       shearD,
-      concrete,
+      MAT.stucco,
       concreteHue,
+      { street: !f },
     );
     const gap = d * 0.82 - shearD;
     if (gap > 0.155) {

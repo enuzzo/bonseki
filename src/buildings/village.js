@@ -126,6 +126,7 @@ bool wetCap=kind==66., outdoorCase=kind==67., ceiling=kind==69., stepped=kind==7
 if(ceiling)kind=14.;
 if(stepped)kind=10.;
 if(wetCap||outdoorCase)kind=7.;
+bool walled=kind>75.5&&kind<80.5;
 vec2 p=faceUV.xy;
 // The grain runs in the plane of the wall. One oblique cut for all of them
 // drew it into diagonal streaks on every wall that faces sideways.
@@ -339,12 +340,41 @@ else if(kind==74.){
   if(facet.y<max(facet.x,facet.z))cut=vec2(houseP.y,facet.x>facet.z?houseP.z:houseP.x);
 }
 else if(kind==75.){wears=10;cut=faceUV.xy+key*vec2(0.,7.31);}
+else if(walled){wears=int(kind)-62;cut=vec2(faceUV.x,-faceUV.y*(kind==79.?.969:1.));}
 vec2 lean=vec2(0.);
 if(wears>=0){
   vec4 seen=skinOf(cut,wears,darkPat.x+.5,lean);
+  // The flame colours red clay; a pale or a green glaze only gets darker.
+  if(kind==79.)seen.rgb=mix(vec3(dot(seen.rgb,vec3(.3,.55,.15))),seen.rgb,
+    smoothstep(1.4,3.,diffuseColor.r/max(.01,diffuseColor.b)));
   diffuseColor.rgb*=mix(vec3(1.),seen.rgb,worn);
   shine*=1.+worn*clamp(seen.a/skinDeep[wears],-.4,.4);
   lean*=worn;
+}
+if(walled){
+  // Boards and tiles differ one from the next, beyond the few in the picture.
+  float bare=1.;
+  if(kind==77.||kind==79.||kind==80.){
+    vec2 size=kind==79.?vec2(.2375,.0679):kind==77.?vec2(.455,.1655):vec2(.0807,9.);
+    vec2 q=cut/size;
+    if(kind==79.)q.x+=.5*mod(floor(q.y),2.);
+    value=.84+.32*mhash(floor(q)+floor(key));
+    diffuseColor.rgb*=mix(value,1.,smoothstep(.25,.9,max(fwidth(q.x),fwidth(q.y))));
+    if(kind==79.){
+      vec2 gap=min(fract(q),1.-fract(q))*size,aa=fwidth(cut);
+      vec2 seam=1.-smoothstep(vec2(.0045)-aa*.5,vec2(.0055)+aa*.5,gap);
+      bare=1.-max(seam.x,seam.y)*(1.-smoothstep(.02,.05,max(aa.x,aa.y)));
+      diffuseColor.rgb=mix(vec3(.30,.285,.26)*(1.+.5*pat.r),diffuseColor.rgb,bare);
+    }
+  }
+  shine=kind==79.?mix(.3,4.5,bare):kind==78.?2.6:kind==77.?.9:kind==80.?.8:.45;
+  shine*=1.+.8*wetWeather;
+  if(kind!=80.){
+    vec4 past=rained(faceUV.x,faceUV.y,mod(key,100.),key<100.);
+    float much=kind==76.?1.:kind==78.?.6:.45;
+    diffuseColor.rgb*=mix(vec3(1.),pow(past.rgb,vec3(1.5)),much);
+    shine*=1.+much*(1.-past.a);
+  }
 }
 if(quay){
   // What rain, tide and algae have written on the wall of a canal.
@@ -1160,7 +1190,14 @@ export function settlement(scene, un, canvas, view, furnish) {
   // Draw only the depth of solid volumes before the terrain. Material
   // ordering keeps this inside the same multisample render pass. The
   // identical refraction transform matters on pilings and bridge arches.
-  const primer = new T.MeshBasicMaterial({ colorWrite: false });
+  // It lies a hair behind the real surface: two programs may round the same
+  // point differently, and a floor would then lose against itself.
+  const primer = new T.MeshBasicMaterial({
+    colorWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 2,
+  });
   throughWater(primer, un);
   function prime(obj) {
     const mesh = thinOut(new T.Mesh(obj.geometry, primer));

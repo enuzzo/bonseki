@@ -1,5 +1,6 @@
 import { accents } from "./mise.mjs";
 import { wallCamera } from "./camera-sign.mjs";
+import { dress } from "./dress.mjs";
 import { MAT } from "../buildings/joinery.mjs";
 import {
   arcadeWindow,
@@ -281,10 +282,15 @@ export function storefront(g, h, k, site) {
   const v = h.variant;
   const wall = traditional ? wood : concrete;
   const hue = traditional ? k.oak : k.tint;
+  const coat = dress(h);
   const foot = site.entry;
   g.ledge(0, level - 0.148, 0, h.w + 0.349, 0.297, h.d + 0.359, wall, hue);
   g.box(0, level - 0.309, 0, h.w + 0.392, 0.048, h.d + 0.373, metal, iron);
-  g.box(0, y / 2, -b + 0.196, h.w - 0.213, y, 0.25, wall, hue);
+  // Walls stand on the street; a thin lining shows what the room is made of.
+  g.wall(0, y / 2, -b + 0.196, h.w - 0.213, y, 0.25, coat.finish, coat.colour);
+  const lined = (x, z, w, d) =>
+    g.wall(x, y / 2, z, w, y - 0.02, d, coat.lining, coat.tone);
+  lined(0, -b + 0.33, h.w - 0.36, 0.016);
   g.at(0, 0, b, 0, () => {
     for (const s of [-1, 1]) {
       const x = (a - 0.137) * s;
@@ -301,7 +307,9 @@ export function storefront(g, h, k, site) {
       g.box(x, y / 2, -h.d + 0.182, 0.164, y, 0.166, wood, k.oak);
       const setback = h.corner === s ? min(2.993, h.d * 0.65) : 0.16;
       const span = h.d - setback - 0.188;
-      g.box(x, y / 2, -setback - span / 2, 0.119, y, span, wall, hue);
+      const middle = -setback - span / 2;
+      g.wall(x, y / 2, middle, 0.119, y, span, coat.finish, coat.colour);
+      lined(x - s * 0.068, middle, 0.016, span - 0.02);
       if (h.corner === s) {
         g.at(x, 0, -setback / 2, (s * PI) / 2, () => {
           const between = arcadeWindow(h);

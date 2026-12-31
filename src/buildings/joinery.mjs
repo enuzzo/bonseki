@@ -80,6 +80,12 @@ export const MAT = {
   quay: 73,
   boarded: 74,
   boardwalk: 75,
+  // Finishes of a wall, laid by `wall`.
+  stucco: 76,
+  charred: 77,
+  corrugated: 78,
+  tiled: 79,
+  cedar: 80,
 };
 const { cos, sin, hypot, PI } = Math;
 const cross = (a, b) => [
@@ -494,10 +500,17 @@ export function joinery(seed = 1, detail = false) {
           ];
           const p = flank(u, 0, t),
             q = flank(v, 0, t);
-          face(flank(u, 0, l), flank(v, 0, l), q, p, m, col, {
-            id,
-            u: u * 2 * along,
-          });
+          // Rain leaves the edge of a slab first: a cast one wears its runs.
+          const cast = m === MAT.concrete;
+          face(
+            flank(u, 0, l),
+            flank(v, 0, l),
+            q,
+            p,
+            cast ? MAT.stucco : m,
+            col,
+            { id: cast ? h + 100 : id, u: u * 2 * along + i * 7.3 },
+          );
           // Mitred corners meet on the diagonal. Irradiance follows the
           // nearest sign instead of interpolating through the whole shop.
           face(p, q, flank(v, inset, t), flank(u, inset, t), MAT.coping, col, {
@@ -530,7 +543,7 @@ export function joinery(seed = 1, detail = false) {
     );
   }
   // `chart` gives a point its place on a picture larger than the block.
-  function box(x, y, z, w, h, d, m, col, shade = 1, chart = null) {
+  function box(x, y, z, w, h, d, m, col, shade = 1, chart = null, tag) {
     if (w < 0.00001 || d < 0.00001 || h < 0.00001) return;
     const l = x - w / 2,
       r = x + w / 2,
@@ -538,7 +551,8 @@ export function joinery(seed = 1, detail = false) {
       t = y + h / 2,
       k = z - d / 2,
       f = z + d / 2;
-    const opts = { id: random(), shade, box: detail };
+    const r0 = random();
+    const opts = { id: tag ?? r0, shade, box: detail };
     const side = (...at) =>
       face(...at, m, col, chart ? { ...opts, mapAt: at.map(chart) } : opts);
     const a = [l, b, f],
@@ -555,6 +569,27 @@ export function joinery(seed = 1, detail = false) {
     side(e, a, d1, j);
     side(d1, c1, i, j);
     side(e, g, b1, a);
+  }
+  // A block of a wall that wears one of the finishes above. It knows where the
+  // wall begins and ends, because rain runs down from the top and damp climbs
+  // from the street; a wall of an upper floor has no street.
+  function wall(x, y, z, w, h, d, m, col, { foot, top, street = true } = {}) {
+    const low = foot ?? y - h / 2,
+      tall = (top ?? y + h / 2) - low,
+      shift = 40 + 3.71 * x + 5.13 * z;
+    box(
+      x,
+      y,
+      z,
+      w,
+      h,
+      d,
+      m,
+      col,
+      1,
+      ([u, v, t]) => [shift + u - t, v - low],
+      tall + (street ? 0 : 100),
+    );
   }
   function rod(a, b, w, m, col, sides = 4, ratio = 1) {
     const dir = unit(sub(b, a));
@@ -600,6 +635,7 @@ export function joinery(seed = 1, detail = false) {
     source,
     panelLight,
     ledge,
+    wall,
     pitch,
     at,
     box,

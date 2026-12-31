@@ -130,7 +130,7 @@ function headhouse(g, h, k, y, side) {
     z = -h.d / 2 + 0.319 + d / 2;
   const H = h.variant % 2 ? 1.934 : 2.136;
   g.at(x, y, z, 0, () => {
-    g.box(0, H / 2, 0, w, H, d, concrete, k.tint);
+    g.wall(0, H / 2, 0, w, H, d, MAT.corrugated, 0x8b9490, { street: false });
     g.box(0, H + 0.071, 0, w + 0.28, 0.166, d + 0.234, metal, 0x444755);
     for (let j = 1; j <= 6; j++)
       g.box(
