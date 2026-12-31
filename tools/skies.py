@@ -13,6 +13,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 W, H, SEAM = 1536, 768, 220
+# Clouds that are read as clouds keep their edges.
+SHARP = {"sunset", "sea"}
 # The meadow would lend its green to everything in front of it.
 COLOUR = {"meadow": 0.62, "lake": 0.9}
 out = Path(__file__).resolve().parent.parent / "src/render/skies"
@@ -21,7 +23,9 @@ folder = Path(sys.argv[1])
 for pair in sys.argv[2:]:
     name, source = pair.split("=")
     im = Image.open(folder / f"{source}.png").convert("RGB")
-    wide = im.resize((W + SEAM, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.2))
+    wide = im.resize((W + SEAM, H), Image.LANCZOS).filter(
+        ImageFilter.GaussianBlur(0.6 if name in SHARP else 1.2)
+    )
     a = np.asarray(wide, np.float32)
     # Spread the difference between the two edges over the whole turn, so that
     # the light changes slowly instead of jumping.
@@ -43,6 +47,6 @@ for pair in sys.argv[2:]:
     # A little noise, so that a slow gradient does not break into bands.
     body += np.random.default_rng(7).normal(0, 0.7, body.shape[:2])[..., None]
     Image.fromarray(body.clip(0, 255).astype(np.uint8)).save(
-        out / f"{name}.webp", quality=95, method=6
+        out / f"{name}.webp", quality=100 if name in SHARP else 95, method=6
     )
     print(name, im.size, (out / f"{name}.webp").stat().st_size // 1024, "kB")

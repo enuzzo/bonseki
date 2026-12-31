@@ -33,11 +33,11 @@ export const dimensions = [
   [5.5, 5.5],
   [9, 8],
   [20, 20],
-  [11, 14],
+  [14, 14],
 ];
 // Shortest and longest side of a lot.
 export const lots = (style) =>
-  style === 5 ? [10, 40] : style === 6 ? [9, 14] : [4, 14];
+  style === 5 ? [10, 40] : style === 6 ? [14, 14] : [4, 14];
 export const defaultHome = {
   style: 0,
   finish: 0,
@@ -221,7 +221,7 @@ export function estimate(h, at, water, stage) {
   }
   // The house on the brink digs its back into the hill and stands on the shelf.
   if (h.style === 6) {
-    const base = ceil(max(center + 0.5, highest + 0.92) * 100) / 100;
+    const base = ceil(max(center + 1, highest + 0.92) * 100) / 100;
     return { lo, hi, base, piles: false };
   }
   const base = ceil(max(hi + 0.23, highest + 0.92) * 100) / 100;

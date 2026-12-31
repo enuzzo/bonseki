@@ -1495,9 +1495,10 @@ export function buildDistrict(
       // less light on the terrain. The actual glass is rendered separately.
       const power = 1 / (1 + 0.08 * site.entry * site.entry);
       if (h.style === 6) {
-        // Glass towards the sea only: behind there are stone and the hill.
-        spill(0, q.b - 1.6, 3, 2.6, 0.8);
-        for (const s of [-1, 1]) spill(s * q.a * 0.75, q.b - 5, 2, 2.6, 0.55);
+        // Glass on three sides, open to the terrace.
+        for (const x of [-2, 1.2, 4.4]) spill(x, 2.2, 2.4, 3.2, 0.9);
+        for (const z of [-5, -2.2]) spill(-4.6, z, 1.8, 2.6, 0.7);
+        spill(-0.75, 3.1, 1.6, 1.4, 0.9);
       } else spill(0, q.b + 0.52, 2.1, 3.2, 0.95 * power);
       for (const s of h.style === 6 ? [] : [-1, 1]) {
         for (let x = -q.a + 1; x < q.a; x += 2.25)

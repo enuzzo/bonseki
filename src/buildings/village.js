@@ -15,6 +15,7 @@ import { beacons } from "./beacon";
 import { roomVertex, roomView } from "./rooms.js";
 import { skin } from "../render/surfaces.js";
 import { mirrored } from "../render/backdrop.js";
+import { poolShape, poolWater } from "./pool.js";
 
 // A single program for masonry, metalwork, wet clay tiles, a lit screen
 // or glass in front of a recessed room. The timber grain follows each beam.
@@ -116,7 +117,8 @@ ${roomView}
 const pigment = `
 #include <color_fragment>
 float kind=floor(faceUV.z+.5), key=faceUV.w;
-bool wetCap=kind==66., outdoorCase=kind==67.;
+bool wetCap=kind==66., outdoorCase=kind==67., ceiling=kind==69.;
+if(ceiling)kind=14.;
 if(wetCap||outdoorCase)kind=7.;
 vec2 p=faceUV.xy;
 // The grain runs in the plane of the wall. One oblique cut for all of them
@@ -866,6 +868,20 @@ export function facade(un, commercial = false, dryCourt = false) {
         float shelter=kind==1.||kind==14.||kind==19.?.037:.012;
         outgoingLight+=diffuseColor.rgb*vec3(1.,.451,.146)*warm*litRooms*(shelter+wash);
       }
+      // Timber under a slab: lit by the rooms below it and by small lamps let
+      // into the boards.
+      // A flame is bright at any hour.
+      if(kind==71.)outgoingLight=diffuseColor.rgb*1.7;
+      if(ceiling||kind==70.){
+        float evening=litRooms*(1.-smoothstep(.1,.93,daylight));
+        if(kind==70.)outgoingLight=diffuseColor.rgb*(.12+2.6*evening);
+        else{
+          vec2 grid=(fract(faceUV.xy/vec2(1.45,1.3))-.5)*vec2(1.45,1.3);
+          float r=length(grid),px=fwidth(r);
+          outgoingLight+=diffuseColor.rgb*vec3(1.,.62,.32)*evening*(.42+.5*exp(-r*r*9.));
+          outgoingLight+=vec3(1.,.72,.42)*2.4*evening*(1.-smoothstep(.04-px,.04+px,r));
+        }
+      }
       if(kind!=5.&&kind!=6.&&kind!=9.)outgoingLight+=diffuseColor.rgb*spill;
       // A light mineral court returns more daylight to an eave than grass.
       // Read both the point below the wall and a short distance along
@@ -1122,6 +1138,15 @@ export function settlement(scene, un, canvas, view, furnish) {
     mesh.raycast = () => {};
     obj.add(mesh);
   }
+  // The pool moves while the rest of the house is a still picture.
+  let bath = null;
+  function basin() {
+    const mesh = new T.Mesh(poolShape(), (bath ??= poolWater(un)));
+    mesh.layers.set(1);
+    mesh.layers.enable(2);
+    mesh.raycast = () => {};
+    return mesh;
+  }
   const plots = new Map();
   const blanket = blanketMaterial(un);
   function drape(obj, active) {
@@ -1262,6 +1287,7 @@ export function settlement(scene, un, canvas, view, furnish) {
         if (h.style >= 4) furnish?.();
         attachWindows(obj, mesh, glass);
         prime(obj);
+        if (h.style === 6) obj.add(basin());
         obj.drift = null;
         obj.pitches = mesh.pitches;
       }

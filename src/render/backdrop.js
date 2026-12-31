@@ -12,13 +12,16 @@ import moonlit from "./skies/moonlit.webp";
 import roofs from "./skies/roofs.webp";
 import city from "./skies/city.webp";
 import workshop from "./skies/workshop.webp";
+import sunset from "./skies/sunset.webp";
 
 // Each horizon by day, with a low sun and at night, and how bright it stands
-// next to the model. Number 0 is the plain colour of the page.
+// next to the model. A third number says where in the picture its sun is: it is
+// then turned until that sun stands where ours does. Number 0 is the plain
+// colour of the page.
 const horizons = [
   null,
   { day: [meadow, 0.85], gold: [lake, 0.7], night: [evening, 0.5] },
-  { day: [sea, 0.8], gold: [lake, 0.7], night: [moonlit, 0.5] },
+  { day: [sea, 0.8], gold: [sunset, 1.25, 0.202], night: [moonlit, 0.5] },
   { day: [roofs, 0.16], gold: [lake, 0.7], night: [city, 0.8] },
   { day: [workshop, 1.25], gold: [workshop, 0.7], night: [workshop, 0.035] },
 ];
@@ -33,6 +36,7 @@ export const stages = [
 export const behind = `
 uniform sampler2D skyA,skyB;
 uniform vec4 skyMix; // share of the second, light of each, overcast
+uniform vec2 skyTurn;
 uniform float staged;
 vec3 lit(vec3 v){
   // The picture stops at white; the place it was taken in did not.
@@ -43,8 +47,8 @@ vec3 lit(vec3 v){
 vec3 backdrop(vec3 way,float turn){
   vec2 uv=vec2(atan(way.z,way.x)/6.2831853+turn,.5+asin(clamp(way.y,-1.,1.))/3.1415927);
   // The seam of the angle is not a seam of the picture: no derivatives there.
-  vec3 a=lit(textureLod(skyA,uv,0.).rgb)*skyMix.y;
-  if(skyMix.x>.001)a=mix(a,lit(textureLod(skyB,uv,0.).rgb)*skyMix.z,skyMix.x);
+  vec3 a=lit(textureLod(skyA,uv+vec2(skyTurn.x,0.),0.).rgb)*skyMix.y;
+  if(skyMix.x>.001)a=mix(a,lit(textureLod(skyB,uv+vec2(skyTurn.y,0.),0.).rgb)*skyMix.z,skyMix.x);
   float y=dot(a,vec3(.3,.55,.15));
   return mix(a,vec3(.9,.97,1.05)*mix(y,.62*skyMix.y,.55),.8*skyMix.w);
 }
@@ -125,6 +129,7 @@ export function backdrop(repaint) {
     skyA: { value: blank },
     skyB: { value: blank },
     skyMix: { value: new T.Vector4(0, 1, 1, 0) },
+    skyTurn: { value: new T.Vector2() },
     staged: { value: 0 },
   };
   const around = {
@@ -136,9 +141,18 @@ export function backdrop(repaint) {
     const a = tones.get(uniforms.skyA.value);
     const b = m.x > 0.001 ? tones.get(uniforms.skyB.value) : a;
     if (!a || !b) return;
+    const turn = uniforms.skyTurn.value;
+    // The tone of a picture in the direction of a mirror's column.
+    const tone = (picture, i, shift) => {
+      const u = ((i % ROUND) / ROUND - 0.5 + shift) * ROUND - 0.5,
+        k = Math.floor(u),
+        row = i - (i % ROUND),
+        at = (c) => picture[row + (((c % ROUND) + ROUND) % ROUND)];
+      return new T.Vector3(...at(k)).lerp(new T.Vector3(...at(k + 1)), u - k);
+    };
     around.value.forEach((v, i) => {
-      v.fromArray(a[i]).multiplyScalar(m.y);
-      v.lerp(new T.Vector3(...b[i]).multiplyScalar(m.z), m.x);
+      v.copy(tone(a, i, turn.x)).multiplyScalar(m.y);
+      v.lerp(tone(b, i, turn.y).multiplyScalar(m.z), m.x);
       const y = 0.3 * v.x + 0.55 * v.y + 0.15 * v.z;
       const veil = y + (0.62 * m.y - y) * 0.55;
       v.lerp(new T.Vector3(0.9 * veil, 0.97 * veil, 1.05 * veil), 0.8 * m.w);
@@ -147,7 +161,7 @@ export function backdrop(repaint) {
   return {
     uniforms,
     mirror: { around, staged: uniforms.staged },
-    set(stage, light) {
+    set(stage, light, sun) {
       const horizon = horizons[stage];
       uniforms.staged.value = horizon ? 1 : 0;
       if (!horizon) return;
@@ -158,6 +172,11 @@ export function backdrop(repaint) {
       uniforms.skyA.value = load(horizon[a][0]);
       const both = share[b] > 0.001;
       if (both) uniforms.skyB.value = load(horizon[b][0]);
+      const turned = ([, , at]) =>
+        at === undefined || !sun
+          ? 0
+          : at - Math.atan2(sun.z, sun.x) / (2 * Math.PI);
+      uniforms.skyTurn.value.set(turned(horizon[a]), turned(horizon[b]));
       uniforms.skyMix.value.set(
         both ? share[b] / (share[a] + share[b]) : 0,
         horizon[a][1],

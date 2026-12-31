@@ -77,6 +77,14 @@ export const USES = {
     "corridoio",
   ),
   shop: at("caffe", "bottega", "bottega", "biblioteca"),
+  villa: at(
+    "salotto-ricco",
+    "cucina-moderna",
+    "salotto",
+    "salotto-ricco",
+    "biblioteca",
+    "pranzo",
+  ),
 };
 
 // A draw that leaves the generator's own sequence alone: changing the rooms

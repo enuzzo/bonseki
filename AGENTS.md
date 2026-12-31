@@ -35,8 +35,11 @@ Its granite is the model for the rock of the other places: real scans laid over 
 front stays walkable, on rock levelled or filled with concrete, and natural boulders remain on the brink, as at Partington
 Point. Moss and earth sit in the cracks.
 
-Its house is the glass octagon of Partington Point, a kind of building of its own ("Costa", `src/buildings/coast-house.mjs`):
-it digs its back into the hill, stands on a footing poured on natural granite, and is entered from behind.
+Its house is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones
+studied in the payload; enuzzo asked for it (2026-12-31) because the glass octagon of Partington Point looked like a hut. The water
+is traced ray by ray inside its box (`src/buildings/pool.js`) and is drawn in every frame, on layer 1; the rock under and
+beside the basin is cut away in `cladding.mjs` (`reach`). The hill wears scrub made of photographed branches
+(`src/plants/scrub.mjs`, `tools/scrub.py`; pictures in `$PAYLOAD_DIR/macchia/`), wherever the rock is a scanned one.
 
 A place opens on its most decorated point, at its best (enuzzo, 2026-12-31). Photographs studied for a place are archived
 with their credits in its folder in the payload, never only on one Mac.
@@ -71,10 +74,10 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   change one: model it in `tools/rooms.py`, have Codex photograph it, empty it, cut out its furniture and paint its object
   map, then `tools/rooms_layers.py`. Pictures and prompts are in `$PAYLOAD_DIR/stanze/`. Homes differ on purpose
   (enuzzo, 2026-12-31): rich and poor, tidy and not, each with its own lamps, some lit by day when it rains.
-- Surfaces are photographs too: `tools/surfaces.py` makes `src/render/surfaces/` from the eight pictures in
+- Surfaces are photographs too: `tools/surfaces.py` makes `src/render/surfaces/` from the nine pictures in
   `$PAYLOAD_DIR/materia/`. They carry only what departs from the average, so the colour still comes from the place.
 - Behind the model stands a photographed horizon, out of focus (`src/render/backdrop.js`; pictures in `$PAYLOAD_DIR/cieli/`,
-  made by `tools/skies.py`). Glass and water mirror it through a uniform array, because their shaders have no free
+  made by `tools/skies.py`). A sky with a sun in it is turned until that sun stands where ours does. Glass and water mirror it through a uniform array, because their shaders have no free
   texture unit: count the samplers before adding one, the limit is 16.
 - The picture has a light meter: a brighter lamp darkens the rest a little. Browser checks that compare zones allow for it.
 - A place can keep two sets of light, for day and for night: `other` in its state (`src/app/daybreak.mjs`).

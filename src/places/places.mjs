@@ -184,8 +184,8 @@ export const places = [
   place(
     "vetro",
     "La casa sulla scogliera",
-    [24, 25.5, 50],
-    [2.5, 15, -5],
+    [29, 25, 49],
+    [4.6, 13.4, -5],
     [1, 16, -5],
     cliffHouse(),
   ),

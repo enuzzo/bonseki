@@ -6,6 +6,8 @@ import { buildDistrict } from "../buildings/architecture.mjs";
 import { gardenShade } from "../plants/shade-trees.mjs";
 import { courtPacket } from "../buildings/courtyard.mjs";
 import { pathObstacles } from "../streets/ways.mjs";
+import { frame } from "../streets/lot.mjs";
+import { reach } from "../buildings/coast-house.mjs";
 import { connections } from "../streets/crossing.mjs";
 import { growMeadow, sedgeDetail } from "../plants/undergrowth.mjs";
 import { bankPopulation, bankBuffers } from "../plants/riparian.mjs";
@@ -17,6 +19,7 @@ import { outcrops } from "./crag.mjs";
 import { cliff } from "./cliff.mjs";
 import { clad } from "./cladding.mjs";
 import { rockOf } from "./lithology.mjs";
+import { growScrub } from "../plants/scrub.mjs";
 import { gardenLayout, growPalm } from "../plants/garden.mjs";
 import { torrentBank } from "../water/torrent-bank.mjs";
 import { meshHeight } from "../render/ground-ray.mjs";
@@ -27,6 +30,52 @@ const { cos, sin, PI, hypot, min, max } = Math;
 // modified terrain need exactly the height sent to the renderer.
 export function gridSampler(grid, p = plate()) {
   return meshHeight((i) => grid[i], p);
+}
+
+// Waves break where rock rises out of the sea, not where the ground under it
+// does. White water gathers in the last metre and a half before the stone, and
+// boils in the hollows that stone surrounds.
+function breakers(tops, grid, terrain, level, { nx, nz, density }) {
+  const r = Math.ceil(1.5 * density);
+  const dry = (k) => tops[k] > level + 0.1 || grid[k] > level + 0.1;
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const k = j * nx + i;
+      if (dry(k)) continue;
+      let near = 0,
+        round = 0,
+        seen = 0;
+      for (let v = max(0, j - r); v <= min(nz - 1, j + r); v++)
+        for (let u = max(0, i - r); u <= min(nx - 1, i + r); u++) {
+          const away = hypot(u - i, v - j) / r;
+          if (away > 1) continue;
+          seen++;
+          if (!dry(v * nx + u)) continue;
+          round++;
+          near = max(near, 1 - away);
+        }
+      const share = round / seen;
+      terrain[k] = max(
+        terrain[k],
+        min(1, 1.1 * near ** 1.4 + 0.7 * share * near),
+      );
+    }
+}
+
+// A house may cover more ground than its lot: the pool over the sea.
+function overReach(houses = [], blocked) {
+  const wide = houses.filter((h) => h.style === 6).map((h) => frame(h).local);
+  return (x, z, r = 0) =>
+    blocked(x, z, r) ||
+    wide.some((local) => {
+      const [a, b] = local(x, z);
+      return (
+        a > reach[0] - r &&
+        a < reach[1] + r &&
+        b > reach[2] - r &&
+        b < reach[3] + r
+      );
+    });
 }
 
 export function populate({
@@ -114,6 +163,7 @@ export function populate({
   // was modelled, and before everything that grows, which stands on the rock.
   const rock = (rockOf(s)?.scan ? clad : cliff)(s, surfaceAt, blocked);
   if (rock.mesh) surfaceAt = rock.stand;
+  if (rock.tops) breakers(rock.tops, grid, terrain, s.level, p);
   for (const { x, z, wide } of rock.rubble ?? [])
     shadeFoot(x, z, 0.1 + 1.15 * wide, 0.9);
   const alluvial = s.bed === 4;
@@ -454,7 +504,7 @@ export function populate({
     (t) =>
       !garden.reserved(t.x, t.z) &&
       (!torrent || !torrent.wet(t.x, t.z, t.size * 0.84)) &&
-      !lots(t.x, t.z, min(0.9, 0.26 * t.wide)),
+      !overReach(s.houses, lots)(t.x, t.z, min(0.9, 0.26 * t.wide)),
   );
   const shade = gardenShade(
     s,
@@ -484,6 +534,13 @@ export function populate({
     garden.meadowBed,
   );
   const planted = garden.emit(add, shadeFoot, skipTint);
+  const scrub = growScrub(
+    s,
+    surfaceAt,
+    rock.mesh ? rock.barren : () => false,
+    overReach(s.houses, blocked),
+    shadeFoot,
+  );
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {
     // outcrops counts candidates, excluding shoreline gravel. Report
@@ -568,6 +625,7 @@ export function populate({
     ways,
     flowers,
     packets,
+    scrub,
     district,
     boulders,
     obstacles: terrain,
@@ -598,6 +656,7 @@ export function populationBuffers({
   pads,
   flowers,
   packets,
+  scrub,
   footprints,
   clasts,
   exposure,
@@ -615,6 +674,7 @@ export function populationBuffers({
     flowers.buffer,
   ];
   if (exposure) list.push(exposure.buffer);
+  if (scrub) list.push(scrub.buffer);
   if (rock)
     list.push(
       ...Object.values(rock.mesh).map((a) => a.buffer),

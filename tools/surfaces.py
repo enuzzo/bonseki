@@ -1,4 +1,4 @@
-"""Turn eight photographs of surfaces into the two sheets the engine reads.
+"""Turn nine photographs of surfaces into the two sheets the engine reads.
 
 python tools/surfaces.py <folder with the photographs> [<out>]
 
@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image
 
 # In the order of src/render/surfaces.js.
-NAMES = "intonaco legno pietra terracotta asfalto cemento roccia metallo".split()
+NAMES = "intonaco legno pietra terracotta asfalto cemento roccia metallo terreno".split()
 SIDE = 1024
 BAND = 0.2  # how much of the picture is spent on closing it
 

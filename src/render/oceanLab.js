@@ -20,6 +20,7 @@ import { ribbonRosette } from "../reef/eelgrass.mjs";
 import { crushed } from "../land/striation";
 import { litPlane } from "./lit-plane";
 import { rockFace } from "./rock-face.js";
+import { scrub } from "../plants/scrub.js";
 import { swimmers } from "../life/waterlife";
 import { annualFall } from "../plants/petals";
 import { snowfall } from "../weather/snowfall";
@@ -1312,6 +1313,18 @@ export function oceanLab(
       dirty = true;
     },
   );
+  const thicket = scrub(
+    scene,
+    un,
+    (material) =>
+      throughWater(
+        litPlane(cacheSunFraction(material, cacheBeam), un.solarDepth),
+        un,
+      ),
+    () => {
+      dirty = true;
+    },
+  );
   const boundsOf = (g) => {
     if (!g.boundingBox) g.computeBoundingBox();
     return [...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray()];
@@ -1430,8 +1443,10 @@ export function oceanLab(
     obstacles,
     boulders: stones,
     cliff,
+    scrub: plants,
   }) {
     face.set(cliff);
+    canvas.dataset.scrub = String(thicket.set(plants));
     canvas.dataset.rock = String((cliff?.mesh?.index.length ?? 0) / 3);
     grove++;
     if (exposure || basinMap) {
@@ -1874,7 +1889,7 @@ export function oceanLab(
       .multiplyScalar(sky.intensity);
     un.skyDome.value.copy(un.skyAbove.value);
     un.airShape.value.fromArray(airOver(ground, s, { golden, level: s.level }));
-    horizon.set(s.stage, { day, golden, cloud });
+    horizon.set(s.stage, { day, golden, cloud }, un.sun.value);
     // By day the camera opens up for a shaded street; at night it stays dark.
     photograph.film.metering.value.set(
       T.MathUtils.lerp(-4.7, -2.45, day),

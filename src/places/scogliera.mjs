@@ -1,6 +1,6 @@
-// The house on the rock: after a house of redwood and glass on the granite of
-// Partington Point, Big Sur. Real rock, laid face by face; the study is in the
-// payload, rocce/casa-sulla-scogliera.
+// The house over the sea: glass, thin slabs and a pool that hangs from the rock
+// (coast-house.mjs), on the granite of Partington Point, Big Sur. Real rock, laid
+// face by face; the study is in the payload, rocce/casa-sulla-scogliera.
 import { home } from "../streets/lot.mjs";
 
 export const cliffHouse = () => ({
@@ -36,16 +36,22 @@ export const cliffHouse = () => ({
     [0, 11, 14, 10, 2, 0.3],
     [0, 14, -3, 150, 1.8, 0.3],
     [0, 9, -21, 40, 1.7, 0.3],
+    [1, 7.2, 12, 35, 1.35, 0.4],
+    [1, 6.5, 27, 100, 1.5, 0.4],
   ],
   treeKind: 5,
   treeSize: 150,
   growth: 60,
   density: 40,
-  wind: 5,
+  // Enough for white water on the rocks.
+  wind: 13,
   tide: 2,
   // No boat moors under a cliff on the open ocean.
   boatMode: 0,
-  hour: 16,
+  // A low sun over the ocean, to the right of the opening view: it rakes the
+  // rock and leaves the shade of every block cold.
+  hour: 17.1,
+  sunTurn: -135,
   season: 2,
   cloud: 8,
   clarity: 88,
@@ -57,9 +63,9 @@ export const cliffHouse = () => ({
       z: -6.3,
       style: 6,
       angle: 78,
-      w: 12,
+      w: 14,
       d: 14,
-      floors: 2,
+      floors: 3,
       variant: 4,
     }),
   ],

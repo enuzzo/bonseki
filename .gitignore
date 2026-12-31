@@ -21,6 +21,7 @@
 !/src/app/houses.png
 !/src/app/plants.png
 !/src/buildings/rooms/*.webp
+!/src/plants/scrub/*.webp
 !/src/render/skies/*.webp
 !/src/render/surfaces/*.webp
 !/src/land/scans/granite.bin
@@ -38,6 +39,7 @@
 !/tools/rock.py
 !/tools/rooms.py
 !/tools/scans.py
+!/tools/scrub.py
 !/tools/skies.py
 !/tools/surfaces.py
 !/tools/takes.py

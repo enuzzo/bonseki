@@ -1,11 +1,11 @@
-// Eight photographed surfaces that every built thing and every rock can wear.
+// Nine photographed surfaces that every built thing and every rock can wear.
 // They say how a point differs from its surroundings, not what colour it is:
 // a green wall and a pink one share one plaster. Made by tools/surfaces.py.
 import * as T from "three";
 import colourURL from "./surfaces/colour.webp";
 import reliefURL from "./surfaces/relief.webp";
 
-const LAYERS = 8;
+const LAYERS = 9;
 function stack(data, side) {
   const t = new T.DataArrayTexture(data, side, side, LAYERS);
   t.colorSpace = T.SRGBColorSpace;
@@ -63,15 +63,15 @@ export function surfaces(arrived) {
 }
 
 // Layers: 0 plaster, 1 wood, 2 stone, 3 fired clay, 4 asphalt, 5 concrete,
-// 6 rock, 7 painted metal.
+// 6 rock, 7 painted metal, 8 dry earth with grass.
 export const skin = `
 #ifndef SKIN
 #define SKIN
 uniform highp sampler2DArray skins;
 uniform float skinned;
 // Metres that one square covers, and how deep its relief goes.
-const float skinSpan[8]=float[8](1.6,1.2,1.,.6,1.5,1.5,1.2,.8);
-const float skinDeep[8]=float[8](.0045,.0035,.0045,.0025,.006,.0035,.011,.0009);
+const float skinSpan[9]=float[9](1.6,1.2,1.,.6,1.5,1.5,1.2,.8,2.1);
+const float skinDeep[9]=float[9](.0045,.0035,.0045,.0025,.006,.0035,.011,.0009,.014);
 // Two different places of the same photograph, taking turns along a slow
 // drift, so that no stain comes back every metre and a half.
 vec4 skinRead(vec2 uv,float layer,float drift,vec2 dx,vec2 dy){

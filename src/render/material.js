@@ -647,12 +647,18 @@ export function stone(u) {
    vec4 crumbs=texture2D(gravelMap,mat2(.83,.41,-.41,.83)*q*.61+.03*vec2(a,b));
    vec3 broad=texture2D(noiseMap,q*.021).rgb,mats=texture2D(noiseMap,q*.19).rgb;
    vec3 earth=mix(vec3(.062,.04,.024),vec3(.225,.155,.092),.45*b+.35*grains.g+.2*c)*(.6+.8*crumbs.r);
-   earth=mix(earth,vec3(.27,.235,.19)*(.5+.9*crumbs.r),smoothstep(.5,.75,crumbs.b)*.6);
+   // Dry grass, sand and dead leaves, photographed from above.
+   vec4 turf=skinFlat(q,dFdx(q),dFdy(q),8,a);
+   vec4 broader=skinFlat(q.yx*.31+9.,dFdx(q.yx)*.31,dFdy(q.yx)*.31,8,b);
+   earth=mix(vec3(.25,.175,.095),vec3(.36,.27,.14),smoothstep(.3,.7,broad.g))*turf.rgb*mix(vec3(1.),broader.rgb,.45)*(.86+.28*crumbs.r);
+   detailHeight+=turf.a;
    float cover=smoothstep(.4,.62,mats.g+.45*(broad.r-.5)+.22*(c-.5)+.1*(grains.r-.5)+.08*smoothstep(.25,.6,slope));
    vec3 leaf=mix(vec3(.05,.068,.02),vec3(.17,.185,.055),.5*c+.5*grains.b);
    leaf=mix(leaf,vec3(.19,.06,.03)*(.5+grains.r),smoothstep(.56,.7,mats.b+.3*(broad.g-.5))*.7);
    vec3 shoreRock=stoneColor*.32;
-   vec3 ground=mix(earth,leaf,cover);
+   vec3 ground=mix(earth,leaf*turf.rgb,.4*cover);
+   // Soil does not hold on a wall: what shows between the blocks is stone.
+   ground=mix(ground,stoneColor*.62,.85*smoothstep(.24,.46,slope+.12*(c-.5)));
    diffuseColor.rgb=mix(shoreRock,ground,smoothstep(.9,2.6,h+(a-.5)*1.6));
    detailHeight+=.02*crumbs.b+cover*(.03*c+.02*grains.g);
    sward*=.35*cover;

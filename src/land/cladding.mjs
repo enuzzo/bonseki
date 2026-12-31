@@ -8,6 +8,7 @@ import { hashCell } from "./landform.mjs";
 import { rasterise, light } from "./cliff.mjs";
 import { frame } from "../streets/lot.mjs";
 import { facesOf } from "./scans.mjs";
+import { reach, basin } from "../buildings/coast-house.mjs";
 const { abs, ceil, cos, floor, hypot, max, min, round, sin, PI } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
 const smooth = (a, b, v) => {
@@ -106,6 +107,16 @@ export function clad(s, height, blocked = () => false) {
         smooth(shelf.level, shelf.level + 2, away) *
         smooth(0.5, 0.66, patch(x / 2.6, z / 2.6, s.seed + 31));
       top = min(top, y + 0.02 + left + shelf.rise * max(0, away - shelf.free));
+      // Under the pool, and before its clear side, the rock was cut away.
+      if (h.style !== 6) continue;
+      const beside = max(
+        reach[0] - 2.2 - a,
+        a - reach[1],
+        reach[2] + 1.6 - b,
+        b - reach[3],
+      );
+      if (beside < 0.9)
+        top = min(top, y + 1 - basin.deep - 0.42 + 1.6 * max(0, beside));
     }
     return top;
   }
@@ -197,7 +208,7 @@ export function clad(s, height, blocked = () => false) {
       }
       let y = y0 + out * n1;
       // Under a house the rock stays, worn level: the floor stands on it.
-      if (blocked(x, z, 0.15) && !homes.some(({ q }) => q.covers(x, z, 0.8)))
+      if (blocked(x, z, 0.15) && !homes.some(({ q }) => q.covers(x, z, 1.4)))
         y = min(y, height(x, z) - 0.12);
       place[3 * i] = x;
       place[3 * i + 1] = y;
