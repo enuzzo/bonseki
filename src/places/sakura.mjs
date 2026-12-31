@@ -174,7 +174,7 @@ export function sakuraStreet(size = { width: 56, length: 128, pitch: 0.4 }) {
   const plant = (specimen, x, z, plantSize) =>
     garden.push(plantMark({ specimen, seed, plantSize }, { x, z }, n++));
   for (const s of [-1, 1]) {
-    const row = beside(s * (canal.half + 1.05), p);
+    const row = beside(s * (canal.half + 1.2), p);
     let next = s > 0 ? 1.6 : 4.2,
       gone = 0;
     for (let i = 1; i < row.length; i++) {

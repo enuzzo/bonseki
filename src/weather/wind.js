@@ -29,7 +29,7 @@ function air(material, uniforms, mode) {
         "#include <begin_vertex>",
         `#include <begin_vertex>
       ${tree ? "spray=step(0.,bud)*(phenology.x==4. && season<1.5 ? 2.:1.);" : ""}
-      ${mode === "tree" ? "if (phenology.x==5.) spray=-phenology.y; else if(phenology.x==4.&&bud<0.) spray=-.25;" : ""}
+      ${mode === "tree" ? "if (phenology.x==5.) spray=-phenology.y; else if(phenology.x==4.&&bud<0.) spray=-.12-.36*phenology.y;" : ""}
       ${weight}
       vec3 site = instanceMatrix[3].xyz;
       vec3 branch=(instanceMatrix*vec4(transformed,1.)).xyz;
@@ -120,7 +120,9 @@ function air(material, uniforms, mode) {
              float facing=dot(nv,axis);
              float flower=step(1.5,spray),leaf=step(.5,spray);
              float pass=.108+.065*leaf+.064*flower;
-             float thin=pass+.59*max(.0,facing)+(.15+.18*flower)*max(.0,-facing)*leaf;
+             // Bark is solid: it takes the lanterns as the railings do.
+             pass+=.2*(1.-leaf);
+             float thin=pass+(.59+.36*(1.-leaf))*max(.0,facing)+(.15+.18*flower)*max(.0,-facing)*leaf;
              float level=max(flux.r,max(flux.g,flux.b));
              float spread=.38+.84*sqrt(level);
              vec3 tint=flux*.405+vec3(dot(flux,vec3(.117,.18,.072)));
@@ -165,9 +167,31 @@ function air(material, uniforms, mode) {
           bool cherry=spray>-.5&&spray<-.1&&skinned>.5;
           if(cherry){
             // Scanned from a real one: satin rings of pores, torn lengthwise.
+            // Round the bole they follow its own skin, twice about it; on a
+            // limb the sides of the world share the picture.
             vec4 seen=skinRound(budAt,inverseTransformDirection(normalize(vNormal),viewMatrix),11);
-            diffuseColor.rgb=seen.rgb*vec3(.8,.74,.7);
-            barkRise=seen.a;
+            if(spray<-.125){
+              vec2 cell=(vec2(vMapUv.x,1.-vMapUv.y)*4.-3.-.085)/.83;
+              vec2 q=vec2((cell.x-.529)/.471*2.+cell.y*1.1,cell.y*7.4);
+              seen=skinRead(q,11.,cell.y*1.9,dFdx(q),dFdy(q));
+              seen=vec4(mix(vec3(1.),seen.rgb*2.,skinned),skinDeep[11]*skinned*(seen.a-.5));
+            }
+            vec3 out3=inverseTransformDirection(normalize(vNormal),viewMatrix);
+            // Grey with age, lichen in patches, moss where rain rests and at
+            // the foot; the folds keep their shade and the red of new bark.
+            vec3 age=skinRound(budAt*.31+4.,out3,11).rgb,spots=skinRound(budAt*.8+1.7,out3,6).rgb;
+            float fold=clamp((-spray-.12)/.36,0.,1.);
+            // A scan is lit evenly; pores and splits hold their own shade.
+            seen.rgb*=clamp(dot(seen.rgb,vec3(.3,.55,.15))*1.15,.35,1.5);
+            float grey=dot(seen.rgb,vec3(.3,.55,.15));
+            vec3 wood=mix(vec3(grey),seen.rgb,.72)*mix(vec3(1.12,1.08,1.02),vec3(.8,.8,.82),smoothstep(.8,1.25,age.g));
+            float lichen=smoothstep(1.02,1.3,spots.g*age.r)*(1.-fold);
+            wood=mix(wood,vec3(2.3,2.55,2.2)*(.55+.45*grey),.5*lichen);
+            float damp=smoothstep(.25,.95,out3.y)*smoothstep(.7,1.15,spots.r);
+            wood=mix(wood,vec3(.75,1.02,.34)*grey,.6*damp);
+            wood*=mix(vec3(1.),vec3(.34,.25,.21),fold);
+            diffuseColor.rgb=wood;
+            barkRise=seen.a*2.2;
           }
           if(!cherry)`
               : ""

@@ -6,6 +6,7 @@ import {
   Float32BufferAttribute,
 } from "three";
 import { blackPineGeometry } from "./black-pine.mjs";
+import { bole } from "./cherry-bole.mjs";
 import { formsPerSpecies } from "./arboretum.mjs";
 import { hashCell } from "../land/landform.mjs";
 const { sin, cos, min, max, pow, sqrt, PI, floor } = Math;
@@ -64,6 +65,8 @@ export function treeGeometry(form) {
     // bark scales around this branch, constant across its seam.
     if (kind === 5)
       phase = Math.max(4, Math.round(14 * Math.pow(base / 0.046, 0.67)));
+    // On a cherry it says how deep a fold is; twigs have none.
+    if (kind === 4) phase = 0;
     const longitudinal =
       kind === 5
         ? 0.715
@@ -228,12 +231,15 @@ export function treeGeometry(form) {
         }
         continue;
       }
+      // The same draws as ever, so that the crown above stays the same.
+      const veer = wobble();
+      if (kind === 4) continue;
 
       tube(
         [
           new V(0, 0.08, 0),
           polar(a, b * 0.36, 0.02),
-          polar(a + 0.18 * wobble(), b * 0.71, -0.021),
+          polar(a + 0.18 * veer, b * 0.71, -0.021),
           polar(a, b, -0.124),
         ],
         foot * 0.59,
@@ -244,6 +250,57 @@ export function treeGeometry(form) {
     }
   }
   const stem = [];
+  function cherryBole(lean) {
+    let own = hashCell(form, 71, 402);
+    const draw = () =>
+      (own = (Math.imul(own, 1664525) + 1013904223) >>> 0) / 4294967296;
+    // Upright below the first limbs: it is they that lean over the water.
+    for (let i = 0; i < 4; i++) {
+      const k = [0.1, 0.2, 0.45, 0.8][i];
+      stem[i].x *= k;
+      stem[i].z *= k;
+    }
+    const limbs = Array.from({ length: 11 }, (_, j) => {
+      const t = j / 11;
+      return [
+        stem[1 + floor((0.285 + 0.707 * t) * 10)].y,
+        2.4 * j + lean,
+        0.026 - 0.014 * t,
+      ];
+    });
+    const old = new Color(0x625e57);
+    const wood = bole(stem, 0.041, 0.004, limbs, draw);
+    const first = vertex.length / 3;
+    for (const [i, { p, n, hollow, y }] of wood.skin.entries()) {
+      // Never zero: the shader tells the bole from the limbs by it.
+      phase = max(0.02, hollow);
+      const k = i % (wood.sides + 1);
+      add(p, n, old, 1, 15, k / wood.sides, min(0.997, max(0, y) * 1.08), -1);
+      if (i > wood.sides && k < wood.sides) {
+        const j = first + i,
+          prior = j - wood.sides - 1;
+        indices.push(prior, prior + 1, j, j, prior + 1, j + 1);
+      }
+    }
+    phase = 0;
+    for (const { a, reach, girth } of wood.roots) {
+      const veer = draw() - 0.5,
+        far = 0.008 + 0.014 * draw();
+      tube(
+        [
+          polar(a, reach * 0.72, 0.004),
+          polar(a + 0.1 * veer, reach + far * 0.2, 0.002),
+          polar(a + 0.5 * veer, reach + far * 0.5, -0.001),
+          polar(a + 0.7 * veer, reach + far * 0.8, -0.004),
+          polar(a + 0.4 * veer, reach + far * 1.1, -0.016),
+        ],
+        girth * 0.62,
+        0.002,
+        7,
+        1,
+      );
+    }
+  }
   if (kind === 5) {
     blackPineGeometry(form % formsPerSpecies, { tube, roots, sprig, rand });
   } else if (conifer) {
@@ -359,7 +416,8 @@ export function treeGeometry(form) {
         ),
       );
     }
-    tube(stem, tall ? 0.029 : 0.038, 0.004, 10, 1.12, true);
+    if (cherry) cherryBole(lean);
+    else tube(stem, tall ? 0.029 : 0.038, 0.004, 10, 1.12, true);
     roots(tall ? 0.027 : 0.035);
     for (let j = 0; j < 11; j++) {
       const t = j / 11;
