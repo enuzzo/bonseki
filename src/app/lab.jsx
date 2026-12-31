@@ -6,6 +6,7 @@ import { PathSettings } from "./paths";
 import { fishChoices } from "../life/fish.mjs";
 import { HouseSettings, HouseRack, SiteGuide } from "./houses";
 import { varyShops } from "../places/yokocho.mjs";
+import { turnClock } from "./daybreak.mjs";
 import { gardenGates, varyGates } from "../streets/stone-street.mjs";
 import { streetViews } from "../places/street-views.mjs";
 import { Tools, toolNames, Specimen } from "./tools";
@@ -284,6 +285,7 @@ function App({ book }) {
       apply({ ...prev, ...delta });
       return;
     }
+    delta = turnClock(prev, delta);
     if (!dragStart || dragStart === prev || delta.marks || delta.garden)
       update(([a]) => [[...a.slice(-34), prev], []]);
     apply({ ...prev, ...delta });

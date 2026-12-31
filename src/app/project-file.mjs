@@ -34,6 +34,17 @@ const list = (a, count, name) => {
     );
   return a;
 };
+// What may differ between day and night, see app/daybreak.mjs.
+const otherHalf = [
+  "weather",
+  "rainfall",
+  "cloud",
+  "direct",
+  "sunTurn",
+  "sunLift",
+  "theme",
+  "film",
+];
 const rules = {
   width: sides,
   length: sides,
@@ -212,6 +223,15 @@ export function readState(src) {
       continue;
     const [lo, hi, int] = rules[name] || [0, 100];
     out[name] = number(src[name], lo, hi, name, int);
+  }
+  if (src.other != null) {
+    check(object(src.other), "altra metà del giorno");
+    out.other = {};
+    for (const [name, v] of Object.entries(src.other)) {
+      check(otherHalf.includes(name), "altra metà del giorno");
+      const [lo, hi, int] = rules[name] || [0, 100];
+      out.other[name] = number(v, lo, hi, name, int);
+    }
   }
   const p = table(out);
   // Larger places may hold more, never less than before.

@@ -236,6 +236,17 @@ export function neonQuarter(seed = 900) {
     direct: 74,
     cloud: 84,
     sunTurn: -62,
+    // By day the rain has gone and a low sun looks down the alley, nine
+    // degrees off its axis: enough to reach the paving between the houses.
+    other: {
+      weather: 0,
+      rainfall: 0,
+      cloud: 32,
+      direct: 62,
+      sunTurn: -30.5,
+      sunLift: 14,
+      theme: 1,
+    },
     tilt: 0,
     film: 1,
     macro: 0,
