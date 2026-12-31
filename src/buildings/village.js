@@ -1199,6 +1199,11 @@ export function settlement(scene, un, canvas, view, furnish) {
             ),
           }
         : {}),
+      objects: Object.fromEntries(
+        [...plots]
+          .filter(([, obj]) => obj.userData.objects)
+          .map(([id, obj]) => [id, obj.userData.objects]),
+      ),
       court: courtCache,
       ways: alignment,
     };
@@ -1322,6 +1327,7 @@ export function settlement(scene, un, canvas, view, furnish) {
         key,
         steam: mesh ? mesh.steam : obj.userData.steam,
         fixtures: mesh ? mesh.fixtures : obj.userData.fixtures,
+        objects: mesh ? mesh.objects : obj.userData.objects,
         pads: mesh ? mesh.pads : obj.userData.pads,
       };
       obj.updateMatrixWorld(true);

@@ -10,6 +10,19 @@ import { belongings, reach } from "../buildings/coast-house.mjs";
 const { PI, atan2, floor, hypot, max } = Math;
 
 export const sets = {
+  lanterns: [
+    "bonbori_a",
+    "bonbori_b",
+    "bonbori_c",
+    "bonbori_d",
+    "bonbori_e",
+    "chochin_old",
+    "chochin_red",
+    "chochin_red_small",
+    "chochin_round",
+    "chochin_white",
+    "lantern_wire",
+  ],
   poles: [
     "cable_span",
     "fire_box",

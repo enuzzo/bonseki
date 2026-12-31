@@ -4,6 +4,8 @@ import * as T from "three";
 import { winter, seasons } from "../weather/winter";
 import { plateGLSL } from "../land/plate.mjs";
 import { thing, unpackSet, STRIDE } from "./props.mjs";
+import lanternsColour from "./lanterns-colour.webp";
+import lanternsRelief from "./lanterns-relief.webp";
 import polesColour from "./poles-colour.webp";
 import polesRelief from "./poles-relief.webp";
 import terraceColour from "./terrace-colour.webp";
@@ -14,11 +16,18 @@ import bedsColour from "./beds-colour.webp";
 import bedsRelief from "./beds-relief.webp";
 
 const files = {
+  lanterns: {
+    shapes: new URL("./lanterns.bin", import.meta.url),
+    colour: lanternsColour,
+    relief: lanternsRelief,
+    // The bulb hangs in the middle, 0.36 m under the hook.
+    lamps: ".5+.8*exp(-pow((propUp+.36)/.2,2.))",
+  },
   poles: {
     shapes: new URL("./poles.bin", import.meta.url),
     colour: polesColour,
     relief: polesRelief,
-    lamps: true,
+    lamps: "1.",
   },
   terrace: {
     shapes: new URL("./terrace.bin", import.meta.url),
@@ -68,15 +77,15 @@ export function showProps(scene, un, dress, repaint) {
       s.uniforms.naturalLight = un.day;
       s.uniforms.rooms = un.litRooms;
       s.vertexShader =
-        "varying vec3 propP;\n" +
+        "varying vec3 propP; varying float propUp;\n" +
         s.vertexShader.replace(
           "#include <begin_vertex>",
-          "#include <begin_vertex>\npropP=(instanceMatrix*vec4(position,1.)).xyz;",
+          "#include <begin_vertex>\npropUp=position.y; propP=(instanceMatrix*vec4(position,1.)).xyz;",
         );
       s.fragmentShader =
         winter +
         plateGLSL +
-        `varying vec3 propP; uniform sampler2D relief,spillMap; uniform float naturalLight,rooms,rain;
+        `varying vec3 propP; varying float propUp; uniform sampler2D relief,spillMap; uniform float naturalLight,rooms,rain;
         vec3 reliefNormal(vec3 p,vec3 N,vec2 uv,vec2 lean){
           vec3 a=dFdx(p),b=dFdy(p); vec2 c=dFdx(uv),d=dFdy(uv);
           vec3 r=cross(b,N),t=cross(N,a);
@@ -121,7 +130,7 @@ export function showProps(scene, un, dress, repaint) {
             float lux=rooms*(1.-smoothstep(.05,.84,naturalLight))*(texture2D(spillMap,plateUV(propP.xz)).r*(.25+.5*smoothstep(-.4,.7,upright.y))+.03);
             totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.47,.169)*lux;
             // The glass and the paper of a lamp, lit from inside.
-            ${lamps ? "" : "//"}totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.8,.55)*smoothstep(.965,.99,fine.b)*rooms*(1.-smoothstep(.05,.84,naturalLight))*2.6;
+            ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(1.,.8,.55)*smoothstep(.965,.99,fine.b)*rooms*(1.-smoothstep(.05,.84,naturalLight))*1.5;
           }`,
           );
     };
@@ -205,6 +214,8 @@ export function showProps(scene, un, dress, repaint) {
       mesh.customDepthMaterial = kit.depth;
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.raycast = () => {};
+      // Wet asphalt mirrors what shines.
+      if (files[set].lamps) mesh.layers.enable(3);
       mesh.computeBoundingSphere();
       scene.add(mesh);
       meshes.push(mesh);

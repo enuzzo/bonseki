@@ -277,6 +277,39 @@ export function joinery(seed = 1, detail = false) {
     }
     return { flux: out, incoming };
   }
+  // Things modelled one by one, in the rows of props.mjs: the builder says what
+  // stands or hangs here, and src/props draws it.
+  const objects = [];
+  function object(name, x, y, z, yaw = 0, scale = 1, chance = 0.5, long = 1) {
+    objects.push([
+      name,
+      ...put([x, y, z]),
+      Math.atan2(s, c) + yaw,
+      scale,
+      0,
+      0,
+      chance,
+      long,
+    ]);
+  }
+  // One that is drawn out between two points: `metres` is how long it was made.
+  function span(name, a, b, metres) {
+    const p = put(a),
+      q = put(b),
+      [dx, dy, dz] = q.map((v, i) => v - p[i]),
+      far = Math.hypot(dx, dz),
+      rise = dy / (far * far);
+    objects.push([
+      name,
+      ...p.map((v, i) => (v + q[i]) / 2),
+      Math.atan2(-dz, dx),
+      1,
+      -rise * dx,
+      -rise * dz,
+      0.5,
+      Math.hypot(far, dy) / metres,
+    ]);
+  }
   const lamps = [];
   function lantern(x, y, z, height) {
     lamps.push([...put([x, y, z]), height]);
@@ -529,6 +562,7 @@ export function joinery(seed = 1, detail = false) {
     return {
       ...(pads.length ? { pads } : {}),
       ...(steam.length ? { steam } : {}),
+      ...(objects.length ? { objects } : {}),
       ...(sources.length ? { ...irradiance(), fixtures: sources } : {}),
       pitches,
       lamps,
@@ -554,5 +588,7 @@ export function joinery(seed = 1, detail = false) {
     pad,
     finish,
     lantern,
+    object,
+    span,
   };
 }

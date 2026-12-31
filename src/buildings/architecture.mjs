@@ -75,30 +75,8 @@ function frame(g, x, y, z, w, h, t, d, col, material = wood) {
 }
 function lampion(g, x, y, z, h = 0.44, c = 0xffcb76) {
   g.lantern(x, y, z, h);
-  g.rod([x, y + h * 0.45, z], [x, y + h * 0.93, z], 0.026, metal, iron);
-  const ball = (f) => 0.7 + 0.3 * Math.cos(f * PI);
-  for (let i = 0; i < 5; i++) {
-    const a = i / 5 - 0.5,
-      b = a + 0.2;
-    g.rod(
-      [x, y + a * h, z],
-      [x, y + b * h, z],
-      h * 0.68 * ball(a),
-      lamp,
-      c,
-      10,
-      ball(b) / ball(a),
-    );
-  }
-  for (const side of [-0.5, 0.5])
-    g.rod(
-      [x, y + h * side - 0.024, z],
-      [x, y + h * side + 0.024, z],
-      h * 0.44,
-      metal,
-      iron,
-      10,
-    );
+  // A plain one of ochre paper at a private door.
+  g.object("chochin_round", x, y + h * 0.62, z, x, (h * 1.05) / 0.45, 0.4);
 }
 // Foundation is inset a few centimetres. The mass seen on a steep bank
 // breaks open into braced piles anchored individually on the rock below.

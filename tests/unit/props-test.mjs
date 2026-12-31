@@ -2,6 +2,8 @@
 // should, and the lamps that come with them fit in the shader.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { connections } from "../../src/streets/crossing.mjs";
+import { sakuraStreet } from "../../src/places/sakura.mjs";
 import { cliffHouse } from "../../src/places/scogliera.mjs";
 import { readState } from "../../src/app/project-file.mjs";
 import { gridSampler } from "../../src/land/populate.mjs";
@@ -84,6 +86,32 @@ const unlit = setOut(
   ground,
 );
 assert.ok(unlit.lamps.length < set.lamps.length, "a stair can stay dark");
+
+// The streets of the cherry blossom ask for poles, cables and lanterns by name.
+{
+  const city = readState(sakuraStreet()),
+    bed = (x, z) => elevation(city, x, z),
+    ways = connections(city, bed, () => {}),
+    again = connections(city, bed, () => {}, 0, ways);
+  assert.ok(again.cached);
+  assert.deepEqual(
+    again.standing,
+    ways.standing,
+    "they stay when nothing moves",
+  );
+  const { props } = setOut(city, [], bed, () => {}, ways.standing),
+    seen = {};
+  for (let i = 0; i < props.length; i += STRIDE) {
+    const row = props.subarray(i, i + STRIDE);
+    assert.ok(row.every(Number.isFinite), "row " + i / STRIDE);
+    const { name } = thing(row[0]),
+      kind = name.split("_")[0];
+    seen[kind] = (seen[kind] ?? 0) + 1;
+    if (kind === "cable") assert.ok(row[9] > 0.2 && row[9] < 2.5, "a cable");
+  }
+  assert.ok(seen.pole >= 8 && seen.cable >= 3, JSON.stringify(seen));
+  assert.ok(seen.bonbori > 40, JSON.stringify(seen));
+}
 
 const bare = setOut({ ...s, stairs: [], growth: 0 }, [], ground);
 assert.equal(bare.props, null);

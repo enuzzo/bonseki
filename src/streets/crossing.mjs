@@ -5,7 +5,7 @@ import { hiddenSetts } from "../land/hidden-stones.mjs";
 import { teaLanes } from "./stone-street.mjs";
 import { streetDetails } from "./street-dressing.mjs";
 import { embankment } from "./embankment.mjs";
-import { bonbori, pinks } from "./bonbori.mjs";
+import { bonbori } from "./bonbori.mjs";
 import { frame } from "./lot.mjs";
 import { MAT, joinery } from "../buildings/joinery.mjs";
 
@@ -750,7 +750,6 @@ function garland(g, q, a, b, r) {
         z + s * p.dx * (r + 0.24),
         Math.atan2(p.dz, -p.dx),
         0.82,
-        pinks[k % 3],
         k % 2 ? 3 : 0,
       );
   }
@@ -808,19 +807,8 @@ export function connections(
   const levels = new Map();
   if (g && walls) embankment(g, s, bed, foot);
   const mask = cached ? null : trackField(roads, 1024, plate(s));
-  const views = [],
-    // Objects modelled one by one, for props.mjs to set down.
-    standing = cached ? prior.standing : [];
-  const furnish = streetDetails(
-    g,
-    s,
-    bed,
-    buildings,
-    foot,
-    mask,
-    views,
-    standing,
-  );
+  const views = [];
+  const furnish = streetDetails(g, s, bed, buildings, foot, mask, views);
   const stops = g?.isolated(0, () => teaLanes(g, s, bed, foot, stage));
   let spans = 0,
     length = 0,
@@ -884,6 +872,7 @@ export function connections(
       }
   }
   for (const args of cached ? prior.contacts : contacts) shade(...args);
+  const mesh = g?.finish();
   return {
     key,
     contacts,
@@ -894,7 +883,8 @@ export function connections(
     cached,
     stops,
     canal,
-    standing,
+    // Objects modelled one by one, for props.mjs to set down.
+    standing: cached ? prior.standing : mesh?.objects,
     waterfront: cached
       ? prior.waterfront
       : (views.sort(
@@ -907,6 +897,6 @@ export function connections(
       : [],
     streetLevel: [...levels].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
     mask,
-    mesh: g?.finish(),
+    mesh,
   };
 }

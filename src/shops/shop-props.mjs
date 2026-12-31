@@ -215,6 +215,17 @@ export function lantern(g, x, y, z, r, col, word = 0) {
   g.source(x, y, z, col, 1.05, 1.95);
 }
 
+// One of the paper lanterns of src/props/lanterns, r as above: the hook is
+// overhead and the light is the same. The seed runs on as if it were drawn here.
+export function chochin(g, x, y, z, r, col, name, chance = 0.5) {
+  const tall = { chochin_round: 0.45, chochin_red_small: 0.35 }[name] ?? 0.6,
+    size = (3.05 * r) / tall;
+  g.isolated(52, () =>
+    g.object(name, x, y + 1.62 * r, z, 0.5 * (chance - 0.5), size, chance),
+  );
+  g.source(x, y, z, col, 1.05, 1.95);
+}
+
 const leaves = [0x304c22, 0x829e41, 0x61772b, 0x367148, 0x96a241, 0x415b1d];
 function leaf(g, x, y, z, theta, r, rise, wide, col) {
   const c = cos(theta) * r,

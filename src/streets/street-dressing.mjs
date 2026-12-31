@@ -7,7 +7,7 @@ import { hollyFern, azalea } from "../plants/tea-planting.mjs";
 import { channels } from "./stone-street.mjs";
 import { MAT } from "../buildings/joinery.mjs";
 import { streets, along } from "./neighbourhood.mjs";
-import { lantern, panel } from "../shops/shop-props.mjs";
+import { chochin, panel } from "../shops/shop-props.mjs";
 const { abs, ceil, round, min, max, hypot, sin, cos, PI, atan2 } = Math;
 const { metal, concrete, stone, tube, filament } = MAT;
 const black = 0x201e26,
@@ -104,12 +104,11 @@ const SPAN = 6.18, // where the telephone cables are clamped
     pole_transformer: { up: 5.12, out: 1.21, hue: 0xdce9ff, power: 9.5 },
     pole_lamp: { up: 4.93, out: 1.33, hue: 0xffc27a, power: 8.6 },
   };
-function utility(g, standing, p, w, kind, chance, signboard) {
+function utility(g, p, w, kind, chance, signboard) {
   const [x, z] = feet(p, w),
-    t = Math.sign(w),
-    // Its front looks at the street.
-    turn = atan2(-t * p.dz, t * p.dx);
-  standing.push([kind, x, p.floor, z, turn, 1, 0, 0, chance]);
+    t = Math.sign(w);
+  // Its front looks at the street.
+  g.object(kind, x, p.floor, z, atan2(-t * p.dz, t * p.dx), 1, chance);
   g.at(x, p.floor, z, bearing(p), () => {
     const lamp = lampOf[kind];
     if (lamp) g.source(-t * lamp.out, lamp.up, 0, lamp.hue, lamp.power, 5.7);
@@ -124,27 +123,18 @@ function utility(g, standing, p, w, kind, chance, signboard) {
 }
 // From pole to pole: the bundle of the telephones, and higher up, from one arm
 // to the next, the three wires of the current.
-function lines(g, standing, a, b, arms) {
-  const dx = b[0] - a[0],
-    dz = b[2] - a[2],
-    far = hypot(dx, dz),
-    rise = (b[1] - a[1]) / far;
-  standing.push([
+function lines(g, a, b, arms) {
+  const far = hypot(b[0] - a[0], b[2] - a[2]);
+  g.span(
     "cable_span",
-    (a[0] + b[0]) / 2,
-    (a[1] + b[1]) / 2 + SPAN,
-    (a[2] + b[2]) / 2,
-    atan2(-dz, dx),
-    1,
-    (-rise * dx) / far,
-    (-rise * dz) / far,
-    0.5,
-    hypot(far, b[1] - a[1]) / 10,
-  ]);
+    [a[0], a[1] + SPAN, a[2]],
+    [b[0], b[1] + SPAN, b[2]],
+    10,
+  );
   for (const [from, to] of arms)
     dropwire(g, from, to, 0.014, 0.0011 * far * far, 14);
 }
-function lanternString(g, p, r, n, colour, arch) {
+function lanternString(g, p, r, n, red, arch) {
   const h = arch ? 3.548 : 3.446;
   for (const s of [-1, 1]) pole(g, ...point(p, s * r, 0), h, true);
   // Three equal lamps put equal kinks in the line at their collars.
@@ -221,7 +211,18 @@ function lanternString(g, p, r, n, colour, arch) {
           6,
         );
       });
-      lantern(g, x, y - len - 0.193, z, 0.134, colour[i % colour.length]);
+      g.at(x, y - len - 0.193, z, bearing(p) + 0.3 * sin(9 * i + p.x), () =>
+        chochin(
+          g,
+          0,
+          0,
+          0,
+          0.134,
+          red ? 0xff7a6c : 0xffb052,
+          red ? "chochin_red_small" : "chochin_round",
+          (i % 5) / 4,
+        ),
+      );
     }
   }
 }
@@ -708,16 +709,7 @@ function roundCorner(mask, { c, d, x, z, u, v, radius }, plane) {
     }
 }
 
-export function streetDetails(
-  g,
-  state,
-  bed,
-  plots,
-  foot,
-  mask,
-  views = [],
-  standing = [],
-) {
+export function streetDetails(g, state, bed, plots, foot, mask, views = []) {
   if (!g || !state.paths.some((v) => v.paving >= 3)) return;
   const plane = plate(state);
   const network = streets(state.paths, plane);
@@ -824,15 +816,7 @@ export function streetDetails(
           : (i + path.id) % 2
             ? "pole_lamp"
             : "pole_transformer";
-      utility(
-        g,
-        standing,
-        p,
-        w,
-        kind,
-        (hashCell(path.id, i, 3) % 1000) / 1000,
-        sign,
-      );
+      utility(g, p, w, kind, (hashCell(path.id, i, 3) % 1000) / 1000, sign);
       post(p, side);
       if (prev) {
         const [x, z] = feet(p, w),
@@ -850,7 +834,6 @@ export function streetDetails(
           const wired = lampOf[kind] && lampOf[prev.kind];
           lines(
             g,
-            standing,
             [a, prev.p.floor, b],
             [x, p.floor, z],
             wired
@@ -888,14 +871,7 @@ export function streetDetails(
         const p = sample(a + len * (path.id % 2 ? 0.48 : 0.465));
         if (valid(p, poleLine, 1) && spaceFor(p)) {
           const arch = path.id % 2 === 0 && i % 2 === 1;
-          lanternString(
-            g,
-            p,
-            poleLine,
-            3,
-            path.id % 2 ? [0xffc767, 0xff983a] : [0xff9689, 0xff5055],
-            arch,
-          );
+          lanternString(g, p, poleLine, 3, path.id % 2 === 0, arch);
           post(p, -1);
           post(p, 1);
         }

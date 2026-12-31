@@ -110,6 +110,7 @@ for (let style = 0; style < 3; style++) {
       panes,
       pitches,
       lamps,
+      objects,
     } = buildHome(h, site);
     assert.equal(
       lamps.length,
@@ -174,7 +175,14 @@ for (let style = 0; style < 3; style++) {
     vv += v.length / 13;
     if (!i)
       assert.deepEqual(
-        { vertices: v, indices: t, panes, pitches, lamps },
+        {
+          vertices: v,
+          indices: t,
+          panes,
+          pitches,
+          lamps,
+          ...(objects && { objects }),
+        },
         buildHome(h, site),
       );
   }

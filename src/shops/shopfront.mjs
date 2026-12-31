@@ -26,6 +26,7 @@ import {
   cycle,
   lantern,
   panel,
+  chochin,
 } from "./shop-props.mjs";
 
 import { kitchen } from "./serving.mjs";
@@ -190,15 +191,19 @@ function signwork(g, h, k, t, meal) {
       const x = s * (a - 0.517),
         y = 1.94 + (s > 0 ? 0.079 : 0);
       g.rod([x, 2.566, 0.269], [x, y, 0.269], 0.023, metal, iron);
-      lantern(
-        g,
-        x,
-        y,
-        0.269,
-        0.22,
-        t === 2 ? 0xffb875 : 0xff3923,
-        t === 2 ? 63 : t === 4 ? 59 : t === 0 ? 61 : 0,
-      );
+      // The café has its name on a lantern of its own.
+      if (t === 2) lantern(g, x, y, 0.269, 0.22, 0xffb875, 63);
+      else
+        chochin(
+          g,
+          x,
+          y,
+          0.269,
+          0.22,
+          t === 0 || t === 4 ? 0xff3923 : 0xffe6c4,
+          t === 4 ? "chochin_old" : t === 0 ? "chochin_red" : "chochin_white",
+          s > 0 ? 0.8 : 0.3,
+        );
     }
     panel(
       g,
@@ -255,7 +260,16 @@ function signwork(g, h, k, t, meal) {
         for (let j = 0; j < 3; j++) {
           const x = X - 0.739 + j * 0.688;
           g.box(x, 2.12, 0.154, 0.028, 0.353, 0.028, metal, black);
-          lantern(g, x, 1.921, 0.157, 0.148, j === 1 ? 0xffdd94 : 0xf95834);
+          chochin(
+            g,
+            x,
+            1.921,
+            0.157,
+            0.148,
+            j === 1 ? 0xffdd94 : 0xf95834,
+            j === 1 ? "chochin_round" : "chochin_red_small",
+            j / 2,
+          );
         }
       } else {
         const w = min(h.d * 0.632, 3.17);

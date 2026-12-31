@@ -550,13 +550,10 @@ export function populate({
   const ivy =
     hangingIvy(s, surfaceAt) ??
     curtains(s, surfaceAt, overReach(s.houses, blocked));
-  const { props, lamps } = setOut(
-    s,
-    district,
-    surfaceAt,
-    shadeFoot,
-    ways.standing,
-  );
+  const { props, lamps } = setOut(s, district, surfaceAt, shadeFoot, [
+    ...(ways.standing ?? []),
+    ...indoors(district, known),
+  ]);
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {
     // outcrops counts candidates, excluding shoreline gravel. Report
@@ -666,6 +663,19 @@ export function populate({
       .reduce((a, b) => a + b.length, groups[12].length),
     planted,
   };
+}
+
+// What each house has asked for, from its own axes to those of the plate. A house
+// that has not changed arrives without its mesh: then the page remembers.
+function indoors(district, known) {
+  return district.flatMap(({ h, y, mesh }) => {
+    const { world, phi } = frame(h);
+    const list = mesh ? mesh.objects : known?.objects?.[h.id];
+    return (list ?? []).map(([name, u, up, v, turn, ...rest]) => {
+      const [x, z] = world(u, v);
+      return [name, x, y + up, z, turn + phi, ...rest];
+    });
+  });
 }
 
 export function populationBuffers({
