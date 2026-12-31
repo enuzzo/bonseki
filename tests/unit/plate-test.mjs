@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  sunAim,
   distances,
   layPlate,
   plate,
@@ -69,3 +70,17 @@ for (const bad of [
   { width: 400, length: 400, pitch: 0.05 },
 ])
   assert.throws(() => plate(bad), RangeError);
+
+// The air follows the tallest building, in steps, and never moves the light of
+// a place without towers.
+{
+  const house = (style, floors) => [{ style, floors, w: 9, d: 8 }];
+  const usual = plate({});
+  assert.equal(plate({ houses: house(4, 10) }), usual);
+  assert.equal(sunAim(usual), 0);
+  assert.deepEqual(plateUniforms(usual).plateSky.value, [56, 96]);
+  const tall = plate({ houses: house(5, 60) });
+  assert(tall.air >= 210 && sunAim(tall) > 0);
+  assert(sunReach(tall) > sunReach(usual) && distances(tall) > 3);
+  assert(plateUniforms(tall).plateSky.value[0] > 230);
+}

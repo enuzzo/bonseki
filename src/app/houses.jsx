@@ -12,11 +12,12 @@ import {
   finishes,
   dimensions,
   shopNames,
-  tallest,
+  storeys,
+  lots,
 } from "../streets/lot.mjs";
 import { Choice } from "./menus";
 import "./houses.css";
-const short = ["Borgo", "Kyoto", "Villa", "Faro", "Palazzo"];
+const short = ["Borgo", "Kyoto", "Villa", "Faro", "Palazzo", "Torre"];
 function sample(i) {
   if (i === 3)
     return (
@@ -70,6 +71,30 @@ function sample(i) {
           stroke="#6b6f6e"
           strokeWidth=".5"
           d="M14 2h5v4h-5Z"
+        />
+      </svg>
+    );
+  if (i === 5)
+    return (
+      <svg
+        className="specimen house-sample beacon-sample"
+        viewBox="0 0 40 40"
+        aria-hidden="true"
+      >
+        <path fill="#8d8073" d="m5 35 13-3 17 3-13 4Z" />
+        <path
+          fill="#cfc3aa"
+          d="M10 24h12v14l-12-3Zm3-12h8v13h-8Zm2-6h5v7h-5Z"
+        />
+        <path
+          fill="#9c927d"
+          d="M22 24h9v11l-9 3Zm-1-12h7v12h-7Zm-1-6h4v6h-4Z"
+        />
+        <path stroke="#8c8f8e" d="M19.500 6V1" />
+        <path
+          stroke="#5a625f"
+          strokeWidth=".9"
+          d="M12.500 26v9m3-9v10m3-10v11M15 14v10m3-10v10m6-10v10m3 2v9m-2-9v10"
         />
       </svg>
     );
@@ -208,9 +233,9 @@ export function HouseSettings({ builder, picked, template, start, end, vary }) {
         </div>
       )}
       <div className="build-sliders">
-        {size("w", "Larghezza", 4, 14, " m", 0.5)}
-        {size("d", "Profondità", 4, 14, " m", 0.5)}
-        {size("floors", "Piani", 1, tallest(h.style), "")}
+        {size("w", "Larghezza", ...lots(h.style), " m", 0.5)}
+        {size("d", "Profondità", ...lots(h.style), " m", 0.5)}
+        {size("floors", "Piani", ...storeys(h.style), "")}
         {size("angle", "Orientamento", 0, 359, "°")}
       </div>
       {vary}

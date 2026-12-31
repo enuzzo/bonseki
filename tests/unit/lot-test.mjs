@@ -131,8 +131,10 @@ for (let style = 0; style < 3; style++) {
     try {
       for (const attr of Object.values(blanket.attributes))
         assert(attr.array.every(Number.isFinite));
-      assert(blanket.index.array.every(i => i < blanket.attributes.position.count));
-      assert(blanket.attributes.winterLift.array.every(h => h >= 0));
+      assert(
+        blanket.index.array.every((i) => i < blanket.attributes.position.count),
+      );
+      assert(blanket.attributes.winterLift.array.every((h) => h >= 0));
       for (const [a, b, , , rolls] of pitches) {
         if (!rolls) continue;
         const width = Math.hypot(...b.map((v, j) => v - a[j]));
@@ -320,3 +322,46 @@ for (const width of [3.6, 6.11, 9.23, 14.4]) {
 console.log(
   "Tegole · quote, orientamento, tre pendenze su quattro luci e costo geometrico.",
 );
+
+// Towers of the three families on the smallest, a square and the longest lot,
+// from eight floors to seventy: closed at the declared height, inside the lot,
+// cheap enough for a whole street of them.
+{
+  let most = 0;
+  for (const [w, d] of [
+    [10, 10],
+    [20, 20],
+    [40, 16],
+  ])
+    for (const floors of [8, 13, 29, 70])
+      for (const variant of [3, 4, 5]) {
+        const h = home({
+          style: 5,
+          w,
+          d,
+          floors,
+          variant,
+          finish: variant - 1,
+        });
+        const site = foundation(h, () => 2, 0),
+          { vertices: v, indices } = buildHome(h, site);
+        let top = 0,
+          out = 0;
+        for (let i = 0; i < v.length; i += 13) {
+          assert(Number.isFinite(v[i] + v[i + 1] + v[i + 2]));
+          top = Math.max(top, v[i + 1]);
+          out = Math.max(
+            out,
+            Math.abs(v[i]) - w / 2,
+            Math.abs(v[i + 2]) - d / 2,
+          );
+        }
+        assert(Math.abs(top - dimensionsOf(h).peak) < 0.01);
+        assert(out <= eave(h));
+        most = Math.max(most, indices.length / 3);
+      }
+  assert(most < 30000, "torre troppo pesante " + most);
+  const low = home({ style: 5, w: 4, d: 99, floors: 1 });
+  assert.deepEqual([low.w, low.d, low.floors], [10, 40, 8]);
+  assert.equal(home({ style: 4, w: 40, d: 40, floors: 70 }).floors, 10);
+}

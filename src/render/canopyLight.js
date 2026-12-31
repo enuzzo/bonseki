@@ -1,4 +1,4 @@
-import { plateIn, sunReach } from "../land/plate.mjs";
+import { plateIn, sunAim, sunReach } from "../land/plate.mjs";
 import * as T from "three";
 
 // The plate uses either one or four samples per pixel. Fully shaded
@@ -138,7 +138,8 @@ export function canopyLight(renderer, un) {
     eye.position
       .copy(un.sun.value)
       .multiplyScalar(74 * Math.max(1, eye.right / 46));
-    eye.lookAt(0, 0, 0);
+    eye.position.y += sunAim(p);
+    eye.lookAt(0, sunAim(p), 0);
     eye.updateMatrixWorld();
     un.crownMatrix.value.multiplyMatrices(
       eye.projectionMatrix,

@@ -1,5 +1,7 @@
 import { plate } from "../land/plate.mjs";
 import { plateOf } from "../render/ground-ray.mjs";
+import { dimensionsOf, storeys, tallest } from "./stature.mjs";
+export { dimensionsOf, storeys, tallest };
 // The same oriented rectangle is used by the preview, the foundation,
 // the garden and the launch. Metres, +Z = the entrance before rotation.
 const { abs, min, max, cos, sin, round, ceil, floor, PI } = Math;
@@ -9,6 +11,7 @@ export const styles = [
   "Contemporanea",
   "Faro",
   "Palazzo",
+  "Grattacielo",
 ];
 export const shopNames = [
   "Abitazione",
@@ -28,9 +31,10 @@ export const dimensions = [
   [9, 6.5],
   [5.5, 5.5],
   [9, 8],
+  [20, 20],
 ];
-// A city block climbs; the other buildings keep the height of a street.
-export const tallest = (style) => (style === 4 ? 10 : 4);
+// Shortest and longest side of a lot.
+export const lots = (style) => (style === 5 ? [10, 40] : [4, 14]);
 export const defaultHome = {
   style: 0,
   finish: 0,
@@ -44,11 +48,13 @@ const clamp = (v, a, b) => min(b, max(a, v));
 const finite = (v, f) => (Number.isFinite(v) ? v : f);
 const coord = (v) => round(1000 * v) / 1000;
 export function home(c, x = c.x, z = c.z, id = c.id) {
+  const style = clamp(round(finite(c.style, 0)), 0, styles.length - 1),
+    side = (v) => clamp(round(finite(v, 6) * 2) * 0.5, ...lots(style));
   return {
     id: max(1, floor(finite(id, 1))),
     x: coord(finite(x, 0)),
     z: coord(finite(z, 0)),
-    style: clamp(round(finite(c.style, 0)), 0, 4),
+    style,
     ...(c.shop && (c.style === 1 || c.style === 2)
       ? { shop: clamp(round(finite(c.shop, 0)), 0, shopNames.length - 1) }
       : {}),
@@ -56,31 +62,12 @@ export function home(c, x = c.x, z = c.z, id = c.id) {
       ? { corner: Math.sign(c.corner) }
       : {}),
     finish: clamp(round(finite(c.finish, 0)), 0, finishes.length - 1),
-    w: clamp(round(finite(c.w, 6) * 2) * 0.5, 4, 14),
-    d: clamp(round(finite(c.d, 6) * 2) * 0.5, 4, 14),
+    w: side(c.w),
+    d: side(c.d),
     angle: ((round(finite(c.angle, 180)) % 360) + 360) % 360,
-    floors: clamp(
-      round(finite(c.floors, 2)),
-      1,
-      tallest(clamp(round(finite(c.style, 0)), 0, 4)),
-    ),
+    floors: clamp(round(finite(c.floors, 2)), ...storeys(style)),
     variant: clamp(round(finite(c.variant, 1)), 1, 99),
   };
-}
-export function dimensionsOf(h) {
-  const level = [2.76, 2.81, 3.16, 4, 2.84][h.style];
-  const attic =
-    h.style === 0
-      ? min(4.5, h.w * 0.52)
-      : h.style === 1
-        ? h.d * 0.24 + 0.21
-        : h.style === 3
-          ? 4
-          : h.style === 4
-            ? 2.9
-            : 0.36;
-  const walls = h.floors * level;
-  return { level, attic, walls, peak: attic + walls };
 }
 export function towerRadii(h) {
   const shaft = min(h.w, h.d) * 0.39;
@@ -131,7 +118,7 @@ export function collide(f, g) {
   return !separates(f, g) && !separates(g, f);
 }
 // Includes eaves, not just the walls. Reserve a paved entrance on the long side.
-export const eave = (h) => [0.84, 0.84, 0.84, 0.84, 0.84][h.style];
+export const eave = (h) => [0.84, 0.84, 0.84, 0.84, 0.84, 0.84][h.style];
 export function obstacle(h, houses, except = null, p = plate()) {
   const f = frame(h, eave(h));
   if (abs(h.x) + f.dx > p.hx - 0.01 || abs(h.z) + f.dz > p.hz - 0.01)

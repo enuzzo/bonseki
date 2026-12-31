@@ -23,8 +23,8 @@ export function snowSurvey(renderer, scene, u, cover) {
     if (!enabled || !stale) return;
     if (!target) {
       const [size] = plate().map(1536);
-      top = new T.OrthographicCamera(-1, 1, 1, -1, 0, zenith[1]);
-      top.position.set(0, zenith[0], 0);
+      top = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      top.position.y = 1;
       top.up.set(0, 0, -1);
       top.lookAt(0, 0, 0);
       depth = new T.MeshDepthMaterial({
@@ -40,6 +40,8 @@ export function snowSurvey(renderer, scene, u, cover) {
       laid = p;
       top.left = -(top.right = p.hx);
       top.bottom = -(top.top = p.hz);
+      [top.position.y, top.far] = zenith(p);
+      top.updateMatrixWorld();
       top.updateProjectionMatrix();
       target.setSize(...p.map(1536, 4096));
     }

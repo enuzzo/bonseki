@@ -3,6 +3,7 @@ import {
   layPlate,
   plate,
   plateUniforms,
+  sunAim,
   sunReach,
   travelSize,
 } from "../land/plate.mjs";
@@ -1755,6 +1756,9 @@ export function oceanLab(
     sun.position
       .copy(un.sun.value)
       .multiplyScalar(74 * max(1, sunReach(ground) / 45));
+    sun.target.position.y = sunAim(ground);
+    sun.position.y += sunAim(ground);
+    sun.target.updateMatrixWorld();
     // Clouds and night have no hard key: the ratio returns to an even light.
     const clear = day * (1 - cloud);
     sun.intensity = rig.sun * T.MathUtils.lerp(1, look.key, clear);

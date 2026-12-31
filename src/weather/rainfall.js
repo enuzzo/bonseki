@@ -74,7 +74,7 @@ void main(){
   vec3 p=last.xyz;
   if(first>.5){
      p.xz=(gene.xy*2.-1.)*plateSpan.xy;
-     p.y=sea-6.+28.*fract(dot(gene.yx,vec2(45.65,79.21)));
+     p.y=sea-6.+28.*fallHeight()*fract(dot(gene.yx,vec2(45.65,79.21)));
   }else if(last.w>=0.){
     float age=mod(last.w,2.)+dt;
     if(age<.93){
@@ -89,7 +89,7 @@ void main(){
     }
     // New position on every pass through the air column.
     p.xz=(fract(gene.xy*vec2(174.37,164.98)+vec2(.447,.271)*frameTime)*2.-1.)*plateSpan.xy;
-    p.y=sea+21.+4.*gene.y;
+    p.y=sea+21.*fallHeight()+4.*gene.y;
   }else{
     p+=v*dt;
     p.xz=mod(p.xz+plateSpan.xy,2.*plateSpan.xy)-plateSpan.xy;

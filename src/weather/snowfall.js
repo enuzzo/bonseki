@@ -24,7 +24,8 @@ export function snowfall(drops, un) {
       float swirl=group*22.5+time*(1.1+seed*1.25);
       vec2 flutter=(.08+.22*group)*vec2(sin(swirl),.79*cos(swirl*.76));
       vec2 q=mod(position.xz*plateSpan.xy+drift+flutter+plateSpan.xy,2.*plateSpan.xy)-plateSpan.xy;
-      float h=mod(position.y-terminal*time+.062*sin(swirl*.59),24.);
+      float column=24.*fallHeight();
+      float h=mod(position.y*fallHeight()-terminal*time+.062*sin(swirl*.59),column);
       float H=roofAt(snowMap,plateUV(vec2(q.x,-q.y)));
       float stage=sea+(hasCascade>.5?texture2D(cascades,nodeUV(q)).r:0.);
       float clearance=sea+h-max(stage,H);
@@ -39,7 +40,7 @@ export function snowfall(drops, un) {
       grain=normalize(speed+vec2(.0001))*min(2.5,size/disk);
       float edge=plateMargin(q);
       alpha=smoothstep(-.01,.14,clearance)*smoothstep(0.,2.,edge)*
-            smoothstep(0.,3.5,24.-h)*smoothstep(seed-.08,seed+.06,flakes)*
+            smoothstep(0.,3.5,column-h)*smoothstep(seed-.08,seed+.06,flakes)*
             (.36+.46*heavy)*clamp(disk*.68,.48,1.);
     }`,
       fragmentShader: `

@@ -3,6 +3,7 @@ import { shopEditions } from "../shops/editions.mjs";
 import { storefront } from "../shops/shopfront.mjs";
 import { lighthouse } from "./faro.mjs";
 import { mansion } from "./mansion.mjs";
+import { skyscraper } from "./skyscraper.mjs";
 import { tileSheet } from "./kawara.mjs";
 import { joinery, MAT } from "./joinery.mjs";
 import {
@@ -103,7 +104,7 @@ function substructure(g, h, site, k, gate) {
   const { box, rod } = g;
   const { lo, piers, piles } = site;
   const { w, d, style } = h;
-  const cast = style === 2 || style === 4;
+  const cast = style === 2 || style >= 4;
   const slab = cast ? concrete : stone;
   if (piles) {
     for (const [x, z, y] of piers) {
@@ -1457,7 +1458,12 @@ export function buildHome(h, site, gate = false) {
   const k = skins(h);
   substructure(g, h, site, k, gate);
   if (h.shop) storefront(g, h, k, site);
-  [medieval, machiya, modern, lighthouse, mansion][h.style](g, h, k, gate);
+  [medieval, machiya, modern, lighthouse, mansion, skyscraper][h.style](
+    g,
+    h,
+    k,
+    gate,
+  );
   return g.finish();
 }
 export function buildDistrict(
