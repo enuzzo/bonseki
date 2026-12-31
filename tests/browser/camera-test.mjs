@@ -269,8 +269,8 @@ try {
     if (!old) {
       assert.equal(await lock(), "auto");
       await tab();
-      await page.locator("article input").nth(2).fill("-3.5");
-      await page.locator("article input").nth(3).fill("4");
+      await page.getByLabel("Basculaggio").fill("-3.5");
+      await page.getByLabel("Diaframma").fill("4");
       await choose(page, "Contorni", "Leggeri");
       assert.equal(
         await page.locator("canvas").getAttribute("data-samples"),

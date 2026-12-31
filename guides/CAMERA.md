@@ -26,7 +26,8 @@ develops, `src/render/film.mjs` holds the stocks, `src/water/reflection.mjs` blu
   (cos^4 plus the barrel, about 1.5 EV in the corners), by f/8 it is almost gone. Never a black oval on top.
 - **Highlights out of focus take the shape of the barrel.** Round in the centre, cat's eye at the edges, round
   everywhere from f/5.6.
-- **Stop a camera that stops.** No drift, no breathing of the frame at rest. Starts and arrivals are eased.
+- **Stop a camera that stops.** No drift, no breathing of the frame at rest. Let go while it turns, it runs on like a fluid
+  head and halves its speed every 0.11 s (`src/app/coasting.mjs`); held still first, it stays put.
 - **Grain lives in the mid-tones**, fades in white and black, and moves.
 - **A table seen from above looks like a model.** `miniature` in the state of a place, 50 by default (enuzzo chose it on
   2026-12-31 between three degrees): the lens tilts the other way, 5 degrees, and opens. It fades out when the camera comes
@@ -50,7 +51,7 @@ with one number. Dust and stray light are added in linear light; `printing` mete
 1. The water is blurred by its own focus and then again by the lens, at the distance of its surface.
 2. A still photograph could converge over many samples of the lens; it is one frame like the others.
 3. No grain on the film stocks.
-4. The orbit stops dead: starts and arrivals are not eased. Walking (`src/app/walking.mjs`) is.
+4. Zoom arrives eased, but the wheel starts at full speed.
 5. A pixel on an edge takes its blur from one sample out of four, so thin bright edges can still twinkle.
 
 Strike one out when it is solved, with the commit.

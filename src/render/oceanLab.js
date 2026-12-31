@@ -54,6 +54,7 @@ import { wakeMap } from "../water/eddy.mjs";
 import { seaState } from "../water/seaState.mjs";
 import { cameraHand } from "../app/panning";
 import { walker } from "../app/walking.mjs";
+import { coaster } from "../app/coasting.mjs";
 import { dunePlants } from "../plants/dunes";
 import { copyWithSwash } from "../water/swash";
 import { riverReader } from "../water/river.mjs";
@@ -744,6 +745,7 @@ export function oceanLab(
   let clearance = () => 0.55;
   let footing = () => 0;
   let walk = null;
+  let glide = null;
   const hand = cameraHand(ctl, {
     hide() {
       planting?.hide();
@@ -852,6 +854,10 @@ export function oceanLab(
     },
     true,
   );
+  glide = coaster(
+    ctl,
+    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   walk = walker(ctl, {
     start() {
       autoFocus();
@@ -870,6 +876,7 @@ export function oceanLab(
   });
   function reset() {
     walk.leave();
+    glide.stop();
     photograph.cut();
     autoFocus();
     closeUp = false;
@@ -2008,6 +2015,7 @@ export function oceanLab(
     compose(frame) {
       if (!frame) return;
       walk.leave();
+      glide.stop();
       photograph.cut();
       const site = frame.site;
       const y = site ? height(site[0], site[2]) : 0;
@@ -2029,6 +2037,7 @@ export function oceanLab(
     },
     sideLight() {
       walk.leave();
+      glide.stop();
       const arm = camera.position.clone().sub(ctl.target);
       const angle = Math.atan2(un.sun.value.x, un.sun.value.z) - 1.11;
       const radius = arm.length() * Math.cos(0.58);
@@ -2077,6 +2086,7 @@ export function oceanLab(
     location: vessel.location,
     focus() {
       walk.leave();
+      glide.stop();
       autoFocus();
       closeUp = true;
       const [x, z] = vessel.location();
@@ -2095,6 +2105,7 @@ export function oceanLab(
       const center = school.center();
       if (!center) return false;
       walk.leave();
+      glide.stop();
       autoFocus();
       closeUp = false;
       ctl.zoomToCursor = true;
@@ -2506,6 +2517,7 @@ export function oceanLab(
       );
     }
     dolly(Math.max(0, dt));
+    if (glide.step(dt)) dirty = true;
     if (walk.step(Math.max(0, Math.min(dt, 0.1)))) dirty = true;
     if (closeUp && !s.boatMode) reset();
     un.eye.value.copy(camera.position).sub(ctl.target).normalize();

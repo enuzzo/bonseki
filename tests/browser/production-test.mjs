@@ -160,7 +160,7 @@ try {
       await page.waitForTimeout(760);
       await shot("rollio");
       await page.locator("aside button").nth(3).click();
-      await page.locator("article input").nth(2).fill("-3");
+      await page.getByLabel("Basculaggio").fill("-3");
       await shot("ottica");
       await btn("Ottica automatica");
       await btn("Chiudi");
