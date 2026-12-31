@@ -79,6 +79,8 @@ export const initial = {
   growth: 74,
   garden: [],
   houses: [],
+  // Flights of steps down a slope, see src/streets/stairs.mjs.
+  stairs: [],
   template: defaultHome,
   litRooms: 85,
   lanterns: 85,

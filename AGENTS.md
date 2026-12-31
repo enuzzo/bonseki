@@ -85,6 +85,13 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
 - A place can be small. Fifty metres of one quiet street, done completely, are worth more than a district. The first such
   goal is parked in `$PAYLOAD_DIR/traguardi/strada-neve/`: a street at night in the snow, for when the primitives are ready.
 
+## Goals for later
+
+- Weather leaves traces (enuzzo, 2026-12-31). Today rain and snow fall and nothing answers. Rain should gather on roofs and
+  run off the eaves and down the gutters, make rivulets and puddles in the street, ring the water it falls on, and leave
+  things wet for a while; snow should settle, slide and melt into drips. One chain of cause and effect, not separate
+  effects.
+
 ## Mandate
 
 enuzzo, 2026-12-30: whoever leads this project may review, refactor or rewrite everything. Code, assets, technology and

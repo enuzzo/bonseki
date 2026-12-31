@@ -1,0 +1,213 @@
+// Draws the objects that props.mjs sets down. Every set has one material, made
+// of photographs, and every object is drawn once for all its copies.
+import * as T from "three";
+import { winter, seasons } from "../weather/winter";
+import { plateGLSL } from "../land/plate.mjs";
+import { thing, unpackSet, STRIDE } from "./props.mjs";
+import terraceColour from "./terrace-colour.webp";
+import terraceRelief from "./terrace-relief.webp";
+import gardenColour from "./garden-colour.webp";
+import gardenRelief from "./garden-relief.webp";
+
+const files = {
+  terrace: {
+    shapes: new URL("./terrace.bin", import.meta.url),
+    colour: terraceColour,
+    relief: terraceRelief,
+  },
+  garden: {
+    shapes: new URL("./garden.bin", import.meta.url),
+    colour: gardenColour,
+    relief: gardenRelief,
+    leaves: true,
+  },
+};
+
+async function picture(url, space) {
+  const t = await new T.TextureLoader().loadAsync(url);
+  t.colorSpace = space;
+  t.flipY = false;
+  t.anisotropy = 8;
+  return t;
+}
+
+export function showProps(scene, un, dress, repaint) {
+  const known = {};
+  let meshes = [],
+    current = null;
+
+  function material(name) {
+    const { leaves } = files[name],
+      relief = { value: null };
+    const m = new T.MeshStandardMaterial({
+      map: new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1),
+      side: T.DoubleSide,
+      alphaTest: leaves ? 0.43 : 0,
+    });
+    m.customProgramCacheKey = () => "props-" + name;
+    m.onBeforeCompile = (s) => {
+      seasons(s.uniforms, un);
+      s.uniforms.relief = relief;
+      for (const k of ["spillMap", "rain"]) s.uniforms[k] = un[k];
+      s.uniforms.naturalLight = un.day;
+      s.uniforms.rooms = un.litRooms;
+      s.vertexShader =
+        "varying vec3 propP;\n" +
+        s.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\npropP=(instanceMatrix*vec4(position,1.)).xyz;",
+        );
+      s.fragmentShader =
+        winter +
+        plateGLSL +
+        `varying vec3 propP; uniform sampler2D relief,spillMap; uniform float naturalLight,rooms,rain;
+        vec3 reliefNormal(vec3 p,vec3 N,vec2 uv,vec2 lean){
+          vec3 a=dFdx(p),b=dFdy(p); vec2 c=dFdx(uv),d=dFdy(uv);
+          vec3 r=cross(b,N),t=cross(N,a);
+          vec3 e=r*c.x+t*d.x,f=r*c.y+t*d.y;
+          float l=max(dot(e,e),dot(f,f));
+          if(l<=0.) return N;
+          float up=sqrt(max(.05,1.-dot(lean,lean)));
+          // The atlas counts its rows from the top.
+          return normalize((e*lean.x-f*lean.y)*inversesqrt(l)+N*up);
+        }\n` +
+        s.fragmentShader
+          .replace(
+            "#include <roughnessmap_fragment>",
+            `vec3 fine=texture2D(relief,vMapUv).rgb;
+          float roughnessFactor=mix(fine.b,.3,.6*rain);
+          vec3 upright=inverseTransformDirection(normalize(vNormal)*(gl_FrontFacing?1.:-1.),viewMatrix);
+          diffuseColor.rgb*=1.-.3*rain;
+          if(snow>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.95),snow*smoothstep(.35,.75,upright.y));`,
+          )
+          .replace(
+            "#include <normal_fragment_maps>",
+            `#include <normal_fragment_maps>
+          normal=reliefNormal(-vViewPosition,normal,vMapUv,fine.rg*2.-1.);`,
+          )
+          .replace(
+            "#include <lights_fragment_end>",
+            `#include <lights_fragment_end>
+          ${
+            leaves
+              ? `#if NUM_DIR_LIGHTS > 0
+            // Leaves let the sun through.
+            float rear=max(0.,dot(-normalize(vViewPosition),directionalLights[0].direction));
+            reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vec3(1.,.95,.5)*(.04+.22*rear*rear*rear);
+          #endif`
+              : ""
+          }`,
+          )
+          .replace(
+            "#include <emissivemap_fragment>",
+            `#include <emissivemap_fragment>
+          if(naturalLight<.84&&rooms>0.){
+            float lux=rooms*(1.-smoothstep(.05,.84,naturalLight))*(texture2D(spillMap,plateUV(propP.xz)).r*(.25+.5*smoothstep(-.4,.7,upright.y))+.03);
+            totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.47,.169)*lux;
+          }`,
+          );
+    };
+    dress(m);
+    const depth = new T.MeshDepthMaterial({
+      depthPacking: T.RGBADepthPacking,
+      side: T.DoubleSide,
+      map: leaves ? m.map : null,
+      alphaTest: leaves ? 0.43 : 0,
+    });
+    return { m, depth, relief };
+  }
+
+  async function fetchSet(name) {
+    const f = files[name];
+    const [buffer, colour, relief] = await Promise.all([
+      fetch(f.shapes).then((r) => {
+        if (!r.ok) throw Error(r.status);
+        return r.arrayBuffer();
+      }),
+      picture(f.colour, T.SRGBColorSpace),
+      picture(f.relief, T.NoColorSpace),
+    ]);
+    const shapes = unpackSet(buffer),
+      look = material(name);
+    look.m.map = colour;
+    if (f.leaves) look.depth.map = colour;
+    look.relief.value = relief;
+    const forms = {};
+    for (const [k, a] of Object.entries(shapes)) {
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.BufferAttribute(a.position, 3));
+      g.setAttribute("normal", new T.BufferAttribute(a.normal, 4, true));
+      g.setAttribute("uv", new T.BufferAttribute(a.uv, 2, true));
+      g.setIndex(new T.BufferAttribute(a.index, 1));
+      forms[k] = g;
+    }
+    return { ...look, forms };
+  }
+
+  function draw() {
+    for (const m of meshes) {
+      scene.remove(m);
+      m.dispose();
+    }
+    meshes = [];
+    const by = new Map();
+    for (let i = 0; i < (current?.length ?? 0); i += STRIDE) {
+      const k = current[i];
+      if (!by.has(k)) by.set(k, []);
+      by.get(k).push(i);
+    }
+    const o = new T.Object3D(),
+      up = new T.Vector3(0, 1, 0),
+      way = new T.Vector3(),
+      spin = new T.Quaternion(),
+      tint = new T.Color();
+    for (const [k, rows] of by) {
+      const { set, name } = thing(k),
+        kit = known[set]?.ready;
+      if (!kit) continue;
+      const mesh = new T.InstancedMesh(kit.forms[name], kit.m, rows.length);
+      rows.forEach((at, i) => {
+        const [, x, y, z, turn, scale, ex, ez, chance] = current.subarray(
+          at,
+          at + STRIDE,
+        );
+        o.position.set(x, y, z);
+        o.quaternion.setFromUnitVectors(up, way.set(ex, 1, ez).normalize());
+        o.quaternion.multiply(spin.setFromAxisAngle(up, turn));
+        o.scale.setScalar(scale);
+        o.updateMatrix();
+        mesh.setMatrixAt(i, o.matrix);
+        // No two of a kind have weathered alike.
+        const v = 0.9 + 0.14 * chance;
+        mesh.setColorAt(i, tint.setRGB(v, v * (0.985 + 0.02 * chance), v));
+      });
+      mesh.customDepthMaterial = kit.depth;
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.raycast = () => {};
+      mesh.computeBoundingSphere();
+      scene.add(mesh);
+      meshes.push(mesh);
+    }
+  }
+
+  return {
+    set(list) {
+      current = list ?? null;
+      const wanted = new Set();
+      for (let i = 0; i < (current?.length ?? 0); i += STRIDE)
+        wanted.add(thing(current[i]).set);
+      for (const name of wanted)
+        known[name] ??= {
+          asked: fetchSet(name)
+            .then((kit) => {
+              known[name].ready = kit;
+              draw();
+              repaint?.();
+            })
+            .catch((e) => console.warn("Oggetti non caricati", name, e)),
+        };
+      draw();
+      return (current?.length ?? 0) / STRIDE;
+    },
+  };
+}

@@ -1,5 +1,6 @@
 import { plate } from "../land/plate.mjs";
 import { frame, noPlant } from "./lot.mjs";
+import { onStairs } from "./stairs.mjs";
 const { min, max, sqrt, hypot, floor, ceil, abs } = Math;
 export const roadDefaults = {
   width: 1.55,
@@ -243,11 +244,13 @@ export function roadArea(ways, p = plate()) {
 }
 export function pathObstacles(s) {
   const p = plate(s),
-    sites = noPlant(s.houses);
+    sites = noPlant(s.houses),
+    steps = onStairs(s.stairs);
   const roads = s.paths?.length ? roadArea(s.paths, p) : null;
   // Whoever asks for a free spot also has to know where the plate ends.
   return Object.assign(
-    (x, z, r = 0) => sites(x, z, r) || !!roads?.(x, z, min(2.2, r) + 0.027),
+    (x, z, r = 0) =>
+      sites(x, z, r) || steps(x, z, r) || !!roads?.(x, z, min(2.2, r) + 0.027),
     { plate: p },
   );
 }

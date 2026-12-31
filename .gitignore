@@ -25,6 +25,8 @@
 !/src/render/skies/*.webp
 !/src/render/surfaces/*.webp
 !/src/land/scans/granite.bin
+!/src/props/*.bin
+!/src/props/*.webp
 !/src/land/scans/granite-*.webp
 !/src/sound/takes.mp3
 !/src/buildings/rooms/cards.json
@@ -36,6 +38,7 @@
 /tools/*
 !/tools/*.mjs
 !/tools/*.js
+!/tools/props.py
 !/tools/rock.py
 !/tools/rooms.py
 !/tools/scans.py

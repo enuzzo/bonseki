@@ -6,6 +6,7 @@ import { buildDistrict } from "../buildings/architecture.mjs";
 import { gardenShade } from "../plants/shade-trees.mjs";
 import { courtPacket } from "../buildings/courtyard.mjs";
 import { pathObstacles } from "../streets/ways.mjs";
+import { castStairs } from "../streets/stairs.mjs";
 import { frame } from "../streets/lot.mjs";
 import { reach } from "../buildings/coast-house.mjs";
 import { connections } from "../streets/crossing.mjs";
@@ -20,6 +21,7 @@ import { cliff } from "./cliff.mjs";
 import { clad } from "./cladding.mjs";
 import { rockOf } from "./lithology.mjs";
 import { growScrub } from "../plants/scrub.mjs";
+import { setOut } from "../props/props.mjs";
 import { gardenLayout, growPalm } from "../plants/garden.mjs";
 import { torrentBank } from "../water/torrent-bank.mjs";
 import { meshHeight } from "../render/ground-ray.mjs";
@@ -107,7 +109,8 @@ export function populate({
   const garden = gardenLayout(s, surfaceAt, blocked);
   const foot = contactField(1024, p);
   const shadeFoot = foot.put;
-  const spill = s.houses?.length ? contactField(256, p) : null;
+  const spill =
+    s.houses?.length || s.stairs?.length ? contactField(256, p) : null;
   const district = buildDistrict(
     s.houses,
     s.level,
@@ -120,6 +123,7 @@ export function populate({
       gardenGates(s.houses ?? [], s.paths ?? [], false, p).map(({ h }) => h.id),
     ),
   );
+  district.push(...castStairs(s.stairs, surfaceAt, shadeFoot, known));
   const ways = connections(
     s,
     surfaceAt,
@@ -541,6 +545,7 @@ export function populate({
     overReach(s.houses, blocked),
     shadeFoot,
   );
+  const { props, lamps } = setOut(s, district, surfaceAt, shadeFoot);
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {
     // outcrops counts candidates, excluding shoreline gravel. Report
@@ -626,6 +631,8 @@ export function populate({
     flowers,
     packets,
     scrub,
+    props,
+    lamps,
     district,
     boulders,
     obstacles: terrain,
@@ -657,6 +664,8 @@ export function populationBuffers({
   flowers,
   packets,
   scrub,
+  props,
+  lamps,
   footprints,
   clasts,
   exposure,
@@ -675,6 +684,8 @@ export function populationBuffers({
   ];
   if (exposure) list.push(exposure.buffer);
   if (scrub) list.push(scrub.buffer);
+  if (props) list.push(props.buffer);
+  if (lamps) list.push(lamps.buffer);
   if (rock)
     list.push(
       ...Object.values(rock.mesh).map((a) => a.buffer),

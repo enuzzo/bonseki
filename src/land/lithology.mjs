@@ -46,4 +46,4 @@ export const rockOf = (s) =>
     ? (rocks[s.rock ?? 0] ?? null)
     : null;
 // Faces a place may lay: each costs up to 22,000 triangles.
-export const faceLimit = 24;
+export const faceLimit = 32;

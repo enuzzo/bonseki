@@ -6,6 +6,7 @@ import { pantry } from "../shops/pantry";
 import { kitchenLight } from "../shops/kitchen-light";
 import { cookingSteam } from "../shops/cooking-steam";
 import { litPlane } from "../render/lit-plane";
+import { lampLit } from "../render/lamps.js";
 import { snowSheet, blanketMaterial } from "../weather/roof-snow.mjs";
 import { winter, seasons } from "../weather/winter";
 import { thinOut } from "../render/farDetail.js";
@@ -16,6 +17,8 @@ import { roomVertex, roomView } from "./rooms.js";
 import { skin } from "../render/surfaces.js";
 import { mirrored } from "../render/backdrop.js";
 import { poolShape, poolWater } from "./pool.js";
+import { flames } from "../props/flames.js";
+import { burner } from "./coast-house.mjs";
 
 // A single program for masonry, metalwork, wet clay tiles, a lit screen
 // or glass in front of a recessed room. The timber grain follows each beam.
@@ -117,8 +120,9 @@ ${roomView}
 const pigment = `
 #include <color_fragment>
 float kind=floor(faceUV.z+.5), key=faceUV.w;
-bool wetCap=kind==66., outdoorCase=kind==67., ceiling=kind==69.;
+bool wetCap=kind==66., outdoorCase=kind==67., ceiling=kind==69., stepped=kind==72.;
 if(ceiling)kind=14.;
+if(stepped)kind=10.;
 if(wetCap||outdoorCase)kind=7.;
 vec2 p=faceUV.xy;
 // The grain runs in the plane of the wall. One oblique cut for all of them
@@ -870,8 +874,11 @@ export function facade(un, commercial = false, dryCourt = false) {
       }
       // Timber under a slab: lit by the rooms below it and by small lamps let
       // into the boards.
-      // A flame is bright at any hour.
-      if(kind==71.)outgoingLight=diffuseColor.rgb*1.7;
+      // A strip of light under each nosing washes the riser and the tread below.
+      if(stepped){
+        float dusk=litRooms*(1.-.94*smoothstep(.45,1.,daylight));
+        outgoingLight+=diffuseColor.rgb*vec3(1.,.6,.29)*dusk*(1.+2.6*daylight)*(.05+.95*exp(-max(0.,-faceUV.y)*7.5));
+      }
       if(ceiling||kind==70.){
         float evening=litRooms*(1.-smoothstep(.1,.93,daylight));
         if(kind==70.)outgoingLight=diffuseColor.rgb*(.12+2.6*evening);
@@ -968,7 +975,8 @@ export function facade(un, commercial = false, dryCourt = false) {
         );
     }
   };
-  if (un.refractBed) throughWater(litPlane(mat, un.solarDepth), un);
+  if (un.refractBed)
+    throughWater(lampLit(litPlane(mat, un.solarDepth), un), un);
   return mat;
 }
 
@@ -1287,7 +1295,7 @@ export function settlement(scene, un, canvas, view, furnish) {
         if (h.style >= 4) furnish?.();
         attachWindows(obj, mesh, glass);
         prime(obj);
-        if (h.style === 6) obj.add(basin());
+        if (h.style === 6) obj.add(basin(), flames(un, burner));
         obj.drift = null;
         obj.pitches = mesh.pitches;
       }
@@ -1328,7 +1336,8 @@ export function settlement(scene, un, canvas, view, furnish) {
       illuminated = null;
     }
     cook(plots);
-    canvas.dataset.houses = String(plots.size);
+    canvas.dataset.houses = String(entries.filter(({ h }) => !h.stair).length);
+    canvas.dataset.stairs = String(entries.filter(({ h }) => h.stair).length);
     canvas.dataset.bricks = String(count);
   }
   function countVisible() {

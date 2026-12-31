@@ -8,7 +8,7 @@ import { dimensionsOf } from "../streets/lot.mjs";
 import { rooms, scatter } from "./rooms.mjs";
 const { PI, min, max, round, hypot } = Math;
 const { concrete, wood, metal, stone, glass, clear, steel, deck } = MAT;
-const { flagstone, cushion, soffit, glow, fire } = MAT;
+const { flagstone, soffit, glow } = MAT;
 
 const cast = 0xbdb5a6,
   pale = 0xcfc7b6,
@@ -68,10 +68,10 @@ export const masses = [
 // Ground that the house covers beyond its lot: nothing tall grows there.
 export const reach = [basin.x0 - 0.9, basin.x1, basin.z0 - 0.8, basin.z1 + 0.9];
 
-// Panes from floor to ceiling between hair-thin posts, one room behind each
-// stretch of them. x runs along the wall, z = 0 is its face.
+// Sheets of glass as wide as a room, joined edge to edge with a bead of silicone,
+// one room behind each stretch of them. x runs along the wall, z = 0 is its face.
 function glazed(g, key, long, y, tall) {
-  const n = max(1, round(long / 1.7)),
+  const n = max(1, round(long / 3.8)),
     step = long / n;
   rooms(
     n,
@@ -85,7 +85,7 @@ function glazed(g, key, long, y, tall) {
     (first, span, room) => {
       for (let i = first; i < first + span; i++) {
         const x = (i + 0.5) * step - long / 2,
-          w = step - 0.045;
+          w = step - 0.014;
         g.face(
           [x - w / 2, y, -0.04],
           [x + w / 2, y, -0.04],
@@ -110,15 +110,16 @@ function glazed(g, key, long, y, tall) {
     g.box(
       i * step - long / 2,
       y + tall / 2,
-      -0.01,
-      0.045,
+      -0.045,
+      0.014,
       tall,
-      0.11,
+      0.02,
       metal,
       dark,
     );
-  g.box(0, y + 0.025, 0, long, 0.05, 0.13, metal, dark);
-  g.box(0, y + tall - 0.03, 0, long, 0.06, 0.13, metal, dark);
+  // The tracks are sunk in the floor and in the ceiling.
+  g.box(0, y + 0.008, 0, long, 0.016, 0.1, metal, dark);
+  g.box(0, y + tall - 0.012, 0, long, 0.024, 0.1, metal, dark);
 }
 
 // Concrete keeps the print of the boards it was poured against. A wall that may
@@ -205,96 +206,6 @@ function balustrade(g, a, b, y) {
   }
   g.rod(p(0, 0.03), p(1, 0.03), 0.07, metal, dark);
   g.rod(p(0, 1.02), p(1, 1.02), 0.034, steel, 0x9a9894, 6);
-}
-
-function sofa(g, x, z, yaw, long, arm = 0) {
-  g.at(x, 0.02, z, yaw, () => {
-    g.box(0, 0.09, 0, long, 0.1, 0.92, wood, ipe);
-    const n = max(1, round(long / 0.85)),
-      w = long / n;
-    for (let i = 0; i < n; i++) {
-      const u = (i + 0.5) * w - long / 2;
-      g.box(
-        u,
-        0.26,
-        0.05,
-        w - 0.025,
-        0.22,
-        0.86,
-        cushion,
-        linen,
-        0.97 + 0.06 * g.random(),
-      );
-      g.at(u, 0.54, -0.33, 0, () => {
-        g.face(
-          [-w / 2 + 0.02, -0.16, 0.1],
-          [w / 2 - 0.02, -0.16, 0.1],
-          [w / 2 - 0.02, 0.2, 0],
-          [-w / 2 + 0.02, 0.2, 0],
-          cushion,
-          linen,
-        );
-        g.box(0, 0.02, -0.05, w - 0.03, 0.36, 0.13, cushion, linen);
-      });
-      if (g.random() > 0.4)
-        g.at(
-          u + 0.15 * (g.random() - 0.5),
-          0.5,
-          -0.14,
-          0.3 * (g.random() - 0.5),
-          () =>
-            g.box(
-              0,
-              0,
-              0,
-              0.42,
-              0.34,
-              0.13,
-              cushion,
-              [sand, 0x8a6a4c, 0x55606a][(3 * g.random()) | 0],
-            ),
-        );
-    }
-    if (arm)
-      g.box((arm * (long - 0.2)) / 2, 0.4, 0, 0.2, 0.2, 0.9, cushion, linen);
-  });
-}
-function lounger(g, x, z, yaw) {
-  g.at(x, 0.02, z, yaw, () => {
-    for (const s of [-1, 1]) {
-      g.box(s * 0.31, 0.2, 0, 0.05, 0.06, 1.95, wood, cedar);
-      for (const t of [-0.8, 0.75])
-        g.box(s * 0.31, 0.1, t, 0.05, 0.2, 0.06, wood, cedar);
-    }
-    g.box(0, 0.28, 0.32, 0.66, 0.1, 1.28, cushion, linen);
-    g.face(
-      [-0.33, 0.33, -0.3],
-      [0.33, 0.33, -0.3],
-      [0.33, 0.78, -0.95],
-      [-0.33, 0.78, -0.95],
-      cushion,
-      linen,
-    );
-    g.face(
-      [0.33, 0.23, -0.34],
-      [-0.33, 0.23, -0.34],
-      [-0.33, 0.7, -1.02],
-      [0.33, 0.7, -1.02],
-      cushion,
-      linen,
-      { shade: 0.8 },
-    );
-    for (const s of [-1, 1]) {
-      const q = [
-        [s * 0.33, 0.23, -0.34],
-        [s * 0.33, 0.33, -0.3],
-        [s * 0.33, 0.78, -0.95],
-        [s * 0.33, 0.7, -1.02],
-      ];
-      g.face(...(s > 0 ? q.reverse() : q), cushion, linen);
-    }
-    g.box(0, 0.36, 0.55, 0.4, 0.05, 0.3, cushion, sand);
-  });
 }
 
 function pool(g, foot) {
@@ -544,46 +455,70 @@ export function coastHouse(g, h, site) {
 
   pool(g, foot);
   steps(g);
+}
 
-  // Life on the terrace: sofas around a long table of fire, beds in the sun.
-  sofa(g, -0.9, 1.75, 0, 3.4);
-  sofa(g, -3.05, 3.1, PI / 2, 2.5);
-  sofa(g, -0.9, 4.45, PI, 2.5);
-  g.box(-0.75, 0.2, 3.1, 2.1, 0.36, 0.56, stone, 0x8b8478);
-  g.box(-0.75, 0.39, 3.1, 1.75, 0.03, 0.24, metal, dark);
-  for (let i = 0; i < 26; i++) {
-    const x = -1.55 + (1.6 * (i + g.random())) / 26,
-      z = 3.1 + 0.12 * (g.random() - 0.5),
-      t = 0.1 + 0.2 * g.random();
-    g.rod(
-      [x, 0.39, z],
-      [x + 0.05 * (g.random() - 0.5), 0.39 + t, z],
-      0.075,
-      fire,
-      i % 3 ? 0xff7a22 : 0xffc56a,
-      5,
-      0.08,
-    );
-  }
-  for (const x of [-3.05, -1.75, 1.2]) lounger(g, x, 5.95, 0);
-  g.box(-2.4, 0.22, 5.75, 0.36, 0.4, 0.36, wood, cedar);
-  // A table for eight under the first slab.
-  g.box(4.6, 0.74, 3, 0.95, 0.05, 2.6, wood, cedar);
-  for (const s of [-1, 1]) {
-    g.box(4.6, 0.36, 3 + s * 0.95, 0.7, 0.72, 0.07, metal, dark);
-    for (const z of [-0.95, -0.3, 0.35, 1])
-      g.at(4.6 + s * 0.8, 0.02, 3 + z, (-s * PI) / 2, () => {
-        g.box(0, 0.44, 0, 0.44, 0.05, 0.44, wood, ipe);
-        g.box(0, 0.68, -0.2, 0.44, 0.34, 0.03, wood, ipe);
-        for (const u of [-0.19, 0.19])
-          for (const v of [-0.19, 0.19])
-            g.box(u, 0.21, v, 0.03, 0.42, 0.03, metal, dark);
-      });
-  }
-  for (const [x, y, z, yaw] of [
-    [-3.4, LEVEL, 1, 0.4],
-    [-2.2, LEVEL, 1.2, -0.2],
-    [2.4, 2 * LEVEL, 0.9, 0.1],
-  ])
-    g.at(x, y, z - 0.2, yaw, () => sofa(g, 0, 0, 0, 0.8));
+// The burner of the fire table, for src/props/flames.js.
+export const burner = { x: -0.85, y: 0.41, z: 3.1, long: 1.5 };
+
+// What people have put on the terrace, modelled in src/props: name, x, height, z,
+// turn, scale, in metres from the middle of the house and from its floor.
+const seats = (x, z, turn, n) =>
+  Array.from({ length: n }, (_, i) => [
+    "sofa_middle",
+    x + (turn ? 0 : 0.852 * i),
+    0.02,
+    z + (turn ? 0.852 * i : 0),
+    turn,
+  ]);
+export function belongings(h) {
+  const up = LEVEL + 0.02;
+  return [
+    ["sofa_corner", -3.1, 0.02, 1.55],
+    ...seats(-2.2, 1.55, 0, 4),
+    ...seats(-3.1, 2.45, PI / 2, 3),
+    ["throw", -3.415, 0.272, 1.712],
+    ["cushion", -2.98, 0.5, 1.45, 0.75],
+    ["cushion", 0.2, 0.46, 1.5, -0.2],
+    ["fire_table", -0.85, 0.02, 3.1],
+    ["side_table", 1.05, 0.02, 1.7, 0.6],
+    ["tray", 1.05, 0.44, 1.7, 0.3],
+    ["lounger", -3.05, 0.02, 5.8, 0.04],
+    ["lounger", -1.75, 0.02, 5.85, -0.03],
+    ["lounger", 1.1, 0.02, 5.8, 0.02],
+    ["side_table", -2.4, 0.02, 5.4, 2],
+    ["lantern", -2.4, 0.44, 5.4, 0.4],
+    ["lantern", 0.75, 0.02, 3.15, 0.2],
+    ["dining_table", 4.6, 0.02, 3],
+    ...[-1, 1].flatMap((s) =>
+      [-0.95, -0.3, 0.35, 1].map((z, i) => [
+        "dining_chair",
+        4.6 + s * (0.72 + 0.05 * ((i * 7) % 3)),
+        0.02,
+        3 + z,
+        (-s * PI) / 2 + 0.09 * (((i * 5 + s) % 3) - 1),
+      ]),
+    ),
+    // Bowls on the corners, where nobody walks.
+    ["bowl_large", 6.1, 0.02, 6.2, 0.3],
+    ["pumice", 6.1, 0.444, 6.2],
+    ["olive", 6.1, 0.42, 6.2, 1.2, 0.82],
+    ["bowl_large", 2.55, 0.02, 1.35, 1.7],
+    ["pumice", 2.55, 0.444, 1.35, 2],
+    ["agave_attenuata", 2.55, 0.43, 1.35, 0.5, 0.85],
+    ["bowl_small", 5.35, 0.02, 6.45, 1],
+    ["pumice", 5.35, 0.31, 6.45, 1, 0.6],
+    ["agave_americana", 5.35, 0.3, 6.45, 2, 0.42],
+    ["bowl_small", -3.55, 0.02, 0.62, 2],
+    ["pumice", -3.55, 0.31, 0.62, 4, 0.6],
+    ["grass", -3.55, 0.3, 0.62, 0, 0.75],
+    // Upstairs, two seats and a pot that looks over the edge.
+    ["sofa_corner", -3.35, up, 0.95],
+    ["sofa_middle", -2.45, up, 0.95],
+    ["side_table", -1.7, up, 0.95, 1],
+    ["bowl_small", 5, up, 1.55, 1],
+    ["pumice", 5, up + 0.29, 1.55, 0, 0.6],
+    ["aloe", 5, up + 0.28, 1.55, 1, 0.55],
+    ["sofa_middle", 2.4, up + LEVEL, 0.7],
+    ["side_table", 3.1, up + LEVEL, 0.75, 1],
+  ];
 }

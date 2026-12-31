@@ -4,6 +4,7 @@
 import { plate } from "../land/plate.mjs";
 import { rockOf } from "../land/lithology.mjs";
 import { hashCell, groundNoise } from "../land/landform.mjs";
+import { onStairs } from "../streets/stairs.mjs";
 const { PI, cos, sin, hypot, min, max, floor } = Math;
 
 // Layers of the sheet: coyote brush, sagebrush, manzanita, ceanothus,
@@ -27,7 +28,9 @@ export function growScrub(s, height, barren, blocked, foot) {
   if (!rockOf(s)?.scan || !amount) return null;
   const p = plate(s),
     out = [],
-    cell = 0.58;
+    cell = 0.58,
+    // Somebody waters what grows along a stair.
+    steps = onStairs(s.stairs);
   const nx = floor(p.width / cell),
     nz = floor(p.length / cell);
   for (let j = 0; j < nz; j++)
@@ -42,7 +45,8 @@ export function growScrub(s, height, barren, blocked, foot) {
       const ex = (height(x + 0.4, z) - height(x - 0.4, z)) / 0.8,
         ez = (height(x, z + 0.4) - height(x, z - 0.4)) / 0.8,
         steep = hypot(ex, ez);
-      if (steep > 1.7) continue;
+      const kept = steps(x, z, 2.4);
+      if (steep > (kept ? 4 : 1.7)) continue;
       const wide = groundNoise(0.11 * x, 0.11 * z, s.seed + 31),
         near = groundNoise(0.37 * x, 0.37 * z, s.seed + 57),
         kin = groundNoise(0.17 * x + 40, 0.17 * z, s.seed + 83);
@@ -52,10 +56,15 @@ export function growScrub(s, height, barren, blocked, foot) {
       const cover = 0.42 + 0.34 * amount + 0.42 * wide + 0.3 * near;
       let kind,
         scale = 0.62 + 0.62 * rand(5) ** 1.6;
-      if (cracked) {
-        if (rand(4) > 0.045 * amount) continue;
-        kind = [4, 5, 6, 5][floor(4 * rand(6))];
-        scale *= 0.62;
+      if (kept && rand(4) < 0.4 * amount) {
+        kind = [4, 3, 6, 2, 5, 1, 6, 3][floor(8 * rand(6))];
+        scale *= 0.8;
+      } else if (cracked) {
+        // On the rock plants keep to the ledges that hold some earth, together.
+        const ledge = steep < 0.95 && near + 0.6 * wide > 0.04;
+        if (rand(4) > (ledge ? 0.5 : 0.05) * amount) continue;
+        kind = [4, 5, 6, 5, 3, 1, 5, 0][floor(8 * rand(6))];
+        scale *= ledge ? 0.78 : 0.6;
       } else if (rand(4) > cover) {
         if (rand(7) > 0.62) continue;
         kind = rand(8) < 0.94 ? 6 : 7;
@@ -76,10 +85,11 @@ export function growScrub(s, height, barren, blocked, foot) {
         if (rand(9) < 0.045) kind = 7;
         else if (rand(9) > 0.88) kind = 6;
       }
-      scale *= shelter;
+      scale *= kept ? 1 : shelter;
       const [w, h] = kinds[kind],
         wideness = w * scale * (0.85 + 0.35 * rand(10));
-      if (blocked(x, z, 0.4 + 0.6 * wideness)) continue;
+      if (blocked(x, z, kept ? 0.12 + 0.35 * wideness : 0.4 + 0.6 * wideness))
+        continue;
       const turn = 2 * PI * rand(11);
       out.push(
         x,
@@ -88,8 +98,8 @@ export function growScrub(s, height, barren, blocked, foot) {
         turn,
         wideness,
         h * scale * (0.85 + 0.3 * rand(12)),
-        -0.45 * ex + 0.1 * cos(turn),
-        -0.45 * ez + 0.1 * sin(turn),
+        -min(0.7, max(-0.7, 0.45 * ex)) + 0.1 * cos(turn),
+        -min(0.7, max(-0.7, 0.45 * ez)) + 0.1 * sin(turn),
         kind + 0.999 * rand(13),
       );
       if (kind !== 6) foot(x, z, 0.12 + 0.75 * wideness, 0.62);

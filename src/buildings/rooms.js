@@ -263,10 +263,14 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
    vec3 slat=vec3(.72,.71,.67)*(incident*.52*round_+veil*.62);
    inside=mix(inside,slat,under*(1.-gap*(.5+.5*r.y)));
  }else if(!shop){
-   float shut=smoothstep(.84,.86,seed);
+   // A sheet of glass wider than a wall is bought for the view: nothing hangs
+   // before it.
+   float bare=step(2.75,pane.z);
+   float shut=smoothstep(.84,.86,seed)*(1.-bare);
    vec3 linen=mix(mix(vec3(.83,.76,.63),vec3(.72,.74,.72),r.x),vec3(.62,.36,.27),step(.86,r.w));
    float drop=c.x<.34||shut>.5?mix(.08+.5*c.y*c.y,1.,shut*step(.35,r.y)):0.;
-   if(drop>0.&&r.w<.6){
+   if(bare>.5){
+   }else if(drop>0.&&r.w<.6){
      float down=smoothstep(-g.y,g.y,q.y-(pane.y+pane.w*(1.-drop)));
      float hem=1.-.5*(1.-smoothstep(.012,.02+g.y,abs(q.y-(pane.y+pane.w*(1.-drop)+.02))));
      float weave=.95+.1*texture2D(patina,q*vec2(3.1,2.7)).r;

@@ -9,6 +9,7 @@ import { rasterise, light } from "./cliff.mjs";
 import { frame } from "../streets/lot.mjs";
 import { facesOf } from "./scans.mjs";
 import { reach, basin } from "../buildings/coast-house.mjs";
+import { clearance, onStairs } from "../streets/stairs.mjs";
 const { abs, ceil, cos, floor, hypot, max, min, round, sin, PI } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
 const smooth = (a, b, v) => {
@@ -96,9 +97,10 @@ export function clad(s, height, blocked = () => false) {
     local: frame(h).local,
     y: height(h.x, h.z),
   }));
+  const flight = onStairs(s.stairs);
   // How high rock may stand here, or Infinity far from any wall.
   function ceiling(x, z) {
-    let top = Infinity;
+    let top = clearance(s, x, z);
     for (const { h, local, y } of homes) {
       const [a, b] = local(x, z);
       const away = hypot(max(0, abs(a) - h.w / 2), max(0, abs(b) - h.d / 2));
@@ -208,7 +210,12 @@ export function clad(s, height, blocked = () => false) {
       }
       let y = y0 + out * n1;
       // Under a house the rock stays, worn level: the floor stands on it.
-      if (blocked(x, z, 0.15) && !homes.some(({ q }) => q.covers(x, z, 1.4)))
+      // Under a stair it goes on as it is: the ceiling keeps it below the slab.
+      if (
+        blocked(x, z, 0.15) &&
+        !flight(x, z, 0.4) &&
+        !homes.some(({ q }) => q.covers(x, z, 1.4))
+      )
         y = min(y, height(x, z) - 0.12);
       place[3 * i] = x;
       place[3 * i + 1] = y;
@@ -225,6 +232,17 @@ export function clad(s, height, blocked = () => false) {
       T.push(kind, (hashCell(order, 7, s.seed) % 1000) / 1000);
     }
     const inside = (k) => p.margin(place[3 * k], place[3 * k + 2]) > 0.02;
+    // Beside a steep cut worn rock can fold over itself and show its back.
+    const folded = (a, b, d) => {
+      const at = (k, i) => place[3 * k + i],
+        [ux, uy, uz] = [0, 1, 2].map((i) => at(b, i) - at(a, i)),
+        [vx, vy, vz] = [0, 1, 2].map((i) => at(d, i) - at(a, i)),
+        x = uy * vz - uz * vy,
+        y = uz * vx - ux * vz,
+        z = ux * vy - uy * vx;
+      under(at(a, 0), at(a, 2));
+      return x * q[1] + y * q[2] + z * q[3] < 0;
+    };
     const buried = (k) =>
       place[3 * k + 1] < under(place[3 * k], place[3 * k + 2])[0] - 0.06;
     for (let i = 0; i < index.length; i += 3) {
@@ -233,6 +251,7 @@ export function clad(s, height, blocked = () => false) {
         d = index[i + 2];
       if (!inside(a) || !inside(b) || !inside(d)) continue;
       if (buried(a) && buried(b) && buried(d)) continue;
+      if (flat[a] && flat[b] && flat[d] && folded(a, b, d)) continue;
       I.push(base + a, base + b, base + d);
     }
     spans.push([order, start, I.length]);

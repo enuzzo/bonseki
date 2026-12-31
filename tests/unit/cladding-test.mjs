@@ -1,6 +1,7 @@
 // Scanned rock laid on the ground: true lengths, no holes in the numbers, a
 // level shelf in front of a house, and nothing at all for the other places.
 import assert from "node:assert/strict";
+import { faceLimit } from "../../src/land/lithology.mjs";
 import { readFileSync } from "node:fs";
 import { learnFaces, facesOf } from "../../src/land/scans.mjs";
 import { clad, shelf } from "../../src/land/cladding.mjs";
@@ -107,7 +108,7 @@ assert(Math.abs(slope / flat - 1) < 0.08, `area ${slope / flat}`);
 assert.deepEqual(readState({ ...s }).faces, s.faces);
 assert.throws(() => readState({ ...s, faces: [[7, 0, 0, 0, 1, 0]] }));
 assert.throws(() =>
-  readState({ ...s, faces: Array(25).fill([1, 0, 0, 0, 1, 0]) }),
+  readState({ ...s, faces: Array(faceLimit + 1).fill([1, 0, 0, 0, 1, 0]) }),
 );
 const { faces: laid, ...older } = s;
 assert(laid.length > 0);

@@ -19,8 +19,10 @@ import { lilyLeaf, waterFlower } from "../plants/watergarden.mjs";
 import { ribbonRosette } from "../reef/eelgrass.mjs";
 import { crushed } from "../land/striation";
 import { litPlane } from "./lit-plane";
+import { lampLit, lampUniforms, setLamps } from "./lamps.js";
 import { rockFace } from "./rock-face.js";
 import { scrub } from "../plants/scrub.js";
+import { showProps } from "../props/props.js";
 import { swimmers } from "../life/waterlife";
 import { annualFall } from "../plants/petals";
 import { snowfall } from "../weather/snowfall";
@@ -449,7 +451,7 @@ export function oceanLab(
   trackTex.minFilter = T.LinearMipmapLinearFilter;
   trackTex.generateMipmaps = true;
   trackTex.needsUpdate = true;
-  const un = plateUniforms(ground);
+  const un = Object.assign(plateUniforms(ground), lampUniforms());
   for (const [k, value] of Object.entries({
     noiseMap,
     seaPatterns: swellPatterns(noiseMap.image.data),
@@ -1288,6 +1290,14 @@ export function oceanLab(
     side: T.DoubleSide,
     vertexColors: true,
   });
+  const dress = (material) =>
+    throughWater(
+      lampLit(
+        litPlane(cacheSunFraction(material, cacheBeam), un.solarDepth),
+        un,
+      ),
+      un,
+    );
   for (const material of [
     terrainMaterial,
     reefBed.material,
@@ -1296,35 +1306,16 @@ export function oceanLab(
     palmMat,
     rockMat,
   ])
-    throughWater(
-      litPlane(cacheSunFraction(material, cacheBeam), un.solarDepth),
-      un,
-    );
-  const face = rockFace(
-    scene,
-    un,
-    bed,
-    (material) =>
-      throughWater(
-        litPlane(cacheSunFraction(material, cacheBeam), un.solarDepth),
-        un,
-      ),
-    () => {
-      dirty = true;
-    },
-  );
-  const thicket = scrub(
-    scene,
-    un,
-    (material) =>
-      throughWater(
-        litPlane(cacheSunFraction(material, cacheBeam), un.solarDepth),
-        un,
-      ),
-    () => {
-      dirty = true;
-    },
-  );
+    dress(material);
+  const face = rockFace(scene, un, bed, dress, () => {
+    dirty = true;
+  });
+  const thicket = scrub(scene, un, dress, () => {
+    dirty = true;
+  });
+  const belongings = showProps(scene, un, dress, () => {
+    dirty = true;
+  });
   const boundsOf = (g) => {
     if (!g.boundingBox) g.computeBoundingBox();
     return [...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray()];
@@ -1444,9 +1435,13 @@ export function oceanLab(
     boulders: stones,
     cliff,
     scrub: plants,
+    props: things,
+    lamps,
   }) {
     face.set(cliff);
     canvas.dataset.scrub = String(thicket.set(plants));
+    canvas.dataset.props = String(belongings.set(things));
+    canvas.dataset.lamps = String(setLamps(un, lamps));
     canvas.dataset.rock = String((cliff?.mesh?.index.length ?? 0) / 3);
     grove++;
     if (exposure || basinMap) {
@@ -1772,6 +1767,7 @@ export function oceanLab(
       s.strand,
       s.bankRelief,
       s.type,
+      s.stairs,
     ]);
     if (s.type !== prior.type || s.seed !== prior.seed) autoFocus();
     if (token !== prev || s.level !== prior.level || s.marks !== prior.marks) {

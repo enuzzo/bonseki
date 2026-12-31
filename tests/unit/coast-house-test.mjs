@@ -53,7 +53,7 @@ for (const [w, d] of [
       const { seed, wide } = unpacked(v[i + 8], v[i + 12]);
       assert(seed > 0.26 && seed < 0.84 && wide > 0.3);
     }
-    assert(panes > 100, `${panes} corners of glass`);
+    assert(panes > 40, `${panes} corners of glass`);
     assert.equal(wet, 0, "the basin is clear");
     assert(low + site.base < 12, "the footing reaches the rock");
     assert(high < dimensionsOf(h).peak + 0.2, `chimney at ${high}`);

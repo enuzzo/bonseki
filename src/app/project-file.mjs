@@ -2,6 +2,7 @@ import { faceLimit, rocks } from "../land/lithology.mjs";
 import { initial, springLimit } from "./setup.mjs";
 import { distances, pitches, plate, sides } from "../land/plate.mjs";
 import { home } from "../streets/lot.mjs";
+import { stairLimit } from "../streets/stairs.mjs";
 import { films } from "../render/film.mjs";
 import { distance } from "../streets/ways.mjs";
 import { stand, closest, macroStart } from "../render/optics.mjs";
@@ -152,6 +153,29 @@ function soil(mark, p) {
     number(water, -3, 3, "livello"),
   ].slice(0, n);
 }
+function flight(f, p) {
+  check(object(f), "scala");
+  const points = list(f.points, 64, "pianerottoli").map((v) => {
+    check(Array.isArray(v) && v.length === 3, "scala");
+    return [
+      within(v[0], p.hx, "scala"),
+      number(v[1], -60, 120, "scala"),
+      within(v[2], p.hz, "scala"),
+    ];
+  });
+  check(points.length >= 2, "scala");
+  for (let i = 1; i < points.length; i++) {
+    const [a, , b] = points[i - 1],
+      [c, , d] = points[i];
+    check(Math.hypot(c - a, d - b) > 0.5, "scala");
+  }
+  return {
+    width: number(f.width, 0.6, 6, "scala"),
+    foot: number(f.foot ?? f.width, 0.6, 12, "scala"),
+    lit: number(f.lit ?? 1, 0, 1, "scala", true),
+    points,
+  };
+}
 function rock(f, p) {
   check(Array.isArray(f) && f.length === 6, "roccia");
   return [
@@ -281,6 +305,9 @@ export function readState(src) {
   );
   out.houses = unique(
     list(src.houses ?? [], room(64), "edifici").map((h) => house(h, p)),
+  );
+  out.stairs = list(src.stairs ?? [], stairLimit, "scale").map((f) =>
+    flight(f, p),
   );
   let length = 0;
   out.paths = unique(
