@@ -35,6 +35,8 @@ export const initial = {
   leafFall: 61,
   flakes: 64,
   cloud: 12,
+  // The film the place is shot on, see render/film.mjs.
+  film: 0,
   tilt: 56,
   macro: 100,
   focus: 0,

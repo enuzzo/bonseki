@@ -23,6 +23,28 @@ export const neutral = {
   high: [0, 0, 0],
 };
 
+// Sun and sky of a clear day, shared by every film.
+const daylight = {
+  key: 2.3,
+  fill: 0.5,
+  zenith: 0xc2d9ff,
+  ground: 0x9a8a74,
+  curve: 2,
+};
+// What a place can be shot on. `film` in its state is the position here.
+export const films = [
+  { name: "Naturale", ...daylight, contrast: 1.12 },
+  {
+    name: "Diapositiva",
+    ...daylight,
+    stops: -0.05,
+    contrast: 1.3,
+    saturation: 1.08,
+    shadow: [0, -0.002, 0.006],
+  },
+];
+export const lookOf = (film) => ({ ...neutral, ...films[film ?? 0] });
+
 export function filmUniforms() {
   return {
     grade: { value: new Vector4(1, 1, 1, 0) },

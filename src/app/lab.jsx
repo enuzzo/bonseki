@@ -34,6 +34,7 @@ import "@fontsource/fraunces/latin-900.css";
 import "./lab.css";
 import { Choice, Morph, Reveal } from "./menus";
 import { plate } from "../land/plate.mjs";
+import { films } from "../render/film.mjs";
 import { oceanLab } from "../render/oceanLab";
 import { listening } from "./listening.mjs";
 import { openLibrary } from "./library";
@@ -1076,6 +1077,11 @@ function App({ book }) {
                 ...(i === 3 ? { tide: 4, wind: 19 } : {}),
               }))}
               {row("cloud", "Nuvolosità", 0, 100, "%")}
+              {select(
+                "film",
+                "Pellicola",
+                films.map((f) => f.name),
+              )}
               {(s.weather === 2 || s.weather === 3) && (
                 <>
                   {row("rainfall", "Intensità pioggia", 0, 100, "%")}

@@ -253,3 +253,13 @@ console.log(
   assert.throws(read);
   console.log("Greto · quote dei vecchi paesaggi, cursori e limiti OK");
 }
+
+// The film belongs to the place, and a project saved before films is natural.
+{
+  const { film, ...older } = initial;
+  assert.equal(readState(older).film, 0);
+  assert.equal(readState({ ...initial, film: 1 }).film, 1);
+  assert.throws(() => readState({ ...initial, film: 2 }));
+  const on = (id) => places.find((p) => p.id === id).state.film;
+  assert.deepEqual([on("sakura"), on("neon"), on("borgo")], [1, 1, 0]);
+}

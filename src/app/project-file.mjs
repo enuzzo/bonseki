@@ -1,6 +1,7 @@
 import { initial, springLimit } from "./setup.mjs";
 import { distances, pitches, plate, sides } from "../land/plate.mjs";
 import { home } from "../streets/lot.mjs";
+import { films } from "../render/film.mjs";
 import { distance } from "../streets/ways.mjs";
 import { stand, closest, macroStart } from "../render/optics.mjs";
 export const maxBytes = 6 * 1024 * 1024;
@@ -43,6 +44,7 @@ const rules = {
   season: [0, 4, true],
   weather: [0, 5, true],
   shutter: [0, 2, true],
+  film: [0, films.length - 1, true],
   edges: [0, 2, true],
   theme: [-1, 9, true],
   cut: [0, 1, true],

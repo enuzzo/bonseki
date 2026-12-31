@@ -76,7 +76,7 @@ import { floorLight } from "./lightfield.mjs";
 import { swellPatterns } from "../water/foam-film.mjs";
 import { foamField } from "../water/froth";
 import { miniatureLens } from "./lens";
-import { loadFilm, neutral } from "./film.mjs";
+import { loadFilm, lookOf, neutral } from "./film.mjs";
 import { palmLeaf, palmStem } from "../plants/canopy.mjs";
 import { palmSurface } from "../plants/palm-surface";
 import {
@@ -689,7 +689,8 @@ export function oceanLab(
     configurable: true,
   });
   const photograph = miniatureLens(r, un);
-  let look = neutral;
+  // Only the workbench tries a look that is not one of the films.
+  let trial = null;
   const projectShadow = studioShadow();
   let dirty = true,
     prev = "",
@@ -1721,6 +1722,7 @@ export function oceanLab(
       (1 - T.MathUtils.smoothstep(Math.abs(alt), 0, 0.41)) * (1 - cloud);
     un.golden.value = golden;
     const rig = daylight(s, day, golden);
+    const look = trial ?? lookOf(s.film);
     un.beam.value = rig.beam;
     un.amber.value = rig.amber;
     un.sea.value = s.level;
@@ -2769,7 +2771,7 @@ export function oceanLab(
         api.compose({ eye, target, pin: target, anchor: [0.5, 0.5] }),
       set: (change) => sync({ ...s, ...change }),
       look(change) {
-        look = { ...neutral, ...change };
+        trial = change && { ...neutral, ...change };
         sync(s);
       },
       repaint() {

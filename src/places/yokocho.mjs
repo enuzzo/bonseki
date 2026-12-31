@@ -5,7 +5,11 @@ import { hashCell } from "../land/landform.mjs";
 import { plantMark } from "../plants/garden.mjs";
 import { home, obstacle } from "../streets/lot.mjs";
 import { roadDefaults } from "../streets/ways.mjs";
-import { streets, encroaches, throughStreets } from "../streets/neighbourhood.mjs";
+import {
+  streets,
+  encroaches,
+  throughStreets,
+} from "../streets/neighbourhood.mjs";
 
 function shuffle(values, salt, seed) {
   const a = values.slice();
@@ -233,6 +237,7 @@ export function neonQuarter(seed = 900) {
     cloud: 84,
     sunTurn: -62,
     tilt: 0,
+    film: 1,
     macro: 0,
     theme: 9,
     shade: 71,
