@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { inspectSet } from "../support/inspect-set.mjs";
+import { restingBox } from "../support/browser-test.mjs";
 import { studio } from "../support/inquadrature.mjs";
 
 await inspectSet(
@@ -74,7 +75,7 @@ await inspectSet(
     assert.equal(await turn.getAttribute("aria-valuetext"), "180°");
     for (const knob of [turn, key]) {
       await knob.scrollIntoViewIfNeeded();
-      const rect = await knob.boundingBox();
+      const rect = await restingBox(knob);
       assert(
         rect &&
           rect.x >= 0 &&

@@ -6,11 +6,13 @@ Sette paesaggi in miniatura generati nel browser. Inizia da Punta Corallo, entra
 
 Apri **Strumenti** per modificare una copia della scena. I progetti restano nel browser. Per portarli su un altro dispositivo, esporta un file `.isola.json` e aprilo dall’editor.
 
-## Stato del progetto · 30 dicembre 2026
+## Stato del progetto · 31 dicembre 2026
+
+[Via Sakura](https://enuzzo.github.io/bonseki/?acqua&luogo=sakura) è un canale di Tokyo con i ciliegi in fiore, su una tavola di 56 × 128 metri. Le tavole ora vanno da un giardino di 10 × 10 metri a una via di 250, con palazzi fino a settanta piani. Ogni luogo ha la sua pellicola.
 
 Nei [Vicoli al neon](https://enuzzo.github.io/bonseki/?acqua&luogo=neon) la bottega del fotografo si riconosce dalla macchina fotografica tridimensionale. A seconda dell’edificio, l’insegna si trova sul fianco o sopra la terrazza.
 
-Il prossimo confronto riguarda le facciate alla luce radente, la profondità dell’aria e i riflessi in movimento. Per i materiali sono in valutazione sia texture procedurali sia combinazioni con mappe già preparate. I criteri sono il realismo della miniatura e la fluidità durante l’esplorazione. I 60 fps continui in rotazione restano un obiettivo.
+Il lavoro sui materiali è cominciato da massi e sassi di fiume. Seguono le foglie, i muri, l’acqua e la luce rimbalzata. Per i materiali sono in valutazione sia texture procedurali sia combinazioni con mappe già preparate. I criteri sono il realismo della miniatura e la fluidità durante l’esplorazione. I 60 fps continui in rotazione restano un obiettivo.
 
 ## Sviluppo
 

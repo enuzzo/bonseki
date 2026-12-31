@@ -35,7 +35,12 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   skyscrapers. Each place states `width`, `length` and, if it needs one, the `pitch` of its height grid; without them it
   is the 64 x 64 m of the first projects. `src/land/plate.mjs` holds the rest: pass its `plate(state)` on, because a
   function called without it silently works on 64 m. `tests/unit/sizes-test.mjs` grows every primitive on every size.
-  Blocks still stop at ten floors, and nothing is simplified with distance yet.
+- Buildings go up to seventy floors (`src/buildings/skyscraper.mjs`). Their heights live in `src/streets/stature.mjs`,
+  and the plate takes its `air` from the tallest one: sun, shadows, sky survey, lens and falling weather read it from
+  there. The towers were modelled from knowledge, without a photo study: a New York place needs one first.
+- Each building draws only the pieces a camera can resolve (`src/buildings/grades.mjs`, `src/render/farDetail.js`).
+  Streets, plants and stones are not simplified with distance yet.
+- Each place is shot on its own film: `film` in its state, looks in `src/render/film.mjs`.
 - A place can be small. Fifty metres of one quiet street, done completely, are worth more than a district. The first such
   goal is parked in `$PAYLOAD_DIR/traguardi/strada-neve/`: a street at night in the snow, for when the primitives are ready.
 

@@ -36,3 +36,17 @@ export async function withChrome(run, args = []) {
     }
   }
 }
+
+// Where an element is once it has stopped moving: a panel slides in, and a box
+// measured on the way is not where it will be touched.
+export async function restingBox(locator) {
+  let before = "";
+  for (let i = 0; i < 50; i++) {
+    const box = await locator.boundingBox();
+    const now = JSON.stringify(box);
+    if (box && now === before) return box;
+    before = now;
+    await new Promise((done) => setTimeout(done, 60));
+  }
+  throw Error("L’elemento non si ferma");
+}

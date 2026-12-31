@@ -2,6 +2,7 @@ import { choose } from "./choice-test.mjs";
 import assert from "node:assert/strict";
 
 import { inspectSet } from "../support/inspect-set.mjs";
+import { restingBox } from "../support/browser-test.mjs";
 await inspectSet(
   {
     patch: { hour: 21, lanterns: 85 },
@@ -104,7 +105,7 @@ await inspectSet(
     await panel.tap();
     assert.equal(await bulbs.inputValue(), "37");
     await bulbs.scrollIntoViewIfNeeded();
-    const rect = await bulbs.boundingBox();
+    const rect = await restingBox(bulbs);
     assert(
       rect &&
         rect.x >= 0 &&
