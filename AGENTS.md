@@ -50,6 +50,9 @@ Photography and sound each have a guide and an agent of their own (enuzzo, 2026-
 `bonseki-camera`, `guides/SOUND.md` with `bonseki-sound` (`.claude/agents/`). Read the guide before touching the subject,
 study before inventing, and finish by writing there what you learned.
 
+Whatever Codex makes (objects, surfaces, signs, interiors, mockups) goes through `guides/CODEX.md`: how to write a brief, launch it
+with `tools/codex.mjs`, judge the previews and bring a set into the engine.
+
 ## The picture we are after
 
 enuzzo, 2026-12-30: looking at a scene should feel like looking at real life, suspended halfway between a hyper-realistic

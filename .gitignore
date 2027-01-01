@@ -48,10 +48,11 @@
 !/tools/takes.py
 !/tools/rooms_layers.py
 
-# What the two specialists know, and who they are.
+# What the specialists and the workshop know, and who they are.
 !/guides/
 /guides/*
 !/guides/CAMERA.md
+!/guides/CODEX.md
 !/guides/SOUND.md
 !/.claude/
 /.claude/*

@@ -28,6 +28,7 @@ const fixed = new Set([
   "tools/takes.py",
   "src/sound/takes.mp3",
   "guides/CAMERA.md",
+  "guides/CODEX.md",
   "guides/SOUND.md",
   ".claude/agents/bonseki-camera.md",
   ".claude/agents/bonseki-sound.md",
