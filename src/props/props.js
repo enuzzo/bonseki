@@ -41,8 +41,10 @@ import gardenColour from "./garden-colour.webp";
 import gardenRelief from "./garden-relief.webp";
 import bedsColour from "./beds-colour.webp";
 import bedsRelief from "./beds-relief.webp";
-import harbourColour from "./harbour-colour.webp";
-import harbourRelief from "./harbour-relief.webp";
+import boatsColour from "./boats-colour.webp";
+import boatsRelief from "./boats-relief.webp";
+import quaysideColour from "./quayside-colour.webp";
+import quaysideRelief from "./quayside-relief.webp";
 import liguriaColour from "./liguria-colour.webp";
 import liguriaRelief from "./liguria-relief.webp";
 import linenColour from "./linen-colour.webp";
@@ -148,10 +150,15 @@ const files = {
     relief: bedsRelief,
     leaves: true,
   },
-  harbour: {
-    shapes: new URL("./harbour.bin", import.meta.url),
-    colour: harbourColour,
-    relief: harbourRelief,
+  boats: {
+    shapes: new URL("./boats.bin", import.meta.url),
+    colour: boatsColour,
+    relief: boatsRelief,
+  },
+  quayside: {
+    shapes: new URL("./quayside.bin", import.meta.url),
+    colour: quaysideColour,
+    relief: quaysideRelief,
   },
   liguria: {
     shapes: new URL("./liguria.bin", import.meta.url),

@@ -57,6 +57,17 @@ function build(slip, ground, level) {
       // A bay is what was cast in one day.
       n = max(1, ceil(long / 1.3)),
       run = long / n;
+    // The head goes on level under the paving, which seldom meets it square:
+    // otherwise a wedge of nothing opens between the two.
+    g.face(
+      [-1.2, top[1] - 0.015, half],
+      [0, top[1] - 0.015, half],
+      [0, top[1] - 0.015, -half],
+      [-1.2, top[1] - 0.015, -half],
+      MAT.coping,
+      cast,
+      { shade: 0.95 },
+    );
     for (let i = 0; i < n; i++) {
       const a = i * run,
         b = a + run - 0.015,

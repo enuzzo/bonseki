@@ -74,6 +74,8 @@ front of a door has an iron rail (`rail` of a wall in `quays`). The hill is roug
 - Walls and cement of a harbour are dirty (enuzzo, 2027-01-01: "a little too clean to be credible"): mended stones, patches of
   render, runs from the coping, weed at the water line, all in `src/buildings/village.js`; bushes in the cracks are
   `src/plants/crevices.mjs`.
+- Boats and gear (sets `boats` and `quayside`) are worn like the walls, and no two boats that lie side by side are alike: `ashore`
+  in the place puts one on its cradles. What floats needs its outline in `src/water/hulls.mjs`, or the sea is drawn inside it.
 
 The house at Big Sur is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones
 studied in the payload; enuzzo asked for it (2026-12-31) because the glass octagon of Partington Point looked like a hut. The water

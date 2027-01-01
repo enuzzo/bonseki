@@ -93,6 +93,14 @@ Learned on the fronts of Riomaggiore (2027-01-01):
   the whole.
 - `scatta.sh` of the image skill runs under zsh, not bash.
 
+Learned on the boats and the gear of the harbour (2027-01-01), after a first set that looked "without soul":
+
+- A swatch of scratches, recoloured for every object, is what makes a thing look like a toy. Ask for islands of their own and for
+  wear that has a cause: bake position, curvature and occlusion, then say what happened there (hands, feet, rain under a bolt, sun
+  on the ridge, weed at the water line). One job, good at the first try.
+- What carries another thing (cradles, trestles) is an object of its own, or it ends up floating in the sea with its boat.
+- `tools/props.py <folder> <set> 3072` makes the two pictures smaller than the atlas that came.
+
 ## House rules
 
 Everything from here to the end of the file is sent with every brief for objects. It is the acceptance test.

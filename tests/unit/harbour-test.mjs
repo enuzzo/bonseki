@@ -9,7 +9,8 @@ import { bathing } from "../../src/land/harbour.mjs";
 import { castQuays, cellars, deck, onQuays } from "../../src/streets/quay.mjs";
 import { foundation, frame } from "../../src/streets/lot.mjs";
 import { pathObstacles } from "../../src/streets/ways.mjs";
-import { kindOf } from "../../src/props/props.mjs";
+import { kindOf, STRIDE } from "../../src/props/props.mjs";
+import { lids } from "../../src/water/hulls.mjs";
 import { hues, loose } from "../../src/props/things.mjs";
 import { crevices } from "../../src/plants/crevices.mjs";
 import { turnClock } from "../../src/app/daybreak.mjs";
@@ -59,6 +60,27 @@ for (const [name, x, y, z, , , , , luck] of loose(s, ground)) {
   assert(y > ground(x, z) - 0.01, name + " in the ground");
   assert(hues[Math.floor(luck)]);
 }
+// What floats is dry inside: every lid lies over the water, within its hull.
+const rows = loose(s, ground),
+  sealed = lids(
+    rows.flatMap(([name, x, y, z, turn, scale, ...rest]) => [
+      kindOf.get(name),
+      ...[x, y, z, turn, scale, ...rest, 1].slice(0, STRIDE - 1),
+    ]),
+    s.level,
+  );
+assert(sealed.length > 9 * 28 * 5, "boats with the sea in them");
+for (let i = 0; i < sealed.length; i += 3) {
+  const [x, y, z] = sealed.slice(i, i + 3);
+  assert(y > s.level + 0.15 && y < s.level + 0.6);
+  assert(
+    rows.some(
+      (r) =>
+        /^(boat|tender)/.test(r[0]) && Math.hypot(r[1] - x, r[3] - z) < 2.5,
+    ),
+  );
+}
+
 // Bushes root in the walls: clear of the terraces, never on one, always the same.
 const bushes = crevices(s);
 assert(bushes.length > 4 && bushes.length < 60);
@@ -82,8 +104,8 @@ assert.equal(cellars(s.quays).length, 3, "no bulb in an arch over the water");
 for (const wrong of [
   { twilight: 101 },
   { things: [["nothing", 0, 0, 0]] },
-  { things: [["dinghy", 900, 0, 0]] },
-  { things: [["dinghy", 0, 0, 0, 0, 1, hues.length]] },
+  { things: [["tender_a", 900, 0, 0]] },
+  { things: [["tender_a", 0, 0, 0, 0, 1, hues.length]] },
   { quays: [{ at: [[0, 1, 0]], walls: [] }] },
 ])
   assert.throws(() => readState({ ...s, ...wrong }));

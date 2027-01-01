@@ -24,6 +24,7 @@ import { rockFace } from "./rock-face.js";
 import { foliage } from "../plants/scrub.js";
 import { showProps } from "../props/props.js";
 import { littleTrain } from "../props/train.js";
+import { dryHulls } from "../water/hulls.js";
 import { swimmers } from "../life/waterlife";
 import { annualFall } from "../plants/petals";
 import { snowfall } from "../weather/snowfall";
@@ -1338,6 +1339,7 @@ export function oceanLab(
   const thicket = foliage(scene, un, dress, redraw, "scrub");
   const maquis = foliage(scene, un, dress, redraw, "maquis");
   const ivy = foliage(scene, un, dress, redraw, "ivy");
+  const hulls = dryHulls(scene);
   const belongings = showProps(scene, un, dress, redraw);
   const train = littleTrain(scene, un, belongings.kit, redraw);
   const boundsOf = (g) => {
@@ -1470,6 +1472,7 @@ export function oceanLab(
     );
     canvas.dataset.ivy = String(ivy.set(strands));
     canvas.dataset.props = String(belongings.set(things));
+    hulls.set(things, s.level);
     train.set(s.railway);
     canvas.dataset.lamps = String(setLamps(un, lamps));
     canvas.dataset.rock = String((cliff?.mesh?.index.length ?? 0) / 3);

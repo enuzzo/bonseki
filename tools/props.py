@@ -22,6 +22,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 folder, name = Path(sys.argv[1]), sys.argv[2]
+# A third word is the side of the two pictures, when the atlas came larger.
+side = int(sys.argv[3]) if len(sys.argv) > 3 else None
 out = Path(__file__).resolve().parent.parent / "src/props"
 blob = (folder / "set.glb").read_bytes()
 size = struct.unpack("<I", blob[12:16])[0]
@@ -96,6 +98,11 @@ body = b"".join(p + b"\0" * (-len(p) % 4) for p in parts)
 out.mkdir(exist_ok=True)
 (out / f"{name}.bin").write_bytes(struct.pack("<I", len(head)) + head + body)
 
+def fit(pixels):
+    image = Image.fromarray(pixels)
+    return image.resize((side, side), Image.LANCZOS) if side else image
+
+
 colour = np.asarray(Image.open(folder / "colour.png").convert("RGBA"), np.float32)
 normal = np.asarray(Image.open(folder / "normal.png").convert("RGB"))
 orm = np.asarray(Image.open(folder / "orm.png").convert("RGB"), np.float32)
@@ -121,11 +128,11 @@ if (folder / "tone.json").exists():
     grey = rgb @ np.float32([0.2126, 0.7152, 0.0722])[:, None]
     rgb = ((grey + (rgb - grey) * keep[..., :1]) * keep[..., 1:]).clip(0, 255)
 sheet = np.dstack([rgb, colour[..., 3]]) if cut else rgb
-Image.fromarray(sheet.round().astype("u1")).save(out / f"{name}-colour.webp", quality=88, method=6, exact=True)
+fit(sheet.round().astype("u1")).save(out / f"{name}-colour.webp", quality=88, method=6, exact=True)
 rough = orm[..., 1]
 if (folder / "emissive.png").exists():
     glow = np.asarray(Image.open(folder / "emissive.png").convert("RGB")).max(axis=2) > 40
     rough = np.where(glow, 255, np.minimum(rough, 235))
 relief = np.dstack([normal[..., 0], normal[..., 1], rough.round().astype("u1")])
-Image.fromarray(relief).save(out / f"{name}-relief.webp", quality=90, method=6)
+fit(relief).save(out / f"{name}-relief.webp", quality=90, method=6)
 print(name, len(names), "objects", sum(s[1] for s in sizes) // 3, "triangles")
