@@ -141,7 +141,9 @@ materials. Rules only decide where a thing stands, how many there are, how it is
 - Places to come (enuzzo, 2026-12-31): a petrol station in the middle of nowhere, in the desert, and new houses for the
   village on the river. Each starts from a real, hand-built diorama, chosen and archived with maker and source: its
   quality and its composition have already been proved by someone. No hurry: few things, done well.
-- Weather leaves traces (enuzzo, 2026-12-31). Today rain and snow fall and nothing answers. Rain should gather on roofs and
+- Weather leaves traces (enuzzo, 2026-12-31). Rain now bounces on whatever is open to the sky and drips from every edge
+  (`src/weather/splashes.js`, around the camera; the survey from above tells what is open). The rest of the chain is missing:
+  rain should gather on roofs and
   run off the eaves and down the gutters, make rivulets and puddles in the street, ring the water it falls on, and leave
   things wet for a while; snow should settle, slide and melt into drips. One chain of cause and effect, not separate
   effects.

@@ -27,6 +27,7 @@ import { swimmers } from "../life/waterlife";
 import { annualFall } from "../plants/petals";
 import { snowfall } from "../weather/snowfall";
 import { precipitation, rainPower } from "../weather/rainfall";
+import { splashes } from "../weather/splashes.js";
 import { snowSurvey } from "../weather/winter";
 import { houseTool } from "../app/house-tool";
 import { settlement } from "../buildings/village";
@@ -688,6 +689,7 @@ export function oceanLab(
     sentPebble;
   const depths = depthChart();
   const shower = precipitation(scene, un);
+  const spatter = splashes(scene, un);
   scene.add(flurry);
   for (const mesh of [top, ...sides.children, copy, ring]) mesh.layers.set(1);
   let blocked = pathObstacles(initial),
@@ -1315,6 +1317,8 @@ export function oceanLab(
   // Something has landed after the place was on screen.
   const redraw = () => {
     dirty = true;
+    // What has just arrived stops the rain and the snow like everything else.
+    resurvey = true;
     pace.settle(performance.now());
   };
   const thicket = foliage(scene, un, dress, redraw, "scrub");
@@ -2602,6 +2606,7 @@ export function oceanLab(
     // of the surface fragment shader. Save one of the 16 texture units.
     un.hydroField.value = s.type === 4 ? un.flow.value : un.travel.value;
     shower.draw(r, raining, Math.max(0, dt), s, pond.waves);
+    spatter(raining && props.visible, camera, ctl.target);
     r.shadowMap.needsUpdate = shadows;
     school.advance(Math.max(0, dt), s, grove, sculpting());
     if (closeUp) {

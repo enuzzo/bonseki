@@ -185,6 +185,7 @@ uniform sampler2D opaque,zbuf,froth,noiseMap,shore,travel;
 uniform vec2 res;
 uniform mat4 clipToGround;
 uniform float beach,amp,sea,inspect,spume,cloud,day,rain;
+uniform sampler2D snowMap;
 uniform vec3 sky;
 ${asphalt}
 void main(){
@@ -208,6 +209,23 @@ void main(){
     // Opaque fittings carry 254, one code outside the sunlight band.
     if(d<.999999&&abs(surface.y-streetY)<.049&&abs(255.*rgba.a-254.)>.391)
        rgba.rgb=reflectionOnRoad(rgba.rgb,surface,streetWet,grad,path,vein);
+ }
+ // The same rings on whatever else lies flat under the sky: a bonnet, a
+ // terrace, the top of a sign. The survey from above tells what is open.
+ if(rain>.0&&inspect<.5&&d<.999999){
+    vec3 X=dFdx(surface),Y=dFdy(surface),n=cross(X,Y);
+    float flat_=smoothstep(.72,.93,abs(n.y)*inversesqrt(max(1e-12,dot(n,n))));
+    float pixel=length(abs(X.xz)+abs(Y.xz)),range=distance(cameraPosition,surface);
+    float near_=(1.-smoothstep(.019,.06,pixel))*(1.-smoothstep(18.,28.,range));
+    bool road=streetWet>.0&&abs(surface.y-streetY)<.049;
+    if(!road&&flat_*near_>.01&&surface.y>sea+.06
+       &&abs(roofAt(snowMap,plateUV(vec2(surface.x,-surface.z)))-surface.y)<.05){
+       vec3 big=impact(surface.xz*3.1,pixel*3.1,1.9,1.,min(1.,rain*1.3));
+       vec3 fine=impact(surface.zx*5.3+7.,pixel*5.3,2.2,.8,min(1.,rain*1.2));
+       float ring=(big.z+fine.z)*flat_*near_;
+       rgba.rgb*=1.+.9*clamp(ring,-.8,1.6);
+       rgba.rgb+=max(0.,ring)*(sky*.03+.3*rgba.rgb);
+    }
  }
  if((rain>0. || canopyPower>0. || (beach>.5 && amp>.0)) && inspect<.5 && d<.999999){
     float h=surface.y-sea;
