@@ -85,6 +85,8 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   asphalt (`material.js`). Road paint stays white to the last and wears through in small hard holes, never to grey; wet, it
   stays pale while the signs reflect in the black between the stripes. Stripes and gaps of a Japanese crossing are 45 cm.
   Photographs and what they teach: `$PAYLOAD_DIR/reference/asfalto/`, pictures and prompts in `materia/strada/`.
+- Over the alleys the roofs are low slopes of patched sheet iron, after Golden Gai (`src/buildings/tin-roof.mjs`, chosen by
+  enuzzo 2027-01-01); only the few terraces with plants and tables stay flat.
 - A wall is set with `g.wall`: it knows its foot and its top, so rain runs from the coping and damp climbs from the street.
   Every shop is dressed for its trade in `src/shops/dress.mjs` (enuzzo, 2026-12-31: "each one is special"): boards, iron,
   stucco or glazed tiles outside, cedar inside wherever people sit and eat, and a floor of its own (`under`).

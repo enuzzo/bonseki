@@ -1,6 +1,7 @@
 import { MAT } from "./joinery.mjs";
 import { prizeShop, shopSign, bladeSign } from "../shops/editions.mjs";
 import { maple } from "../plants/potted-maple.mjs";
+import { tinRoof } from "./tin-roof.mjs";
 import { roofTable } from "../shops/tea.mjs";
 const { min, round, sin, cos, PI } = Math;
 const { wood, metal, concrete, stone, deck, clear, tube, filament } = MAT;
@@ -440,10 +441,13 @@ function gardenRoof(g, h, k, level) {
     tint = prizeShop(t, v) ? colour : second;
   const terrace =
     (t === 2 || v % 5 === 0 || t === 0 || (t === 3 && s === 1)) && d > 5.04;
-  const signboard =
-    (v % 3 === 0 || t === 1 || t === 7 || v % 7 === 1) && !terrace;
-  const lounge = terrace || v % 4 === 0 || t === 5;
-  roofFinish(g, h, k, y, terrace && v % 2 === 0);
+  // Low slopes of sheet iron over the alleys; only the terraces stay flat.
+  if (!terrace) {
+    tinRoof(g, h, k, y - 0.037);
+    roofSigns(g, h, y);
+    return;
+  }
+  roofFinish(g, h, k, y, v % 2 === 0);
   for (const i of [-1, 1]) {
     const L = i === 1 ? w : d;
     for (const n of [-1, 1]) {
@@ -453,24 +457,22 @@ function gardenRoof(g, h, k, level) {
         i === 1 ? Z * n : 0,
         i === 1 ? (n > 0 ? 0 : PI) : (n * PI) / 2,
         () => {
-          if (terrace || v % 4 === 2 || (i === 1 && n === 1)) {
-            const bars = round(L / 1.16);
-            for (let j = 0; j <= bars; j++)
-              g.box(
-                (L - 0.053) * (j / bars - 0.5),
-                0.588,
-                0,
-                0.033,
-                0.945,
-                0.032,
-                metal,
-                iron,
-              );
-            for (const j of [0.39, 0.707, 1.063])
-              g.box(0, j, 0, L, 0.032, 0.039, metal, j > 1 ? zinc : iron);
-          }
+          const bars = round(L / 1.16);
+          for (let j = 0; j <= bars; j++)
+            g.box(
+              (L - 0.053) * (j / bars - 0.5),
+              0.588,
+              0,
+              0.033,
+              0.945,
+              0.032,
+              metal,
+              iron,
+            );
+          for (const j of [0.39, 0.707, 1.063])
+            g.box(0, j, 0, L, 0.032, 0.039, metal, j > 1 ? zinc : iron);
           // Conduit anchored to the parapet returns around real corners.
-          if ((signboard && n * h.corner >= 0) || (n === 1 && v % 5 === 1)) {
+          if (n === 1 && v % 5 === 1) {
             g.box(
               0,
               -0.139,
@@ -496,9 +498,8 @@ function gardenRoof(g, h, k, level) {
       );
     }
   }
-  if (lounge) headhouse(g, h, k, y, s);
-  if (d > 5.04 && w > 4.44 && (lounge || v % 3 === 0))
-    roofGarden(g, h, k, y, s);
+  headhouse(g, h, k, y, s);
+  if (w > 4.44) roofGarden(g, h, k, y, s);
   // Keep one passage to the service hatch in every configuration.
   const rear = -Z + 0.669;
   const X1 = -s * (X - 0.817);
@@ -506,54 +507,17 @@ function gardenRoof(g, h, k, level) {
     condenser(g, 0, 0.357, 0);
     g.box(0, 0.084, 0.359, 0.091, 0.092, 0.715, metal, iron);
     g.box(s * 0.36, 0.084, 0.712, 0.753, 0.091, 0.126, metal, zinc);
-    if (!lounge) {
-      condenser(g, s * 1.35, 0.373, 0.063, 0.95);
-      for (const u of [0.212, 0.371]) {
-        g.box(s * 0.921, 0.084, 0.648 + u, 2.033, 0.061, 0.084, metal, zinc);
-        g.box(s * 1.889, 0.084, 0.593 + u, 0.089, 0.073, 0.198, metal, zinc);
-      }
-    }
   });
-  if (terrace) rooftopBar(g, h, k, y);
-  else if (v % 3 === 2 || t === 5)
-    roofTable(g, -s * 0.057 * w, y, min(Z - 1.465, 0.133 * d), -0.23, k);
-  if (!lounge && s > 0) {
-    // Skylight with separate mullions and a low metal upstand.
-    g.box(0.286 * w, y + 0.131, -0.19 * d, 1.226, 0.267, 1.241, metal, iron);
-    for (let i = 0; i < 3; i++)
-      g.box(
-        0.286 * w,
-        y + 0.274,
-        -0.19 * d + (i - 1) * 0.369,
-        1.13,
-        0.027,
-        0.337,
-        filament,
-        i === 0 ? 0xc1ac82 : 0xfbc468,
-      );
-    g.source(0.286 * w, y + 0.457, -0.19 * d, 0xffcf88, 2.27, 1.864);
-  }
-  const mapleTree = !terrace && v % 3 !== 0 && d > 4.02;
-  if (mapleTree)
-    maple(
-      g,
-      -s * (X - 0.794),
-      y,
-      Z - 0.841,
-      1.936 + (v % 3) * 0.321,
-      v % 2 === 0,
-    );
-  else if (!signboard) {
-    g.object(
-      v % 2 ? "door_pots_a" : "door_pots_b",
-      s * (X - 1.02),
-      y,
-      Z - 0.389,
-      0,
-      1,
-      g.random(),
-    );
-  }
+  rooftopBar(g, h, k, y);
+  g.object(
+    v % 2 ? "door_pots_a" : "door_pots_b",
+    s * (X - 1.02),
+    y,
+    Z - 0.389,
+    0,
+    1,
+    g.random(),
+  );
   if (v % 3 === 1) {
     const x = -s * (X - 0.296),
       z = -Z + 0.416;
@@ -572,7 +536,17 @@ function gardenRoof(g, h, k, level) {
     g.box(x, y + 0.146, z, 0.316, 0.231, 0.341, concrete, iron);
     cylinder(g, x, y + 2.457, z, 0.062, 0.047, filament, 0xff4732, 6);
   }
-  if (signboard) {
+}
+
+// Boards standing on the roofs of the shops, towards the street.
+function roofSigns(g, h, y) {
+  const { w, d, variant: v } = h,
+    X = w / 2,
+    Z = d / 2,
+    t = h.shop - 1,
+    s = v % 2 ? 1 : -1,
+    { badge, primary: colour } = shopSign(h);
+  if (v % 3 === 0 || t === 1 || t === 7 || v % 7 === 1) {
     const W = min(w - 0.553, 3.349);
     g.at(0.043 * s * w, y, Z - 0.26, 0, () => {
       if (!nameplate(g, h, 0, 1.162, 0, W, 0.872))
@@ -616,7 +590,7 @@ function gardenRoof(g, h, k, level) {
           ink,
         );
     });
-  } else if (!terrace && v % 3 === 1) {
+  } else if (v % 3 === 1) {
     const p = h.corner || s;
     g.at((X - 0.266) * p, y + 0.696, -d * 0.044, (p * PI) / 2, () => {
       const L = min(2.893, d * 0.597);
