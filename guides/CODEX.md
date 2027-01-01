@@ -14,7 +14,9 @@ makes pictures. Whoever leads directs: chooses the photographs, writes the brief
 - **Mockups**, to put a choice in front of enuzzo: a plain render of our own layout goes in, the same view comes out as a
   photograph. They show an intention. They are never a reference to copy, and never go in the engine.
 
-Water, terrain and growth stay procedural. Rocks are scans.
+Water, terrain and growth stay procedural. Rocks are scans. One exception: the thin upright beds of Riomaggiore, which no scan has.
+Codex photographed them square on, under an even sky, 8 by 8 m to a picture; what is dark there lies deep, so `tools/strata.py`
+reads the relief from the same picture and `src/land/strata.mjs` lets it stand out of the coast.
 
 ## The brief
 

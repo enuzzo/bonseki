@@ -38,9 +38,20 @@ export const coastGranite = {
   scan: "granite",
 };
 
+// The sandstone of Riomaggiore: beds a hand or two thick that stand upright and
+// run down to the sea like the pages of a book, brown ribs with dark gaps.
+export const macigno = {
+  name: "Macigno",
+  scan: "macigno",
+  // Degrees between the beds and the axis of depth, and from the vertical.
+  beds: true,
+  strike: 12,
+  lean: 14,
+};
+
 // The number kept in a project. 0 is the ground of the first releases, with
 // blocks dropped on it.
-export const rocks = [null, granodiorite, coastGranite];
+export const rocks = [null, granodiorite, coastGranite, macigno];
 export const rockOf = (s) =>
   (s.rockiness ?? 64) > 0 && !(s.bed === 5 && !s.islands)
     ? (rocks[s.rock ?? 0] ?? null)

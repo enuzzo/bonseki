@@ -2,18 +2,41 @@
 // crevices (land/scans.mjs). What a scan cannot know is added here: soil and moss
 // where they can stay, lichen in the sun, the dark band the sea keeps wet.
 import * as T from "three";
-import colourURL from "../land/scans/granite-colour.webp";
-import detailURL from "../land/scans/granite-detail.webp";
+import graniteColour from "../land/scans/granite-colour.webp";
+import graniteDetail from "../land/scans/granite-detail.webp";
+import macignoColour from "../land/scans/macigno-colour.webp";
+import macignoDetail from "../land/scans/macigno-detail.webp";
 import { tactile, rockStage } from "./material.js";
 import { winter, seasons } from "../weather/winter";
 import { skin } from "./surfaces.js";
+import { beds as book, charts } from "../land/strata.mjs";
+import { rocks as known } from "../land/lithology.mjs";
 
 const FACES = 2;
-function sheet(data, side) {
+// The photographs of each rock, and how its scans reach the colour of the site.
+const rocks = {
+  // From the brown of Namaqualand to a grey granite with rose and ochre in it.
+  granite: {
+    pictures: [graniteColour, graniteDetail],
+    tone: "mix(vec3(grey)*vec3(.99,1.,1.02),stone,.38)*2.05",
+  },
+  // Brown sandstone, bleached on the ribs, nearly black between them.
+  macigno: {
+    pictures: [macignoColour, macignoDetail],
+    tone: "mix(vec3(grey)*vec3(1.05,1.,.9),stone,.6)*1.3",
+    // Read in two directions, see land/strata.mjs.
+    beds: charts(known.find((r) => r?.scan === "macigno")),
+  },
+};
+function sheet(data, side, beds) {
   const t = new T.DataArrayTexture(data, side, side, 2 * FACES);
   t.minFilter = T.LinearMipmapLinearFilter;
   t.magFilter = T.LinearFilter;
   t.anisotropy = 8;
+  if (beds) {
+    t.wrapS = T.RepeatWrapping;
+    t.wrapT = T.MirroredRepeatWrapping;
+  }
   t.generateMipmaps = true;
   t.needsUpdate = true;
   return t;
@@ -31,7 +54,12 @@ async function pixels(url, side) {
   return g.getImageData(0, 0, c.width, c.height).data;
 }
 
-export function scannedRock(u, arrived) {
+export function scannedRock(u, arrived, name = "granite") {
+  const {
+    pictures: [colourURL, detailURL],
+    tone,
+    beds,
+  } = rocks[name];
   // Grey stone, flat and open, until the photographs are here.
   const even = new Uint8Array(4 * 2 * FACES).fill(128);
   for (let i = 4 * FACES + 2; i < even.length; i += 4) even[i] = 255;
@@ -43,7 +71,7 @@ export function scannedRock(u, arrived) {
       all.set(colour);
       all.set(detail, colour.length);
       scan.value.dispose();
-      scan.value = sheet(all, side);
+      scan.value = sheet(all, side, beds);
       arrived?.();
     })
     .catch((e) => console.warn("Fotografie della roccia non caricate", e));
@@ -67,7 +95,7 @@ export function scannedRock(u, arrived) {
     s.uniforms.skins = u.skins ?? { value: null };
     s.uniforms.skinned = u.skinned ?? { value: 0 };
     s.vertexShader =
-      "attribute vec4 wear; attribute vec2 tone; varying vec4 worn; varying vec2 sheetUV; flat varying float faceKind; varying float faceTone; varying vec3 rockP;\n" +
+      `attribute vec4 wear; attribute vec2 tone; varying vec4 worn; varying vec2 sheetUV; ${beds ? "" : "flat "}varying float faceKind; varying float faceTone; varying vec3 rockP;\n` +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         "#include <begin_vertex>\nworn=wear; sheetUV=uv; faceKind=tone.x; faceTone=tone.y; rockP=position;",
@@ -77,7 +105,7 @@ export function scannedRock(u, arrived) {
       tactile +
       skin +
       `uniform sampler2D noiseMap,spillMap; uniform float naturalLight,rooms; uniform highp sampler2DArray scan; uniform float sea,rain,rockForm;
-       varying vec4 worn; varying vec2 sheetUV; flat varying float faceKind; varying float faceTone; varying vec3 rockP;
+       varying vec4 worn; varying vec2 sheetUV; ${beds ? "" : "flat "}varying float faceKind; varying float faceTone; varying vec3 rockP;
        // The baked relief, in the axes the photograph has on this triangle.
        vec3 scannedNormal(vec3 p,vec3 N,vec2 uv,vec2 lean){
          vec3 a=dFdx(p),b=dFdy(p); vec2 c=dFdx(uv),d=dFdy(uv);
@@ -99,17 +127,29 @@ export function scannedRock(u, arrived) {
         float mist,sky=worn.w;
         float stage=waterline(rockP,mist),rise=rockP.y-stage;
         // The image starts at its top row, the coordinates of a scan at the bottom.
-        vec2 at=vec2(sheetUV.x,1.-sheetUV.y);
+        ${
+          beds
+            ? `vec2 at=sheetUV,joint=vec2(dot(rockP,vec3(${beds[1]}))/${book.span}.,sheetUV.y);
+        vec3 stone=texture(scan,vec3(at,mod(floor(at.x),2.))).rgb,detail=texture(scan,vec3(at,mod(floor(at.x),2.)+2.)).rgb;
+        vec3 stone2=texture(scan,vec3(joint,mod(floor(joint.x),2.))).rgb,detail2=texture(scan,vec3(joint,mod(floor(joint.x),2.)+2.)).rgb;
+        // Where the two meet, what stands higher covers what lies deeper.
+        float turned=smoothstep(.42,.58,faceKind+.5*(detail2.z-detail.z)*(1.-abs(2.*faceKind-1.)));
+        stone=pow(mix(stone,stone2,turned),vec3(2.2));
+        detail=mix(detail,detail2,turned);
+        vec2 lean=detail.xy*2.-1.;
+        // Every other square of beds is the picture seen in a mirror.
+        lean.y*=mod(floor(sheetUV.y),2.)*2.-1.;`
+            : `vec2 at=vec2(sheetUV.x,1.-sheetUV.y);
         vec3 stone=pow(texture(scan,vec3(at,faceKind)).rgb,vec3(2.2));
         vec3 detail=texture(scan,vec3(at,faceKind+${FACES}.)).rgb;
-        vec2 lean=detail.xy*2.-1.;
+        vec2 lean=detail.xy*2.-1.;`
+        }
         float cavity=detail.z;
         vec3 w=pow(abs(faceNormal),vec3(4.)); w/=w.x+w.y+w.z;
         #define ROUND(q) (texture2D(noiseMap,(q).zy).rgb*w.x+texture2D(noiseMap,(q).xz).gbr*w.y+texture2D(noiseMap,(q).xy).brg*w.z)
         vec3 wide=ROUND(rockP*.031),hand=ROUND(rockP*.23),grain=ROUND(rockP*2.1);
-        // From the brown of Namaqualand to a grey granite with rose and ochre in it.
         float grey=dot(stone,vec3(.3,.55,.15));
-        vec3 rock=mix(vec3(grey)*vec3(.99,1.,1.02),stone,.38)*2.05;
+        vec3 rock=${tone};
         rock*=mix(vec3(.97,.99,1.02),vec3(1.09,.99,.9),smoothstep(.34,.68,wide.r));
         rock*=mix(.84,1.1,smoothstep(.32,.66,wide.g))*(.93+.14*faceTone);
         float salt=smoothstep(.56,.7,grain.r),pepper=smoothstep(.6,.74,grain.g);
@@ -125,7 +165,7 @@ export function scannedRock(u, arrived) {
         float pale=dry*smoothstep(.52,.8,hand.g+.55*(grain.r-.5)+.3*(ROUND(rockP*.9).g-.5))*(1.-lichen);
         rock=mix(rock,vec3(.44,.45,.4),.26*pale);
         // Soil gathers in what is hollow, level or close to the ground around it.
-        float low=1.-smoothstep(.0,.75,worn.x+.5*(hand.g-.5));
+        float low=(1.-smoothstep(.0,.75,worn.x+.5*(hand.g-.5)))${beds ? "*.35" : ""};
         float hollow=smoothstep(.72,.3,cavity+.35*(grain.b-.5));
         float hold=smoothstep(.34,.82,level);
         float bank=smoothstep(.46,.66,.62*hold+.5*low+.45*hollow*smoothstep(-.1,.5,level)+.55*(hand.b-.5)+.4*(wide.r-.5)-.12-.42*worn.y*smoothstep(.35,.7,cavity))*smoothstep(.9,2.4,rise+hand.r);
@@ -157,7 +197,7 @@ export function scannedRock(u, arrived) {
         .replace(
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
-          normal=scannedNormal(-vViewPosition,normal,sheetUV,lean);
+          normal=scannedNormal(-vViewPosition,normal,${beds ? "turned>.5?joint:sheetUV" : "sheetUV"},lean);
           normal=tactileNormal(-vViewPosition,normal,faceHeight,.7);`,
         )
         .replace(
@@ -175,6 +215,6 @@ export function scannedRock(u, arrived) {
           roughnessFactor=mix(mix(.88,1.,bank),.34,wet);`,
         );
   };
-  m.customProgramCacheKey = () => "scanned-rock";
+  m.customProgramCacheKey = () => "scanned-rock-" + name;
   return m;
 }

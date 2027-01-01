@@ -712,7 +712,7 @@ export function populationBuffers({
   if (lamps) list.push(lamps.buffer);
   if (rock)
     list.push(
-      ...Object.values(rock.mesh).map((a) => a.buffer),
+      ...Object.values(rock.mesh).flatMap((a) => a.buffer ?? []),
       rock.sink.buffer,
       rock.tops.buffer,
     );

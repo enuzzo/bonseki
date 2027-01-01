@@ -25,6 +25,8 @@
 !/src/render/skies/*.webp
 !/src/render/surfaces/*.webp
 !/src/land/scans/granite.bin
+!/src/land/scans/macigno.bin
+!/src/land/scans/macigno-*.webp
 !/src/props/*.bin
 !/src/props/*.webp
 !/src/land/scans/granite-*.webp
@@ -44,6 +46,7 @@
 !/tools/scans.py
 !/tools/scrub.py
 !/tools/skies.py
+!/tools/strata.py
 !/tools/surfaces.py
 !/tools/takes.py
 !/tools/twins.py
