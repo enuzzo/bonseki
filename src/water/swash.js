@@ -100,6 +100,14 @@ vec4 roadNoise(vec2 q,float k,vec4 grad){
  float f=k/256.;
  return textureGrad(noiseMap,q*f,grad.xy*f,grad.zw*f);
 }
+// How much water the road keeps here. Old asphalt drinks it where the mortar
+// has opened and holds it where wheels have closed the surface or a hollow
+// has sunk: metres of dull road, then a mirror with a clear edge.
+float heldWater(vec2 q,float margin,vec4 grad,float fine){
+ float wide=roadNoise(q,.31,grad).r,mid=roadNoise(q+vec2(37.,11.),.83,grad).g,small=roadNoise(q,2.6,grad).b;
+ float lane=exp(-pow((margin-1.05)/.34,2.));
+ return .5*wide+.3*mid+.14*small+.08*lane+.06*(fine-.5);
+}
 vec3 reflectionOnRoad(vec3 rgb,vec3 p,float wet,vec4 grad,vec4 path,vec2 vein){
  vec2 q=p.xz;
  float margin=4.6*(path.g-.5);
@@ -117,10 +125,15 @@ vec3 reflectionOnRoad(vec3 rgb,vec3 p,float wet,vec4 grad,vec4 path,vec2 vein){
  vec4 fleck=roadNoise(q,103.,grad);
  float gutter=1.-smoothstep(.072,.234,abs(margin-.175));
  float level=.52*cell.r+.27*chip.r+.096*grit.b+.114*fleck.g+.081*gutter-.091*side;
- float pool=smoothstep(.932-.549*wetness,1.077-.476*wetness,level);
+ float held=heldWater(q,margin,grad,grit.b);
+ float keeps=mix(smoothstep(.505,.565,held+.18*gutter),.55,side);
+ float pool=smoothstep(.932-.549*wetness,1.077-.476*wetness,level)*mix(.12,1.,keeps);
+ pool=max(pool,(1.-side)*smoothstep(.57,.588,held+.04*gutter)*smoothstep(.3,.8,wetness));
  float wetfilm=smoothstep(.196,.726,level);
  vec2 slope=.122*(cell.gb-.5)+.19*(chip.gb-.5)+.59*(grit.rg-.5)+.48*(fleck.br-.5);
- float rough=mix(.96,.27,pool);
+ // Under standing water the stones no longer bend the picture.
+ slope*=1.-.72*smoothstep(.6,1.,pool)*(1.-side);
+ float rough=mix(mix(1.75,.96,keeps),.2,pool);
  float ring=0.;
  float pixel=length(abs(grad.xy)+abs(grad.zw));
  float nearWeight=1.-smoothstep(.019,.087,pixel);
@@ -158,14 +171,27 @@ vec3 reflectionOnRoad(vec3 rgb,vec3 p,float wet,vec4 grad,vec4 path,vec2 vein){
  float speck=clamp(.19*fleck.g+.57*pores.b+.24*grit.b,.0,1.);
  float sparkle=smoothstep(.591,.83,speck)*nearWeight;
  float gritLight=clamp(.31+.94*speck,.23,1.26);
+ // A sparkling stone shows its lamp almost white; a dull road spreads the
+ // colour of the signs over metres, never stone by stone.
+ float lume=dot(refl,vec3(.3,.5,.2));
+ refl=mix(mix(vec3(lume),refl,.62),refl,keeps);
+ vec3 glint=mix(refl,vec3(lume)*vec3(1.,.97,.92),.7);
+ patches=mix(.34+.2*(fleck.r-.5),patches,keeps);
+ gritLight=mix(.8+.3*(speck-.4),gritLight,.35+.65*keeps*(1.-pool));
  float breakage=(.305+.706*smoothstep(.023,.274,energy)+.384*smoothstep(.33,.887,energy))*gritLight;
- vec3 light=refl*F*(patches*breakage+sparkle*1.783)+sky*(.002+.015*grazing);
+ vec3 light=F*(refl*patches*breakage+glint*sparkle*mix(.5,1.2,keeps))+sky*(.002+.015*grazing);
  light*=1.+min(.0,ring)*.72;
  light+=max(.0,ring)*(.175+refl*1.37+sparkle*.091);
  // The stones are in the picture of the road already: water only darkens them.
  float grain=.16*(1.-.58*pool)*(.5*(grit.b-.5)+.3*(pores.r-.5));
- float dark=mix(.489-.243*pool,.741-.23*pool,side)+grain;
- light+=smoothstep(.379,.921,energy)*refl*nearWeight*(.089+.173*sparkle);
+ float dark=mix(.489+.3*(1.-keeps)-.243*pool,.741-.23*pool,side)+grain;
+ light+=smoothstep(.379,.921,energy)*nearWeight*(.089*refl*keeps+.12*glint*sparkle);
+ // Where the water has sunk in, the road is a grey, rough surface again: it
+ // takes the light of the whole street and gives it back in every direction.
+ float dull=(1.-keeps)*(1.-pool)*(1.-side);
+ vec3 around=textureLod(streetMirror,mix(rUV,vec2(.5),.25),6.).rgb;
+ around=mix(vec3(dot(around,vec3(.3,.5,.2))),around,.45);
+ light+=dull*around*(.42+1.2*rgb)*(.72+.5*(speck-.35)+.25*(fleck.r-.5));
  vec2 taxi=underTaxi(q);
  light*=1.-.93*taxi.x;
  dark*=1.-.72*taxi.x;

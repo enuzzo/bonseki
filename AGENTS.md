@@ -85,6 +85,9 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   asphalt (`material.js`). Road paint stays white to the last and wears through in small hard holes, never to grey; wet, it
   stays pale while the signs reflect in the black between the stripes. Stripes and gaps of a Japanese crossing are 45 cm.
   Photographs and what they teach: `$PAYLOAD_DIR/reference/asfalto/`, pictures and prompts in `materia/strada/`.
+- A wet street is not one mirror (enuzzo, 2027-01-01): metres of it drink the rain and stay a dull grey, others hold it and
+  reflect with a clear edge (`heldWater` in `src/water/swash.js`). A single stone never takes the red of a sign: it glints
+  almost white.
 - Over the alleys the roofs are low slopes of patched sheet iron, after Golden Gai (`src/buildings/tin-roof.mjs`, chosen by
   enuzzo 2027-01-01); only the few terraces with plants and tables stay flat.
 - A wall is set with `g.wall`: it knows its foot and its top, so rain runs from the coping and damp climbs from the street.
