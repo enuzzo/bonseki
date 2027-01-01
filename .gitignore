@@ -46,6 +46,7 @@
 !/tools/skies.py
 !/tools/surfaces.py
 !/tools/takes.py
+!/tools/twins.py
 !/tools/rooms_layers.py
 
 # What the specialists and the workshop know, and who they are.

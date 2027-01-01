@@ -30,6 +30,18 @@ import gardenColour from "./garden-colour.webp";
 import gardenRelief from "./garden-relief.webp";
 import bedsColour from "./beds-colour.webp";
 import bedsRelief from "./beds-relief.webp";
+import harbourColour from "./harbour-colour.webp";
+import harbourRelief from "./harbour-relief.webp";
+import liguriaColour from "./liguria-colour.webp";
+import liguriaRelief from "./liguria-relief.webp";
+import linenColour from "./linen-colour.webp";
+import linenRelief from "./linen-relief.webp";
+import railwayColour from "./railway-colour.webp";
+import railwayRelief from "./railway-relief.webp";
+import roofsColour from "./roofs-colour.webp";
+import roofsRelief from "./roofs-relief.webp";
+import washingColour from "./washing-colour.webp";
+import washingRelief from "./washing-relief.webp";
 
 const files = {
   azaleas: {
@@ -114,6 +126,38 @@ const files = {
     colour: bedsColour,
     relief: bedsRelief,
     leaves: true,
+  },
+  harbour: {
+    shapes: new URL("./harbour.bin", import.meta.url),
+    colour: harbourColour,
+    relief: harbourRelief,
+  },
+  liguria: {
+    shapes: new URL("./liguria.bin", import.meta.url),
+    colour: liguriaColour,
+    relief: liguriaRelief,
+    cut: true,
+  },
+  linen: {
+    shapes: new URL("./linen.bin", import.meta.url),
+    colour: linenColour,
+    relief: linenRelief,
+  },
+  railway: {
+    shapes: new URL("./railway.bin", import.meta.url),
+    colour: railwayColour,
+    relief: railwayRelief,
+  },
+  roofs: {
+    shapes: new URL("./roofs.bin", import.meta.url),
+    colour: roofsColour,
+    relief: roofsRelief,
+    cut: true,
+  },
+  washing: {
+    shapes: new URL("./washing.bin", import.meta.url),
+    colour: washingColour,
+    relief: washingRelief,
   },
 };
 

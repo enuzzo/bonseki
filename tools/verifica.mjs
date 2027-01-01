@@ -26,6 +26,7 @@ const fixed = new Set([
   "tools/skies.py",
   "tools/surfaces.py",
   "tools/takes.py",
+  "tools/twins.py",
   "src/sound/takes.mp3",
   "guides/CAMERA.md",
   "guides/CODEX.md",

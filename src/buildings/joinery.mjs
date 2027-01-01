@@ -86,6 +86,11 @@ export const MAT = {
   corrugated: 78,
   tiled: 79,
   cedar: 80,
+  // A village on the Ligurian coast: plaster, mortared stone, two roofs.
+  riviera: 81,
+  masonry: 82,
+  slates: 83,
+  pantile: 84,
 };
 const { cos, sin, hypot, PI } = Math;
 const cross = (a, b) => [

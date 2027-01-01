@@ -13,6 +13,7 @@ export const styles = [
   "Palazzo",
   "Grattacielo",
   "Costa",
+  "Riviera",
 ];
 export const shopNames = [
   "Abitazione",
@@ -34,6 +35,7 @@ export const dimensions = [
   [9, 8],
   [20, 20],
   [14, 14],
+  [5.5, 8],
 ];
 // Shortest and longest side of a lot.
 export const lots = (style) =>
@@ -70,6 +72,8 @@ export function home(c, x = c.x, z = c.z, id = c.id) {
     [1, 2, 3].includes(c.dairy)
       ? { dairy: c.dairy }
       : {}),
+    // Terrace, slate or red tiles, when a place wants one of them.
+    ...(style === 7 && [1, 2, 3].includes(c.roof) ? { roof: c.roof } : {}),
     finish: clamp(round(finite(c.finish, 0)), 0, finishes.length - 1),
     w: side(c.w),
     d: side(c.d),
@@ -228,6 +232,13 @@ export function estimate(h, at, water, stage) {
   // The house on the brink digs its back into the hill and stands on the shelf.
   if (h.style === 6) {
     const base = ceil(max(center + 1, highest + 0.92) * 100) / 100;
+    return { lo, hi, base, piles: false };
+  }
+  // A tower house is entered from its lane; behind, it is dug into the hill, and
+  // where the rock falls away it goes down in stone.
+  if (h.style === 7) {
+    const door = at(...f.world(0, f.b + 0.6));
+    const base = ceil(max(door + 0.16, highest + 0.5) * 100) / 100;
     return { lo, hi, base, piles: false };
   }
   const base = ceil(max(hi + 0.23, highest + 0.92) * 100) / 100;

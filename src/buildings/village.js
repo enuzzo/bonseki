@@ -127,6 +127,7 @@ if(ceiling)kind=14.;
 if(stepped)kind=10.;
 if(wetCap||outdoorCase)kind=7.;
 bool walled=kind>75.5&&kind<80.5;
+bool village=kind>80.5&&kind<84.5;
 vec2 p=faceUV.xy;
 // The grain runs in the plane of the wall. One oblique cut for all of them
 // drew it into diagonal streaks on every wall that faces sideways.
@@ -341,6 +342,7 @@ else if(kind==74.){
 }
 else if(kind==75.){wears=10;cut=faceUV.xy+key*vec2(0.,7.31);}
 else if(walled){wears=int(kind)-62;cut=vec2(faceUV.x,-faceUV.y*(kind==79.?.969:1.));}
+else if(village){wears=int(kind)-61;cut=vec2(faceUV.x,-faceUV.y);}
 vec2 lean=vec2(0.);
 if(wears>=0){
   vec4 seen=skinOf(cut,wears,darkPat.x+.5,lean);
@@ -374,6 +376,33 @@ if(walled){
     float much=kind==76.?1.:kind==78.?.6:.45;
     diffuseColor.rgb*=mix(vec3(1.),pow(past.rgb,vec3(1.5)),much);
     shine*=1.+much*(1.-past.a);
+  }
+}
+if(village){
+  // Slow differences from wall to wall: sun, salt, a repair.
+  vec2 broad=texture2D(patina,cut*.0035+key*.37).rg-.5;
+  shine=.5*(1.+.8*wetWeather);
+  if(kind==81.){
+    vec4 past=rained(faceUV.x,faceUV.y,max(1.,key),false);
+    diffuseColor.rgb*=mix(vec3(1.),past.rgb,.3);
+    // Lime comes through the paint, and in places the plaster has gone.
+    float lime=clamp(.13+.45*broad.x+.12*pat.g,0.,.4);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))*1.12+.04),lime);
+    float low=1.-smoothstep(.0,2.6,faceUV.y);
+    // Few patches, where the wall stays damp: whole walls have none.
+    float poor=.16*mhash(vec2(floor(faceUV.z*9.),4.));
+    vec2 torn=texture2D(patina,cut*.021+key).rg+.45*texture2D(patina,cut*.083).gb-.72;
+    float bare=smoothstep(.0,.05,broad.y+.3*torn.x+.13*low+poor-.5);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.33,.285)*(1.+.7*pat.g),bare);
+  }else if(kind==82.){
+    diffuseColor.rgb*=1.+.5*broad.x;
+  }else{
+    // Lichen grows in rounds on slate and on clay.
+    float spot=smoothstep(.2,.36,texture2D(patina,cut*.05+key).b-.5+.5*broad.x);
+    diffuseColor.rgb*=1.+.4*broad.y;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.4,.3),.35*spot);
+    shine=kind==83.?1.1:.6;
+    shine*=1.+2.*wetWeather;
   }
 }
 if(quay){

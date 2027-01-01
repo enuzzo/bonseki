@@ -23,6 +23,8 @@ SCANS = "wood_textured_concrete wood_planks_grey sakura_bark".split()
 WALLS = "white_stucco_02 japanese_wooden_wall corrugated_iron_02".split()
 BOARDS = ["japanese_cedar_planks"]
 GROUND = ["concrete_pavement_02"]
+# A Ligurian village: painted plaster under the sun, mortared stone, a slate roof, red tiles.
+VILLAGE = {"red_plaster_weathered": 0.3, "castle_wall_slates": 0.9, "grey_roof_tiles_02": 1, "roof_09": 0.8}
 SIDE = 1024
 BAND = 0.2  # how much of the picture is spent on closing it
 
@@ -200,6 +202,7 @@ def main(folder, out="src/render/surfaces"):
     pairs.append(tiles(Path(folder) / "piastrelle.png"))
     pairs += [scanned(Path(folder), n, 0.4) for n in BOARDS]
     pairs += [scanned(Path(folder), n) for n in GROUND]
+    pairs += [scanned(Path(folder), n, hue) for n, hue in VILLAGE.items()]
     # Two columns, read downwards: a WebP ends at 16383 pixels.
     if len(pairs) % 2:
         pairs.append([np.full_like(p, 128) for p in pairs[0]])

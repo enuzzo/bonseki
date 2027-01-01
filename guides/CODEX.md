@@ -66,6 +66,9 @@ repeated at the same spot, black faces in the renders, which usually come from t
 
     python tools/props.py work/codex/<job> <set>
 
+What repeats a hundred times also needs a light version: `tools/twins.py` makes it in Blender before this step, and renames what
+another set already calls by the same name.
+
 It writes `src/props/<set>.bin` and two pictures, `-colour.webp` and `-relief.webp`. Then:
 
 1. list the names in `sets`, in `src/props/props.mjs`, in alphabetical order, as the file holds them;

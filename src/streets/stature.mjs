@@ -4,10 +4,18 @@ const { min } = Math;
 // Fewest and most floors. A city block climbs, a skyscraper more; the other
 // buildings keep the height of a street.
 export const storeys = (style) =>
-  style === 5 ? [8, 70] : style === 4 ? [1, 10] : style === 6 ? [3, 3] : [1, 4];
+  style === 5
+    ? [8, 70]
+    : style === 4
+      ? [1, 10]
+      : style === 6
+        ? [3, 3]
+        : style === 7
+          ? [2, 7]
+          : [1, 4];
 export const tallest = (style) => storeys(style)[1];
 export function dimensionsOf(h) {
-  const level = [2.76, 2.81, 3.16, 4, 2.84, 3.5, 3.1][h.style];
+  const level = [2.76, 2.81, 3.16, 4, 2.84, 3.5, 3.1, 2.95][h.style];
   const attic =
     h.style === 0
       ? min(4.5, h.w * 0.52)
@@ -21,7 +29,9 @@ export function dimensionsOf(h) {
               ? 6 + min(15, 0.24 * h.floors)
               : h.style === 6
                 ? 1.1
-                : 0.36;
+                : h.style === 7
+                  ? 3.2
+                  : 0.36;
   const walls = h.floors * level;
   return { level, attic, walls, peak: attic + walls };
 }
