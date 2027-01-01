@@ -27,6 +27,8 @@
 !/src/render/skies/*.webp
 !/src/render/surfaces/*.webp
 !/src/land/scans/granite.bin
+!/src/people/*.bin
+!/src/people/*.webp
 !/src/props/*.bin
 !/src/props/*.webp
 !/src/land/scans/granite-*.webp
@@ -40,6 +42,7 @@
 /tools/*
 !/tools/*.mjs
 !/tools/*.js
+!/tools/people.py
 !/tools/props.py
 !/tools/rock.py
 !/tools/rooms.py
@@ -69,6 +72,7 @@
 !/public/
 /public/*
 !/public/Vita-Ignota-LICENSE.txt
+!/public/people-LICENSES.txt
 !/public/stone.glb
 !/public/luoghi/
 /public/luoghi/*
@@ -85,6 +89,7 @@
 !/docs/index.html
 !/docs/licenze.txt
 !/docs/Vita-Ignota-LICENSE.txt
+!/docs/people-LICENSES.txt
 !/docs/assets/
 !/docs/luoghi/
 !/docs/ultra/

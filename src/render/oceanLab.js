@@ -28,6 +28,7 @@ import { annualFall } from "../plants/petals";
 import { snowfall } from "../weather/snowfall";
 import { precipitation, rainPower } from "../weather/rainfall";
 import { splashes } from "../weather/splashes.js";
+import { crowd } from "../people/people.js";
 import { snowSurvey } from "../weather/winter";
 import { houseTool } from "../app/house-tool";
 import { settlement } from "../buildings/village";
@@ -1326,6 +1327,7 @@ export function oceanLab(
   const thicket = foliage(scene, un, dress, redraw, "scrub");
   const ivy = foliage(scene, un, dress, redraw, "ivy");
   const belongings = showProps(scene, un, dress, redraw);
+  const people = crowd(scene, un, dress, belongings.matter, redraw);
   const boundsOf = (g) => {
     if (!g.boundingBox) g.computeBoundingBox();
     return [...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray()];
@@ -1460,6 +1462,7 @@ export function oceanLab(
       const [, x, z, turn] = taxis[i] ?? [0, 0, 0, 0];
       v.set(x, z, Math.cos(turn), Math.sin(turn));
     });
+    canvas.dataset.people = String(people.set(s.people, footing));
     canvas.dataset.lamps = String(setLamps(un, lamps));
     canvas.dataset.rock = String((cliff?.mesh?.index.length ?? 0) / 3);
     grove++;
@@ -1698,6 +1701,8 @@ export function oceanLab(
     un.lanterns.value = (s.lanterns ?? 85) / 85;
     if (prior.litRooms !== s.litRooms || prior.lanterns !== s.lanterns)
       dirty = true;
+    if (prior.people !== s.people && !pending)
+      canvas.dataset.people = String(people.set(s.people, footing));
     if (prior.edges !== s.edges) edges();
     if (prior.slice !== s.slice) {
       un.base.value = lowest - (s.slice ?? 1.6);
@@ -2613,6 +2618,7 @@ export function oceanLab(
     un.hydroField.value = s.type === 4 ? un.flow.value : un.travel.value;
     shower.draw(r, raining, Math.max(0, dt), s, pond.waves);
     spatter(raining && props.visible, camera, ctl.target);
+    people.live(un.time.value, raining, props.visible && !reveal);
     r.shadowMap.needsUpdate = shadows;
     school.advance(Math.max(0, dt), s, grove, sculpting());
     if (closeUp) {

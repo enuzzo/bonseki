@@ -209,7 +209,8 @@ export function showProps(scene, un, dress, repaint) {
     current = null,
     houses = [];
 
-  function material(name) {
+  // `f`: how the set is made; the people of src/people bring their own.
+  function material(name, f = files[name]) {
     const {
         leaves,
         lamps,
@@ -218,7 +219,7 @@ export function showProps(scene, un, dress, repaint) {
         glow = "1.,.8,.55",
         mirror,
         cut = leaves,
-      } = files[name],
+      } = f,
       relief = { value: null },
       room = mirror ? mirrorUniforms() : null;
     const m = new T.MeshStandardMaterial({
@@ -643,6 +644,7 @@ export function showProps(scene, un, dress, repaint) {
   }
 
   return {
+    matter: material,
     select,
     stutter,
     mirror,

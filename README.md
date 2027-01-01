@@ -47,4 +47,4 @@ GitHub Pages serve **main /docs** su `/bonseki/`. Il sito si apre direttamente s
 
 ## Crediti del software
 
-Le licenze dei componenti distribuiti si trovano in [licenze.txt](docs/licenze.txt), [Vita Ignota](public/Vita-Ignota-LICENSE.txt) e [avvisi del motore](public/ultra/THIRD_PARTY_NOTICES.md).
+Le licenze dei componenti distribuiti si trovano in [licenze.txt](docs/licenze.txt), [Vita Ignota](public/Vita-Ignota-LICENSE.txt), [persone e abiti](public/people-LICENSES.txt) e [avvisi del motore](public/ultra/THIRD_PARTY_NOTICES.md).

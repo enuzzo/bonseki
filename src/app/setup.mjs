@@ -83,6 +83,8 @@ export const initial = {
   stairs: [],
   // What stands parked in the streets, see src/streets/vehicles.mjs.
   parked: [],
+  // Who is out in the streets, see src/people/people.mjs.
+  people: [],
   template: defaultHome,
   litRooms: 85,
   lanterns: 85,

@@ -4,6 +4,7 @@ import { distances, pitches, plate, sides } from "../land/plate.mjs";
 import { home } from "../streets/lot.mjs";
 import { stairLimit } from "../streets/stairs.mjs";
 import { vehicles } from "../streets/vehicles.mjs";
+import { carried, figures } from "../people/people.mjs";
 import { films } from "../render/film.mjs";
 import { distance } from "../streets/ways.mjs";
 import { stand, closest, macroStart } from "../render/optics.mjs";
@@ -315,6 +316,17 @@ export function readState(src) {
     const [x, z, turn] = tuple(v.slice(1), 3, -1e3, 1e3, "veicolo");
     check(p.margin(x, z) >= 0, "veicolo");
     return [v[0], x, z, turn];
+  });
+  out.people = list(src.people ?? [], 8, "persone").map((v) => {
+    check(Array.isArray(v) && v.length === 6, "persona");
+    const [who, x, z, turn, wet, dry] = v;
+    check(
+      figures.includes(who) && carried.includes(wet) && carried.includes(dry),
+      "persona",
+    );
+    tuple([x, z, turn], 3, -1e3, 1e3, "persona");
+    check(p.margin(x, z) >= 0, "persona");
+    return [who, x, z, turn, wet, dry];
   });
   let length = 0;
   out.paths = unique(

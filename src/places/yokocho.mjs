@@ -264,6 +264,13 @@ export function neonQuarter(seed = 900) {
       ["taxi", -9.4, -18.72, -Math.PI / 2],
       ["scooter", -16.45, -2.84, 1.5],
     ],
+    // She has come out of the coffee house and stands in the lamps of the taxi;
+    // he waits by the tea machine for the rain to stop, and by a dry day he
+    // has gone home. She then keeps the sun off with a parasol of oiled paper.
+    people: [
+      ["woman", -14.3, -17.45, 2.4, "clear", "paper"],
+      ["man", -4.2, 17.5, 0.95, "cloth", "none"],
+    ],
     film: 1,
     macro: 0,
     theme: 9,
