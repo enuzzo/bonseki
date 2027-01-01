@@ -2,6 +2,7 @@
 // file is read, and where each thing stands. tools/props.py makes the files.
 import { lamps } from "./lamplight.mjs";
 import { frame } from "../streets/lot.mjs";
+import { cellars } from "../streets/quay.mjs";
 import { onStairs, pieces } from "../streets/stairs.mjs";
 import { hashCell } from "../land/landform.mjs";
 import { plate } from "../land/plate.mjs";
@@ -575,6 +576,12 @@ const at = (world, x, y, z) => {
   return [a, y, b];
 };
 
+// Lanterns that light what stands around them, and where their flame is.
+const flames = {
+  lantern_a: { kind: "street", up: -0.15, out: 1.05 },
+  platform_lamp: { kind: "platform", up: 2.9, out: 0.3 },
+};
+
 export function setOut(s, district, surfaceAt, foot, standing = []) {
   const out = [],
     light = lamps();
@@ -591,7 +598,20 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
     long = 1,
   ) => out.push(kindOf.get(name), x, y, z, turn, scale, ex, ez, chance, long);
   // What the streets have already found a place for.
-  for (const thing of standing) put(...thing);
+  for (const thing of standing) {
+    put(...thing);
+    const lamp = flames[thing[0]];
+    if (!lamp) continue;
+    const [, x, y, z, turn, scale = 1] = thing,
+      { kind, up, out } = lamp;
+    light.put(
+      kind,
+      x + scale * out * Math.sin(turn),
+      y + scale * up,
+      z + scale * out * Math.cos(turn),
+    );
+  }
+  for (const [x, y, z] of cellars(s.quays)) light.put("cellar", x, y, z);
   for (const { h, y } of district) {
     if (h.stair || h.style !== 6) continue;
     const { world } = frame(h),

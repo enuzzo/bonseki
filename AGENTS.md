@@ -67,6 +67,13 @@ front of a door has an iron rail (`rail` of a wall in `quays`). The hill is roug
   driving trailer, cars shorter than real ones, at 0.64 (`size`), with two noses to choose from (`nose`). It runs on the timetable of
   `src/streets/shuttle.mjs` and is drawn by `src/props/train.js` over the picture of the village, which is not redrawn. `tests/unit/shuttle-test.mjs` walks the
   whole line, so no house can stand in its way. `things` sets single objects down by hand (`src/props/things.mjs`).
+- Its evening is the blue hour: `twilight` in the state (`blueHour` in `src/render/daylight.mjs`) keeps the sky blue while the lamps
+  burn, and `other` lets the wind drop, so that the water holds the lights. Hand lanterns (`lantern_a`), platform lamps and the
+  cellars behind the arches give real light: 39 lamps of the 40 the shader takes, so a new one has to replace another.
+  Photographs in `traguardi/riomaggiore-notte/`.
+- Walls and cement of a harbour are dirty (enuzzo, 2027-01-01: "a little too clean to be credible"): mended stones, patches of
+  render, runs from the coping, weed at the water line, all in `src/buildings/village.js`; bushes in the cracks are
+  `src/plants/crevices.mjs`.
 
 The house at Big Sur is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones
 studied in the payload; enuzzo asked for it (2026-12-31) because the glass octagon of Partington Point looked like a hut. The water

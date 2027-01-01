@@ -84,6 +84,41 @@ export function deck(quays, x, z) {
   return y;
 }
 
+// Every wall that shows, for what grows on it: where it starts, its way along, the
+// way it faces, its foot and the lower of its two ends.
+export const faces = (quays) =>
+  (quays ?? []).flatMap((q) =>
+    (q.walls ?? []).flatMap((wall, i) => {
+      if (!wall) return [];
+      const side = survey(q).sides[i];
+      return [
+        {
+          ...side,
+          out: [-side.dz, side.dx],
+          foot: wall.foot,
+          top: min(q.at[i][1], q.at[(i + 1) % 4][1]),
+          arches: wall.arches ?? [],
+        },
+      ];
+    }),
+  );
+
+// Where a bulb hangs in each cellar under a quay, behind its arch: [x, y, z].
+export const cellars = (quays) =>
+  (quays ?? []).flatMap((q) =>
+    (q.walls ?? []).flatMap((wall, i) => {
+      // What opens on the water is a passage: nobody lights it.
+      if (!wall?.arches?.length || wall.foot < 0) return [];
+      const { x, z, dx, dz } = survey(q).sides[i],
+        inside = min(1.3, 0.5 * (wall.deep ?? 4));
+      return wall.arches.map(([u, half, spring]) => [
+        x + dx * u + dz * inside,
+        spring + 0.45 * half,
+        z + dz * u - dx * inside,
+      ]);
+    }),
+  );
+
 function build(quay, seed) {
   const g = joinery(seed),
     f = survey(quay),

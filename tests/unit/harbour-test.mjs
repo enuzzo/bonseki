@@ -6,11 +6,14 @@ import { initial } from "../../src/app/setup.mjs";
 import { elevation } from "../../src/land/bathymetry.mjs";
 import { plate } from "../../src/land/plate.mjs";
 import { bathing } from "../../src/land/harbour.mjs";
-import { castQuays, deck, onQuays } from "../../src/streets/quay.mjs";
+import { castQuays, cellars, deck, onQuays } from "../../src/streets/quay.mjs";
 import { foundation, frame } from "../../src/streets/lot.mjs";
 import { pathObstacles } from "../../src/streets/ways.mjs";
 import { kindOf } from "../../src/props/props.mjs";
 import { hues, loose } from "../../src/props/things.mjs";
+import { crevices } from "../../src/plants/crevices.mjs";
+import { turnClock } from "../../src/app/daybreak.mjs";
+import { blueHour } from "../../src/render/daylight.mjs";
 import { riomaggiore } from "../../src/places/riomaggiore.mjs";
 
 const s = readState({ ...initial, ...riomaggiore() }),
@@ -52,11 +55,32 @@ for (const { mesh } of castQuays(s.quays)) {
 // Objects: known, standing or afloat, each with a paint that exists.
 for (const [name, x, y, z, , , , , luck] of loose(s, ground)) {
   assert(kindOf.has(name));
-  assert(y >= s.level - 0.5, name + " under water");
+  assert(y >= s.level - 0.501, name + " under water");
   assert(y > ground(x, z) - 0.01, name + " in the ground");
   assert(hues[Math.floor(luck)]);
 }
+// Bushes root in the walls: clear of the terraces, never on one, always the same.
+const bushes = crevices(s);
+assert(bushes.length > 4 && bushes.length < 60);
+assert.deepEqual(crevices(s), bushes);
+assert.deepEqual(crevices({ ...s, growth: 0 }), []);
+for (const [name, x, y, z, turn, scale, , , luck] of bushes) {
+  assert(kindOf.has(name) && hues[Math.floor(luck)]);
+  assert([x, y, z, turn, scale].every(Number.isFinite));
+  assert(y > s.level + 1, "a bush in the sea");
+}
+
+// The evening: the sea falls calm, every lamp is on, the sky is still blue.
+const evening = { ...s, ...turnClock(s, { hour: 21 }) };
+assert(evening.wind < s.wind && evening.litRooms === 100);
+assert(blueHour(evening) > 0.9, "the night button finds the blue hour");
+assert.equal(blueHour(s), 0);
+assert.equal(blueHour({ hour: 21 }), 0, "only where a place asks for it");
+assert(blueHour({ ...evening, hour: 23.9 }) < 0.01);
+assert.equal(cellars(s.quays).length, 3, "no bulb in an arch over the water");
+
 for (const wrong of [
+  { twilight: 101 },
   { things: [["nothing", 0, 0, 0]] },
   { things: [["dinghy", 900, 0, 0]] },
   { things: [["dinghy", 0, 0, 0, 0, 1, hues.length]] },

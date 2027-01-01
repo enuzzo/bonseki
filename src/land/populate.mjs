@@ -1,3 +1,4 @@
+import { crevices } from "../plants/crevices.mjs";
 import { plate } from "./plate.mjs";
 import { floatingSites } from "../plants/watergarden.mjs";
 import { plantRibbons } from "../reef/eelgrass.mjs";
@@ -581,6 +582,7 @@ export function populate({
     ...(ways.standing ?? []),
     ...indoors(district, known),
     ...loose(s, surfaceAt, shadeFoot),
+    ...crevices(s),
     ...crops,
     ...quarried(s, p, surfaceAt, shadeFoot),
   ]);

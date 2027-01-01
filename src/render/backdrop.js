@@ -12,6 +12,7 @@ import sea from "./skies/sea.webp";
 import moonlit from "./skies/moonlit.webp";
 import roofs from "./skies/roofs.webp";
 import city from "./skies/city.webp";
+import dusk from "./skies/dusk.webp";
 import workshop from "./skies/workshop.webp";
 import sunset from "./skies/sunset.webp";
 
@@ -33,6 +34,7 @@ const horizons = [
     day: [summer, 0.72],
     gold: [sunset, 1.25, 0.202],
     night: [moonlit, 0.62, 0.2565],
+    dusk: [dusk, 0.6, 0.88],
   },
 ];
 export const stages = [
@@ -187,7 +189,11 @@ export function backdrop(repaint) {
       uniforms.staged.value = horizon ? 1 : 0;
       if (!horizon) return;
       const share = skyline(light);
-      const [a, b] = ["day", "gold", "night"].sort(
+      if (!horizon.dusk) {
+        share.night += share.dusk;
+        share.dusk = 0;
+      }
+      const [a, b] = ["day", "gold", "night", "dusk"].sort(
         (x, y) => share[y] - share[x],
       );
       uniforms.skyA.value = load(horizon[a][0]);
@@ -203,7 +209,7 @@ export function backdrop(repaint) {
         horizon[a][1],
         horizon[b][1],
         // Clouds pass over a landscape, not over a room.
-        stage === 4 || share.night > 0.5 ? 0 : light.cloud,
+        stage === 4 || share.night + share.dusk > 0.5 ? 0 : light.cloud,
       );
       reflect();
     },

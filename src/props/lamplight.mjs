@@ -11,6 +11,12 @@ const kinds = {
   step: { reach: 2.6, hue: warm, power: 0.2 },
   lantern: { reach: 2.2, hue: candle, power: 0.2 },
   fire: { reach: 4.4, hue: flame, power: 0.62 },
+  // An old lantern on the front of a house: the lane, the door and two floors.
+  street: { reach: 11, hue: [1, 0.55, 0.25], power: 4.8 },
+  // On a pole beside the line, whiter.
+  platform: { reach: 7, hue: [1, 0.74, 0.44], power: 3.5 },
+  // A bulb inside a cellar that opens on the quay.
+  cellar: { reach: 5, hue: [1, 0.72, 0.36], power: 3 },
 };
 export function lamps() {
   const rows = [];

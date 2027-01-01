@@ -82,7 +82,7 @@ import {
 } from "./optics.mjs";
 import { mouths } from "../streets/railway.mjs";
 import { elevation } from "../land/bathymetry.mjs";
-import { daylight, tiltDaylight } from "./daylight.mjs";
+import { blueHour, daylight, tiltDaylight } from "./daylight.mjs";
 import { projectLight } from "./lightfield.js";
 import { floorLight } from "./lightfield.mjs";
 import { swellPatterns } from "../water/foam-film.mjs";
@@ -1908,6 +1908,12 @@ export function oceanLab(
     sky.color
       .set(day < 0.2 ? 0x8db5fa : 0xe4f3ff)
       .lerp(new T.Color(look.zenith), clear);
+    const blue = blueHour(s);
+    if (blue > 0) {
+      sky.intensity *= 1 + 0.9 * blue;
+      sky.color.lerp(new T.Color(0x4a80f0), 0.7 * blue);
+      sun.intensity *= 1 - 0.6 * blue;
+    }
     sky.groundColor.set(0x93aaad).lerp(new T.Color(look.ground), clear);
     // A roof of petals and pale paving fill the shade with their own colour.
     if (un.petalFilm.value > 0) {
@@ -1932,12 +1938,14 @@ export function oceanLab(
       .multiplyScalar(sky.intensity);
     un.skyDome.value.copy(un.skyAbove.value);
     un.airShape.value.fromArray(airOver(ground, s, { golden, level: s.level }));
-    horizon.set(s.stage, { day, golden, cloud }, un.sun.value);
-    // By day the camera opens up for a shaded street; at night it stays dark.
+    horizon.set(s.stage, { day, golden, cloud, blue }, un.sun.value);
+    // By day the camera opens up for a shaded street; at night it stays dark,
+    // and in the blue hour it does half of it.
+    const seen = Math.max(day, 0.5 * blue);
     photograph.film.metering.value.set(
-      T.MathUtils.lerp(-4.7, -2.45, day),
-      T.MathUtils.lerp(0.25, 0.62, day),
-      T.MathUtils.lerp(0.5, 1.7, day),
+      T.MathUtils.lerp(-4.7, -2.45, seen),
+      T.MathUtils.lerp(0.25, 0.62, seen),
+      T.MathUtils.lerp(0.5, 1.7, seen),
     );
     // Lamps in the dark show what the glass does with stray light.
     photograph.film.veil.value = T.MathUtils.lerp(0.032, 0.018, day);

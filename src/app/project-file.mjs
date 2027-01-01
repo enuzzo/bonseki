@@ -51,6 +51,10 @@ const otherHalf = [
   "sunLift",
   "theme",
   "film",
+  "litRooms",
+  "lanterns",
+  "wind",
+  "tide",
 ];
 const rules = {
   width: sides,
@@ -107,6 +111,7 @@ const rules = {
   knots: [1, 9],
   voyage: [0, 1, true],
   litRooms: [0, 140],
+  twilight: [0, 100],
 };
 function house(v, p, template = false) {
   check(object(v), "casa");

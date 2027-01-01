@@ -295,6 +295,13 @@ const stairs = [
   },
 ];
 const things = [
+  // Lanterns the houses have not hung themselves: around the red one, over the
+  // slipway, on the belvedere.
+  ["lantern_a", 12.22, 6.72, 70, 2.7],
+  ["lantern_a", 14.2, 1.2, 70, 2.7],
+  ["lantern_a", 7.55, 5.86, -20, 2.7],
+  ["lantern_a", 15.05, 5.55, 70, 3.7],
+  ["lantern_a", 34.6, 11.62, 0, 2.5],
   // Boats in the lane, side by side, and on the slipway.
   ["gozzo_blue", 23.6, -2, 80],
   ["gozzo_canvas", 24, -4.4, 84],
@@ -325,7 +332,7 @@ const things = [
   ["fishing_nets", 21.2, -0.6, 40],
   ["fish_crates", 22.2, 1, 10],
   // At their moorings: wooden ones near the quay, rubber boats in a row.
-  ["gozzo_long", 25.6, 14.5, 25, -0.42],
+  ["gozzo_long", 25.6, 14.5, 25, -0.5],
   ["gozzo_short", 22.6, 21, -50, -0.08],
   ["dinghy", 3.4, 29.6, 72, 0, 1.25, 3],
   ["dinghy", 7.6, 32.4, 80, 0, 1.15, 1],
@@ -443,6 +450,8 @@ const cove = [
   ["fishing_nets", 2.6, 0.6, 40],
   ["fish_crates", 3.3, 0.4, 10],
   ["oars", 2.7, -2.6, 80],
+  // Whoever comes back after dark finds a lamp on.
+  ["platform_lamp", 2.5, -3.4, TURN, 0, 0.75],
   // Shade and colour around the station.
   ["umbrella_pine_a", 10.4, -14.2, 40],
   ["bright_tree_a", -4.6, -11.6, 10, 0, 0.95],
@@ -492,6 +501,10 @@ export const riomaggiore = () => ({
   cloud: 6,
   clarity: 92,
   litRooms: 20,
+  // At dusk the lanes light up under a sky that stays blue for hours.
+  twilight: 100,
+  // The wind drops with the sun: still water holds the lamps.
+  other: { litRooms: 100, lanterns: 100, cloud: 0, wind: 3, tide: 0 },
   // Silver in front of the cut, violet over the seagrass, bream near the rocks.
   schools: [
     ["sardine", 110, -37, 40, 13, 2.6, -3.9],
