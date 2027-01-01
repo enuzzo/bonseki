@@ -13,6 +13,7 @@ mark from it, wherever the picture is not black.
 """
 
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -39,6 +40,16 @@ def read(i):
     return np.frombuffer(data, kind, a["count"] * w, at).reshape(-1, w)
 
 
+# panes.json beside the set: glass that the engine draws itself, with a room behind it.
+# {"of": [objects], "at": [x, y, width, height] of the glass in the atlas}.
+panes = folder / "panes.json"
+panes = json.loads(panes.read_text()) if panes.exists() else {"of": []}
+bare = set(panes["of"])
+for node in gltf["nodes"]:
+    # The light twin of balcony_long_a is called balcony_long_far_a.
+    drop = node["name"] in bare
+    node["name"] = re.sub(r"^(.+?)_far_(.+)_([a-z])$", r"\1_\2_far_\3", node["name"])
+    node["glazed"] = drop
 nodes = sorted((n for n in gltf["nodes"] if "mesh" in n), key=lambda n: n["name"])
 pieces = [p for n in nodes for p in gltf["meshes"][n["mesh"]]["primitives"]]
 reach = max(abs(read(p["attributes"]["POSITION"])).max() for p in pieces)
@@ -51,6 +62,11 @@ for node in nodes:
     at = piece["attributes"]
     P, N, U = (read(at[k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0"))
     I = read(piece["indices"]).ravel()
+    if node["glazed"]:
+        x, y, w, h = np.array(panes["at"]) / 2048
+        glass = np.all((U > (x, y)) & (U < (x + w, y + h)), 1)
+        I = I.reshape(-1, 3)
+        I = I[~glass[I].all(1)].ravel()
     assert len(P) < 65536 and U.min() >= 0 and U.max() <= 1
     names.append(node["name"])
     sizes.append([len(P), len(I)])

@@ -7,6 +7,12 @@ import { plateGLSL } from "../land/plate.mjs";
 import { thing, unpackSet, twinOf, NEAR, STRIDE } from "./props.mjs";
 import azaleasColour from "./azaleas-colour.webp";
 import azaleasRelief from "./azaleas-relief.webp";
+import balconiesColour from "./balconies-colour.webp";
+import balconiesRelief from "./balconies-relief.webp";
+import bloomsColour from "./blooms-colour.webp";
+import bloomsRelief from "./blooms-relief.webp";
+import joineryColour from "./joinery-colour.webp";
+import joineryRelief from "./joinery-relief.webp";
 import bouldersColour from "./boulders-colour.webp";
 import bouldersRelief from "./boulders-relief.webp";
 import bridgesColour from "./bridges-colour.webp";
@@ -179,6 +185,28 @@ const files = {
     shapes: new URL("./washing.bin", import.meta.url),
     colour: washingColour,
     relief: washingRelief,
+  },
+  balconies: {
+    shapes: new URL("./balconies.bin", import.meta.url),
+    colour: balconiesColour,
+    relief: balconiesRelief,
+    leaves: true,
+    near: 30,
+  },
+  blooms: {
+    shapes: new URL("./blooms.bin", import.meta.url),
+    colour: bloomsColour,
+    relief: bloomsRelief,
+    leaves: true,
+    near: 30,
+  },
+  joinery: {
+    shapes: new URL("./joinery.bin", import.meta.url),
+    colour: joineryColour,
+    relief: joineryRelief,
+    near: 30,
+    // The bulb of the street lantern.
+    lamps: "1.1",
   },
 };
 

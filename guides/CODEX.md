@@ -82,6 +82,15 @@ It writes `src/props/<set>.bin` and two pictures, `-colour.webp` and `-relief.we
 Archive the folder in `$PAYLOAD_DIR/oggetti/<job>/`, with brief, sources, script, previews and report; pictures go to the folder of
 their subject (`materia/`, `stanze/`, `cieli/`), with their prompts. Nothing there is ever deleted or overwritten.
 
+Learned on the fronts of Riomaggiore (2027-01-01):
+
+- Glass that should show a room is left out of the set: `panes.json` beside it names the objects and the patch of the atlas, and
+  `tools/props.py` drops those triangles. The engine puts its own pane there.
+- The light version of an object is `<family>_far_<letter>`. Codex likes to write it elsewhere in the name: check the list first.
+- Look at every object of a new set once, close, in the engine: an atlas with its rows upside down still gives a neat preview of
+  the whole.
+- `scatta.sh` of the image skill runs under zsh, not bash.
+
 ## House rules
 
 Everything from here to the end of the file is sent with every brief for objects. It is the acceptance test.

@@ -22,6 +22,7 @@ const paints = [
   [0xc3cba6, 0xb7c4a8],
 ];
 const band = 0xe9e3d6,
+  render = 0x9d978c,
   slate = 0x7d766b,
   clay = 0x9c6f5e,
   masonry = 0x9a9284,
@@ -81,6 +82,10 @@ export function riviera(g, h, site) {
     // Where rain begins to run.
     crown = terrace ? top : walls + (min(w, d) / 2) * pitch,
     grand = h.trim ? h.trim === 4 : h.finish === 2 && h.variant % 3 === 1,
+    // How the years have treated it: 0 looked after, 3 poor.
+    wear = h.trim === 4 ? 0 : [1, 1, 2, 1, 0, 1, 2, 3][floor(8 * dice(151))],
+    // A foot of bare grey render, where people brush past.
+    plinth = h.trim === 4 || dice(157) < 0.3 ? 0 : 0.7 + 0.6 * dice(163),
     bands = h.trim ? h.trim > 2 : grand || dice(1) < 0.28,
     framed = h.trim ? h.trim > 1 : bands || dice(2) < 0.5,
     { ground, near } = site.around ?? {
@@ -124,16 +129,21 @@ export function riviera(g, h, site) {
 
   // Every wall reads its own part of the photograph.
   function along(side) {
-    return 40 + 17 * side + 3.1 * (h.variant % 9);
+    return 40 + 17 * side + 3.1 * (h.variant % 9) + 7.3 * (h.id % 11);
   }
 
   // One flat piece of a wall, in metres along it and above the floor.
   function piece(z, u0, u1, y0, y1, side, m = MAT.riviera, col = paint) {
     if (u1 - u0 < 0.004 || y1 - y0 < 0.004) return;
+    if (y0 < plinth && y1 > plinth) {
+      piece(z, u0, u1, y0, plinth, side, m, col);
+      return piece(z, u0, u1, plinth, y1, side, m, col);
+    }
+    if (y1 <= plinth) col = render;
     const shift = along(side);
     const at = (u, y) => [shift + u, y];
     g.face([u0, y0, z], [u1, y0, z], [u1, y1, z], [u0, y1, z], m, col, {
-      id: crown,
+      id: crown + 100 * wear,
       mapAt: [at(u0, y0), at(u1, y0), at(u1, y1), at(u0, y1)],
     });
   }
@@ -165,7 +175,15 @@ export function riviera(g, h, site) {
       );
       return list;
     });
-    const door = front ? floor(dice(5) * n) : -1;
+    const door = front ? floor(dice(5) * n) : -1,
+      // Balconies hang one above the other, as the rooms do behind them.
+      column = floor(dice(side, 167) * n),
+      airy = !stately && dice(side, 173) < (front ? 0.85 : 0.4),
+      wide = airy && n > 1 && 2 * half > 4.9 && dice(side, 179) < 0.6,
+      pair = min(column, n - 2),
+      hung = [];
+    // A climber has its own stretch of wall, where no window opens low down.
+    const green = climber(side, half, deep, n, step, door);
     for (let f = 0; f < floors; f++) {
       const y = f * level,
         end = f === floors - 1 ? top : y + level,
@@ -180,9 +198,9 @@ export function riviera(g, h, site) {
             holes.push({
               kind: "door",
               u: (j - 0.5) * 2.5,
-              w: 1,
+              w: 1.4,
               low: 0.02,
-              high: 2.18,
+              high: 2.45,
               arch: 1,
             });
           continue;
@@ -194,7 +212,27 @@ export function riviera(g, h, site) {
         }
         if (!clear(side, u, deep, y + 1.7)) continue;
         if (soil(side, u, half) > y + 0.85) continue;
+        // The ground floor was for the boats, and many still open wide.
+        if (
+          f === 0 &&
+          front &&
+          step > 1.9 &&
+          dice(j, 317) < 0.45 &&
+          abs(soil(side, u, half)) < 0.3 &&
+          clear(side, u, deep, 1, 1.2)
+        ) {
+          holes.push({
+            kind: "door",
+            u,
+            w: 1.4,
+            low: 0.02,
+            high: 2.45,
+            arch: 1,
+          });
+          continue;
+        }
         if (k < 0.1 && !front && n > 1) continue;
+        if (green && f < 2 && abs(u - green.u) < green.half) continue;
         // A wall that looks on a lane is mostly small windows.
         const narrow = !clear(side, u, deep, y + 1.7, 2.4);
         if (stately) {
@@ -209,20 +247,42 @@ export function riviera(g, h, site) {
           });
           continue;
         }
+        const row =
+          airy &&
+          f > 0 &&
+          dice(side, f, 181) < 0.72 &&
+          clear(side, u, deep, y + 1, 1.4);
+        if (wide && row && (j === pair || j === pair + 1)) {
+          holes.push({
+            kind: "balcony",
+            u,
+            w: 1.12,
+            low: 0.05,
+            high: 1.935,
+            k,
+            j,
+          });
+          if (j > pair) hung.push({ f, u: step * (pair + 1) - half, wide });
+          continue;
+        }
+        if (row && !wide && j === column) {
+          holes.push({
+            kind: "balcony",
+            u,
+            w: 1.12,
+            low: 0.05,
+            high: 1.935,
+            k,
+            j,
+          });
+          hung.push({ f, u });
+          continue;
+        }
         if (k < (narrow ? 0.4 : 0.12) || (f === 0 && k < 0.35)) {
           holes.push({ kind: "small", u, w: 0.5, low: 1.35, high: 1.96 });
           continue;
         }
-        const balcony =
-          f > 0 &&
-          step > 1.9 &&
-          clear(side, u, deep, y + 1, 2) &&
-          dice(side, f, j, 13) < (front ? 0.24 : 0.14);
-        holes.push(
-          balcony
-            ? { kind: "balcony", u, w: 1.12, low: 0.05, high: 1.935, k, j }
-            : { kind: "window", u, w: 0.87, low: 0.95, high: 2.4, k, j },
-        );
+        holes.push({ kind: "window", u, w: 0.87, low: 0.95, high: 2.4, k, j });
       }
       // The plaster between the openings.
       let from = -half;
@@ -248,6 +308,15 @@ export function riviera(g, h, site) {
           band,
         );
     }
+    for (const o of hung) balcony(o, side, half, deep);
+    if (front) street(half, deep, door < 0 ? null : step * (door + 0.5) - half);
+    // What the electric company has left, under a floor where nothing hangs.
+    const bare = [1, 2, 3].find(
+      (f) => f < floors && !hung.some((o) => o.f === f),
+    );
+    if (bare && !stately && 2 * half > 4.2 && dice(side, 191) < 0.6)
+      if (clear(side, 0, deep, bare * level - 0.2, 0.3))
+        g.object("cables_a", 0, bare * level - 0.17, deep, 0, 1, dice(193));
     if (grand)
       for (const s of [-1, 1])
         for (let j = 0; j * 0.36 < walls - 0.2; j++)
@@ -278,23 +347,18 @@ export function riviera(g, h, site) {
       b = u + wide / 2,
       chance = dice(side, f, round(u * 10), 23);
     if (o.kind === "door") {
-      g.object("house_door_a", u, y + 0.01, deep, 0, 1, chance);
+      const kinds = ["portone_a", "portone_b", "portone_c", "portone_a"];
+      g.object(
+        o.arch ? "portone_d" : kinds[floor(4 * dice(29))],
+        u,
+        y,
+        deep,
+        0,
+        1,
+        chance,
+      );
       back(a, b, low, high, deep - 0.24);
-      if (o.arch) fanlight(u, high, deep);
-      if (dice(29) < 0.6) {
-        g.object("wall_lamp", u + 0.86, y + 2.25, deep, 0, 1, chance);
-        g.source(u + 0.86, y + 2.05, deep + 0.36, 0xffc27a, 1.1, 3.4);
-      }
-      if (dice(31) < 0.5 && clear(side, u - 1, deep, 0.5, 0.8))
-        g.object(
-          "terracotta_pots_a",
-          u - 1.05,
-          y - 0.1,
-          deep + 0.3,
-          0,
-          0.9,
-          chance,
-        );
+      if (o.arch) arched(u, high, deep, side);
       return;
     }
     if (o.kind === "small") {
@@ -334,22 +398,26 @@ export function riviera(g, h, site) {
       g.face(p, q, r, t, MAT.plaster, framed ? band : paint);
     back(a, b, low, high, deep - 0.235);
     const scale = o.kind === "balcony" ? 1.3 : 1;
-    // Most are closed against the sun, as in any photograph of the village.
-    const kind =
-      o.kind === "balcony"
-        ? o.k < 0.6
-          ? "a"
-          : "b"
-        : o.k < 0.42
-          ? "a"
-          : o.k < 0.62
-            ? "b"
-            : "c";
-    g.object("shutters_" + kind, u, low, deep, 0, scale, chance);
-    if (kind === "a") {
-      // The room behind shows through the prop's own panes.
+    // Most are closed against the sun, as in any photograph of the village,
+    // with the lower flaps pushed out to look down into the street.
+    const leaves = ["a", "b", "c", "a", "d", "b", "e", "d"],
+      brown = h.trim !== 4 && dice(197) < 0.16,
+      shut = leaves[floor(8 * (o.k < 0.35 ? o.k / 0.35 : (o.k - 0.35) / 0.65))],
+      kind = o.kind === "balcony" && shut === "e" ? "d" : shut;
+    g.object(
+      (brown && "abc".includes(kind) ? "persiana_brown_" : "persiana_") +
+        (brown && "bc".includes(kind) ? "a" : kind),
+      u,
+      low,
+      deep,
+      0,
+      scale,
+      chance,
+    );
+    if (kind === "d" || kind === "e") {
+      // The room behind shows between the bars of the casement.
       const e = 0.35 * scale,
-        zz = deep - 0.165 * scale;
+        zz = deep - 0.17 * scale;
       g.face(
         [u - e, low + 0.07 * scale, zz],
         [u + e, low + 0.07 * scale, zz],
@@ -360,7 +428,11 @@ export function riviera(g, h, site) {
         { id: chance, room: home?.[o.j] },
       );
     }
-    if (framed) {
+    // Moulded stucco for who could pay, a painted band for the others.
+    const moulded =
+      framed && h.trim !== 4 && o.kind === "window" && dice(331) < 0.5;
+    if (moulded) g.object("frame_stucco_a", u, low, deep, 0, 1, chance);
+    else if (framed) {
       const t = 0.11,
         m = MAT.plaster;
       for (const s of [-1, 1])
@@ -377,71 +449,137 @@ export function riviera(g, h, site) {
       g.box(u, high + t / 2, deep + 0.012, wide + 2 * t, t, 0.024, m, band);
     }
     if (o.kind === "balcony") {
-      g.object("balcony_a", u, y + 0.03, deep, 0, 1, chance);
       return;
     }
-    g.object("sill", u, low - 0.055, deep, 0, 1, chance);
-    const room = clear(side, u, deep, low, 1.1) && f > 0;
-    if (!room) return;
-    if (dice(side, f, o.j, 37) < 0.13) {
-      const line = [
-        "line_sheets_a",
-        "line_sheets_b",
-        "wash_line_a",
-        "wash_line_b",
-        "wash_line_c",
-      ];
+    if (!moulded) g.object("sill", u, low - 0.055, deep, 0, 1, chance);
+    if (f === 0 || kind === "e") return;
+    const life = dice(side, f, o.j, 37);
+    // Flowers where there is sun and somebody at home, linen where there is air.
+    if (life < (side === 0 ? 0.42 : 0.24) && clear(side, u, deep, low, 0.4))
       g.object(
-        line[floor(5 * dice(side, f, o.j, 41))],
+        "flower_box_" + "abac"[floor(4 * dice(side, f, o.j, 41))],
         u,
-        low - 0.2,
-        deep + 0.55,
+        low - (moulded ? 0.12 : 0.06),
+        deep,
         0,
         1,
         chance,
       );
-    }
+    else if (life > 0.84 && clear(side, u, deep, low, 1.3))
+      g.object(
+        "linen_arm_" + "abcab"[floor(5 * dice(side, f, o.j, 43))],
+        u,
+        low - 0.12,
+        deep,
+        0,
+        1,
+        chance,
+      );
   }
 
-  // A half round of glass over a door, in a ring of white plaster.
-  function fanlight(u, y, deep) {
-    const r = 0.5,
-      R = 0.66,
+  // The widest that the wall has room for, and never twice the same above.
+  function balcony({ f, u, wide }, side, half, deep) {
+    const room = half - abs(u),
+      far = clear(side, u, deep, f * level + 0.5, 1.9),
+      pick = floor(2 * dice(side, 199) + f) % 2,
+      kind = wide
+        ? room > 2.32
+          ? ["long_a", "long_b"][pick]
+          : ["long_b", "stone_a"][pick]
+        : room > 1.65 && far && dice(side, f, 211) < 0.3
+          ? "stone_a"
+          : room > 1.22 && far
+            ? ["mid_a", "mid_b"][pick]
+            : "small_a";
+    g.object(
+      "balcony_" + kind,
+      u,
+      f * level + 0.03,
+      deep,
+      0,
+      1,
+      dice(side, f, 223),
+    );
+  }
+
+  // Where a plant can climb: even ground at its foot, air, and sun.
+  function climber(side, half, deep, n, step, door) {
+    if (h.trim === 4 || side === 2 || n < 2 || dice(227) > 0.42) return null;
+    if (side !== (dice(229) < 0.6 ? 0 : dice(233) < 0.5 ? 1 : 3)) return null;
+    const j = door === 0 ? n - 1 : 0,
+      u = step * (j + 0.5) - half;
+    if (half - abs(u) < 0.9 || half < 2.1) return null;
+    if (abs(soil(side, u, half)) > 0.35) return null;
+    if (![1, 3, 5].every((y) => clear(side, u, deep, y, 0.6))) return null;
+    g.object(
+      dice(239) < 0.6 ? "bougain_a" : "climber_a",
+      u,
+      -0.05,
+      deep,
+      0,
+      min(1, half / 2.1),
+      dice(241),
+    );
+    return { u, half: 1.2 };
+  }
+
+  // What stands and hangs beside the door.
+  function street(half, deep, u) {
+    if (u == null || h.trim === 4) return;
+    const s = u > 0 ? -1 : 1,
+      near = (v) =>
+        abs(v) < half - 0.1 &&
+        abs(soil(0, v, half)) < 0.3 &&
+        clear(0, v, deep, 0.5, 0.8);
+    if (dice(251) < 0.7 && clear(0, u + s * 0.8, deep, 2.3, 0.9)) {
+      g.object("lantern_a", u + s * 0.8, 2.35, deep, 0, 1, dice(257));
+      g.source(u + s * 0.8, 2.2, deep + 0.6, 0xffc27a, 1.1, 3.4);
+    }
+    if (dice(263) < 0.5)
+      g.object("meter_box_a", u - s * 0.86, 0.95, deep, 0, 1, dice(269));
+    if (dice(271) < 0.7 && near(u + s * 1.5))
+      g.object(
+        dice(277) < 0.5 ? "pots_wall_a" : "pots_wall_b",
+        u + s * 1.5,
+        soil(0, u + s * 1.5, half),
+        deep + 0.27,
+        0,
+        0.95,
+        dice(281),
+      );
+    if (dice(283) < 0.3 && half - abs(u) > 1.35 && clear(0, u, deep, 2.6, 1.7))
+      g.object(
+        dice(293) < 0.6 ? "awning_a" : "awning_b",
+        u,
+        2.62,
+        deep,
+        0,
+        1,
+        dice(307),
+      );
+    else if (dice(311) < 0.25 && near(u) && half - abs(u) > 1.05)
+      g.object("bougain_b", u, -0.05, deep, 0, 1, dice(313));
+  }
+
+  // The wall comes down to the curve of an arched door.
+  function arched(u, top, deep, side) {
+    const r = 0.7,
       n = 10,
-      z = deep + 0.02,
-      at = (q, i, z) => [
-        u - q * cos((PI * i) / n),
-        y + q * sin((PI * i) / n),
-        z,
+      shift = along(side),
+      at = (i) => [
+        u - r * cos((PI * i) / n),
+        top - r + r * sin((PI * i) / n),
+        deep,
       ];
     for (let i = 0; i < n; i++) {
-      g.face(
-        at(r, i, z),
-        at(r, i + 1, z),
-        at(R, i + 1, z),
-        at(R, i, z),
-        MAT.plaster,
-        band,
-      );
-      g.face(
-        at(R, i, z),
-        at(R, i + 1, z),
-        at(R, i + 1, deep),
-        at(R, i, deep),
-        MAT.plaster,
-        band,
-      );
-      g.face(
-        [u, y, deep + 0.008],
-        at(r, i + 1, deep + 0.008),
-        at(r, i, deep + 0.008),
-        null,
-        MAT.plaster,
-        night,
-      );
+      const a = at(i),
+        b = at(i + 1),
+        q = [a, b, [b[0], top, deep], [a[0], top, deep]];
+      g.face(...q, MAT.riviera, paint, {
+        id: crown + 100 * wear,
+        mapAt: q.map(([x, y]) => [shift + x, y]),
+      });
     }
-    for (const s of [-1, 1])
-      g.box(u + s * 0.58, y / 2, deep + 0.01, 0.16, y, 0.02, MAT.plaster, band);
   }
 
   // Nothing may be seen through the gaps around a frame.
@@ -583,7 +721,7 @@ export function riviera(g, h, site) {
           [s * long, walls + rise, 0],
         ];
         g.face(...q, null, MAT.riviera, paint, {
-          id: crown,
+          id: crown + 100 * wear,
           mapAt: [
             [shift - span, walls],
             [shift + span, walls],
@@ -624,6 +762,19 @@ export function riviera(g, h, site) {
           MAT.coping,
           slate,
         );
+        // What grows in the troughs up there falls over the edge.
+        for (const s of [-1, 1])
+          if (dice(side, s, 337) < 0.3 && half > 1.7)
+            if (clear(side, s * (half - 1.05), deep, t - 0.5, 0.5))
+              g.object(
+                "hanging_a",
+                s * (half - 1.05),
+                t + 0.06,
+                deep,
+                0,
+                1,
+                dice(side, s, 347),
+              );
         if (!railed) return;
         const n = ceil((2 * half) / 1.3);
         for (let i = 0; i < n; i++)

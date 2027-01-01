@@ -41,9 +41,14 @@ white corners, the slipway with its boats, the belvedere with its stair, the bar
 town only rocks; on the right a tiny station over one single arch, where the train is swallowed by the hill at both ends. Its
 mood is an order too: "it shines and it really is saturated, realistic but very alive", emerald and cobalt, joy everywhere;
 one step less loud than the first vivid version, which was "even too much". From the sea the village opens in a V and a street
-goes in between two rows of houses: nothing may stand across it. Up the slopes stand small houses, not blocks, and single
-cottages in the country. The hill is rough, scrub, straw and bare earth, with a few terraces only (`fields.share`). Photographs that set the colours are in `$PAYLOAD_DIR/traguardi/riomaggiore-colori/`.
+goes in between two rows of houses: nothing may stand across it. Up the slopes stand small houses, not blocks, and
+only where a lane or a stair reaches them: cottages scattered on the hill were refused, "they would make no sense". A drop in
+front of a door has an iron rail (`rail` of a wall in `quays`). The hill is rough, scrub, straw and bare earth, with a few terraces only (`fields.share`). Photographs that set the colours are in `$PAYLOAD_DIR/traguardi/riomaggiore-colori/`.
 
+- Fronts (`src/buildings/riviera.mjs`) were refused once as "3D sketches": what made them real is photographs of Via Colombo
+  (`traguardi/riomaggiore-facciate/`), two pictures of whole walls over the paint (surface layers 26 and 27, `fronted`; where the
+  paint is gone their alpha says so), and three sets by Codex: `balconies`, `blooms`, `joinery`. `wear` says how poor a house is,
+  `plinth` gives it a foot of grey render. Nothing that hangs may reach the house next door: `riviera-test` checks it.
 - Ground in `src/land/harbour.mjs`. `fields` cuts a hill into terraces with dry-stone walls, some fallen
   (`src/streets/drystone.mjs`); `src/plants/vineyard.mjs` plants vines and trees on them (`src/props/trees`).
 - The tongue of blocks that shelters the harbour is `breakwater` (`src/land/breakwater.mjs`): a line, a ridge of ground under it

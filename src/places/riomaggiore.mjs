@@ -94,14 +94,6 @@ const houses = () => {
     house(36.6, -36.4, -74, 4, 5, 2, straw, SLATE, 1),
     house(43.6, -27.4, -40, 4.5, 5, 2, lilac, SLATE, 1),
     house(44.6, -35.4, -30, 4, 5, 1, cream, TILES, 1),
-    // Out in the country, each alone with its path.
-    house(-5.8, -24.6, 30, 4.5, 5, 1, straw, SLATE, 1),
-    house(-15.4, -31, 20, 5, 4, 1, white, TILES, 1),
-    house(-25, -37, 10, 4, 4, 1, rose, SLATE, 1),
-    house(-3.4, -40, 20, 4.5, 4, 1, cream, TILES, 1),
-    house(57.5, -39.5, -14, 5, 4, 1, white, TILES, 1),
-    house(66.5, -33.6, -20, 4, 4, 1, ochre, SLATE, 1),
-    house(76.4, -40, -12, 5.5, 4, 2, rose, TILES, 1),
   ];
 };
 const wall = (foot, top = 0, rail = 0, arches = [], deep = 4) => ({
@@ -120,12 +112,13 @@ const quays = [
       [16.8, 8, 0.7],
       [8.2, 8, -2.4],
     ],
-    walls: [wall(-1), wall(-1.5), wall(2), null],
+    // Three metres of drop: nobody would be let live here without a rail.
+    walls: [wall(-1, 0, 1), wall(-1.5, 0, 1), wall(2), null],
   },
   // In front of the yellow and the orange one: cellars under the steps.
   {
     at: [
-      [16.9, 7.6, 0.5],
+      [16.8, 7.6, 0.72],
       [20.5, 7.6, -9.6],
       [17, 7.6, -10.8],
       [13.4, 7.6, -0.7],
@@ -134,7 +127,7 @@ const quays = [
       wall(
         2.5,
         0,
-        0,
+        1,
         [
           [3.4, 0.95, 5],
           [6.1, 0.95, 5.3],
@@ -155,7 +148,7 @@ const quays = [
       [17.6, 7.5, -15.2],
       [16.6, 7.6, -10.8],
     ],
-    walls: [wall(4), wall(4), null, null],
+    walls: [wall(4, 0, 1), wall(4), null, null],
   },
   // The lane of the boats.
   {
@@ -256,6 +249,46 @@ const stairs = [
       [1.8, 3.2, 14],
     ],
   },
+  // The lanes that the houses on the slopes live on, all in steps: from the
+  // terrace of the red house between the two rows, and up to the white one.
+  {
+    width: 1.3,
+    lit: 0,
+    stone: 1,
+    points: [
+      [1.9, 8, 6.6],
+      [0.5, 12.2, 1.2],
+      [1.5, 13.4, -2.8],
+      [3.1, 13.9, -7.8],
+      [4.6, 14.2, -12.6],
+      [6.9, 14.6, -17.3],
+      [9.3, 15.6, -22],
+      [9.8, 16.6, -27.5],
+      [10.4, 18.8, -33],
+    ],
+  },
+  {
+    width: 1.2,
+    lit: 0,
+    stone: 1,
+    points: [
+      [-0.6, 12.2, 1.4],
+      [-4.8, 16.4, 1.8],
+      [-5.8, 21.6, -4.4],
+      [-6.6, 26, -9.6],
+    ],
+  },
+  // Behind the large ochre house, to the last two.
+  {
+    width: 1.2,
+    lit: 0,
+    stone: 1,
+    points: [
+      [41.2, 18.4, -24],
+      [40.3, 19.4, -30],
+      [40.9, 21, -36],
+    ],
+  },
 ];
 const things = [
   // Boats in the lane, side by side, and on the slipway.
@@ -275,9 +308,9 @@ const things = [
   ["cafe_table", 24.3, -20.4, 50],
   ["umbrella", 24.2, -23.6, 40],
   ["cafe_table", 24.3, -24.5, 10],
-  ["terracotta_pots_a", 27, -18, 90],
-  ["terracotta_pots_a", 23.5, -27.6, 90],
-  ["terracotta_pots_a", 27, -30.4, 90],
+  ["pots_wall_b", 27, -18, -90],
+  ["pots_wall_a", 23.5, -27.6, 90],
+  ["pots_wall_a", 27, -30.4, -90],
   ["dinghy", 26.6, -12.4, 80],
   ["fishing_nets", 21.2, -0.6, 40],
   ["fish_crates", 22.2, 1, 10],
@@ -306,8 +339,12 @@ const things = [
   // Agaves behind the brick parapet.
   ["agave_attenuata", 32.2, 13.9, 0, 0, 1.2],
   ["agave_attenuata", 33.4, 16.6, 120, 0, 1.4],
-  ["terracotta_pots_a", 39.6, 12.6, 0],
-  ["terracotta_pots_a", 37.8, 12.4, 40],
+  ["pots_wall_a", 39.4, 12.7, 0],
+  ["oleander_a", 33.1, 12.4, 30],
+  ["oleander_a", 38.9, 14.2, 200, 0, 0.9],
+  // Oleanders in tubs, along the houses of the lane.
+  ["oleander_a", 23.4, -17.4, 70, 0, 0.85],
+  ["oleander_a", 27.3, -25.2, 160, 0, 0.9],
   // The bar over the harbour.
   ["umbrella", 35, 15.4, 0],
   ["umbrella", 38, 16.4, 20],

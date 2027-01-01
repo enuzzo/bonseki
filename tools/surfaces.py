@@ -25,6 +25,18 @@ BOARDS = ["japanese_cedar_planks"]
 GROUND = ["concrete_pavement_02"]
 # A Ligurian village: painted plaster under the sun, mortared stone, a slate roof, red tiles.
 VILLAGE = {"red_plaster_weathered": 0.3, "castle_wall_slates": 0.9, "grey_roof_tiles_02": 1, "roof_09": 0.8}
+# Its fronts: plaster that comes off, stones that come through, and two whole walls, ten metres wide, of one picture each.
+TORN = ["rough_plaster_broken", "plaster_stone_wall_01"]
+# On the yellow one bleached paint has the colour of bare lime: its holes are pointed out by hand (x, y, half width, half
+# height, in parts of the picture).
+FRONTS = {
+    "facciata-a": [
+        (0.06, 0.07, 0.05, 0.05), (0.1, 0.27, 0.08, 0.08), (0.84, 0.05, 0.05, 0.04), (0.06, 0.52, 0.05, 0.05),
+        (0.28, 0.48, 0.03, 0.05), (0.55, 0.61, 0.03, 0.03), (0.39, 0.785, 0.07, 0.04), (0.86, 0.67, 0.1, 0.09),
+        (0.95, 0.54, 0.05, 0.05), (0.1, 0.92, 0.06, 0.07), (0.07, 0.73, 0.02, 0.02),
+    ],
+    "facciata-b": None,
+}
 SIDE = 1024
 BAND = 0.2  # how much of the picture is spent on closing it
 
@@ -98,6 +110,33 @@ def scanned(folder, name, hue=1):
     relief = 0.5 + 0.5 * np.tanh(h / (3 * h.std()))
     print(f"{name}: contrast {(lit @ [0.3, 0.55, 0.15]).std():.2f}")
     return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (relief * 255).round().astype("u1")
+
+
+def front(path, holes=None):
+    """A whole wall. Where paint is left, how it departs from its own average; where it has gone, the true colour of
+    what lies under it. The second map says which: 1 is bare."""
+    im = Image.open(path).convert("RGB").resize((SIDE, SIDE), Image.LANCZOS)
+    c = (np.asarray(im, float) / 255) ** 2.2
+    # Lime, render and stone are greener than any paint of the village, and hold together in one piece.
+    low = c.min(2)
+    hue = (c[..., 1] - low) / (c[..., 0] - low + 1e-3)
+    usual = np.median(hue)
+    out = np.clip((hue - usual - (0.02 if holes else 0.1)) / 0.05, 0, 1)[..., None]
+    if holes:
+        y, x = np.mgrid[0:SIDE, 0:SIDE] / SIDE
+        near = [(np.abs(x - u) < w) & (np.abs(y - v) < h) for u, v, w, h in holes]
+        out *= np.any(near, 0)[..., None]
+    bare = np.maximum(
+        np.clip((soften(out, 3) - 0.4) / 0.25, 0, 1) * np.clip(out * 2, 0, 1), np.clip((soften(out, 11) - 0.5) / 0.2, 0, 1)
+    )
+    bare = soften(bare, 0.8)
+    mean = (c * (1 - bare)).sum((0, 1)) / (1 - bare).sum()
+    ratio = c / mean
+    grey = (ratio @ [0.3, 0.55, 0.15])[..., None]
+    ratio = np.clip(grey + 0.45 * (ratio - grey), 0, 2)
+    out = ratio / 2 * (1 - bare) + (0.7 * c + 0.3 * (c @ [0.3, 0.55, 0.15])[..., None]) * bare
+    print(f"{path.stem}: bare {bare.mean():.2f}")
+    return (out ** (1 / 2.2) * 255).round().astype("u1"), (bare[..., 0] * 255).round().astype("u1")
 
 
 def stains(path):
@@ -203,6 +242,8 @@ def main(folder, out="src/render/surfaces"):
     pairs += [scanned(Path(folder), n, 0.4) for n in BOARDS]
     pairs += [scanned(Path(folder), n) for n in GROUND]
     pairs += [scanned(Path(folder), n, hue) for n, hue in VILLAGE.items()]
+    pairs += [scanned(Path(folder), n, 0.5) for n in TORN]
+    pairs += [front(Path(folder) / f"{n}.png", holes) for n, holes in FRONTS.items()]
     # Two columns, read downwards: a WebP ends at 16383 pixels.
     if len(pairs) % 2:
         pairs.append([np.full_like(p, 128) for p in pairs[0]])

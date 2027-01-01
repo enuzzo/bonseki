@@ -11,6 +11,17 @@ const build = (houses) => buildDistrict(houses, 0, slope, () => {});
 const house = (id, x, z, more) =>
   home({ id, x, z, style: 7, angle: 0, w: 5.4, d: 8, floors: 4, ...more });
 
+// Half the width of what the front carries.
+const hangs = {
+  awning_a: 1.3,
+  awning_b: 1.3,
+  balcony_long_a: 2.3,
+  balcony_long_b: 2.1,
+  balcony_mid_a: 1.2,
+  balcony_mid_b: 1.1,
+  balcony_small_a: 0.75,
+  balcony_stone_a: 1.6,
+};
 for (let variant = 1; variant <= 12; variant++)
   for (const [w, d] of [
     [4.5, 7],
@@ -34,12 +45,18 @@ for (let variant = 1; variant <= 12; variant++)
     assert.ok(mesh.objects.length > 20);
     for (const [name] of mesh.objects)
       assert.ok(kindOf.has(name), "unknown object " + name);
+    // What hangs on the front ends where the front ends: next door is another house.
+    for (const [name, x, , z] of mesh.objects) {
+      const half = hangs[name];
+      if (!half || z < d / 2 - 0.1) continue;
+      assert.ok(Math.abs(x) + half < w / 2 + 0.16, `${name} at ${x} of ${w}`);
+    }
   }
 
 // Side by side, the wall between two houses stays shut.
 const openings = (mesh, side) =>
   mesh.objects.filter(
-    ([name, x]) => /^(shutters|small_window)/.test(name) && x * side > 2.6,
+    ([name, x]) => /^(persiana|small_window)/.test(name) && x * side > 2.6,
   ).length;
 const alone = build([house(1, 0, 0)])[0].mesh,
   pair = build([house(1, 0, 0), house(2, 5.45, 0)])[0].mesh;

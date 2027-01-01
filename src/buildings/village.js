@@ -383,17 +383,29 @@ if(village){
   vec2 broad=texture2D(patina,cut*.0035+key*.37).rg-.5;
   shine=.5*(1.+.8*wetWeather);
   if(kind==81.){
-    vec4 past=rained(faceUV.x,faceUV.y,max(1.,key),false);
-    diffuseColor.rgb*=mix(vec3(1.),past.rgb,.3);
-    // Lime comes through the paint, and in places the plaster has gone.
-    float lime=clamp(.13+.45*broad.x+.12*pat.g,0.,.4);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))*1.12+.04),lime);
-    float low=1.-smoothstep(.0,2.6,faceUV.y);
-    // Few patches, where the wall stays damp: whole walls have none.
-    float poor=.16*mhash(vec2(floor(faceUV.z*9.),4.));
-    vec2 torn=texture2D(patina,cut*.021+key).rg+.45*texture2D(patina,cut*.083).gb-.72;
-    float bare=smoothstep(.0,.05,broad.y+.3*torn.x+.13*low+poor-.5);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.33,.285)*(1.+.7*pat.g),bare);
+    // The hundreds of the key say how poor the house is, the rest how tall.
+    float poor=floor(key/100.)/3.,low=1.-smoothstep(.3,3.4,faceUV.y);
+    vec4 past=rained(faceUV.x,faceUV.y,max(1.,mod(key,100.)),false);
+    diffuseColor.rgb*=mix(vec3(1.),past.rgb,.22+.2*poor);
+    // What years of sun and salt, a mason and a roller have left: the picture of
+    // a whole wall, sound or poor.
+    float bad=smoothstep(.55,.72,.85*poor+.7*broad.x);
+    vec4 old=mix(fronted(faceUV.xy,26.),fronted(faceUV.xy+vec2(3.7,0.),27.),bad);
+    vec3 ground=diffuseColor.rgb;
+    diffuseColor.rgb*=mix(vec3(1.),old.rgb*2.,.85+.15*poor);
+    // Here and there, low and where it stays damp, the plaster lifts in scales.
+    vec2 lift;
+    vec4 torn=skinOf(cut,24,broad.y+.5,lift);
+    float scale=smoothstep(.12,.2,broad.y+.16*pat.g+.22*low+.34*poor-.33);
+    diffuseColor.rgb=mix(diffuseColor.rgb,ground*torn.rgb,.85*scale);
+    lean=mix(lean,lift,scale);
+    // Bare: old lime, render, and the stones of the wall.
+    float bare=smoothstep(.3,.7,old.a+.25*pat.r*step(.05,old.a))*smoothstep(-.03,.03,broad.y+.45*poor-.17);
+    vec2 rock;
+    vec4 rubble=skinOf(cut,25,broad.x+.5,rock);
+    diffuseColor.rgb=mix(diffuseColor.rgb,old.rgb*mix(vec3(1.),rubble.rgb,.5),bare);
+    lean=mix(lean,rock,bare)-.011*vec2(dFdx(bare),dFdy(bare));
+    shine*=1.-.4*bare;
   }else if(kind==82.){
     diffuseColor.rgb*=1.+.5*broad.x;
   }else{
