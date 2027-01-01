@@ -131,6 +131,17 @@ for (const who of regulars) {
       Math.hypot(...[0, 1, 2].map((c) => s[3 * a + c] - s[3 * b + c]));
   assert(!f.seated && f.motion.every(Number.isFinite));
   assert(ladle.length > 300 && strainer.length > 1000);
+  // What a fist holds neither turns nor slides in it: from the same points of
+  // the hand, the same points of the tool are always as far.
+  const grips = [ladle, strainer].map((tool) => {
+    const near = body
+      .filter((i) => f.weight[4 * i] === 255)
+      .map((i) => [i, Math.min(...tool.map((j) => gap(first, i, j)))])
+      .sort((a, b) => a[1] - b[1])[0][0];
+    return tool
+      .filter((_, n) => n % 40 === 0)
+      .map((j) => [near, j, gap(first, near, j)]);
+  });
   for (let k = 0; k < f.frames; k += 25) {
     const now = shape(k),
       low = Math.min(...body.map((i) => now[3 * i + 1]));
@@ -139,6 +150,8 @@ for (const who of regulars) {
       const [a, b] = soles(first)[i];
       assert(Math.hypot(x - a, z - b) < 0.03, `the cook slides at ${k}`);
     });
+    for (const [i, j, far] of grips.flat())
+      assert(Math.abs(gap(now, i, j) - far) < 0.006, `a tool slips at ${k}`);
     for (const tool of [ladle, strainer]) {
       // The handle is a bare tube: points only where it begins and ends.
       const [least, most] = [Math.min, Math.max].map((end) =>

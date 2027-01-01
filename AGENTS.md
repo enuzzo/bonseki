@@ -147,6 +147,8 @@ materials. Rules only decide where a thing stands, how many there are, how it is
 - Where somebody eats noodles somebody cooks them (enuzzo, 2027-01-01): `cooks` and `cook` in `src/shops/serving.mjs`. His round
   of 30 seconds (he stirs, drains high above his head, fills the bowl, pours, looks at his guests) was made for the exact places
   of pot, bowl and duckboard in `COOK`: move one and the clip must be made again. The best view is from the corner street.
+- A tool is held as in the photographs (enuzzo, 2027-01-01, after a cook whose grip looked wrong): the handle crosses the palm
+  aslant, the fist closes on it, the wrist stays in line with the forearm, and the arm turns, never the tool inside the hand.
 - Whoever is inside a house is lit by that house's own lamps, from six sides (`indoors` in `people.js`, the light the steam
   gets): without it a face over a counter was nearly black.
 - An object called `name_a` wears `name_far_a`, when the set has one, beyond `NEAR` metres from the camera. Ask for the
