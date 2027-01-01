@@ -17,6 +17,7 @@ const fixed = new Set([
   "index.html",
   "AGENTS.md",
   ".env.example",
+  "tools/boulders.py",
   "tools/props.py",
   "tools/rock.py",
   "tools/rooms.py",

@@ -35,9 +35,19 @@ for (const [name, x, y, z] of crops) {
   assert(p.margin(x, z) > 0.5 && y > ground(x, z) - 1.6 && y <= ground(x, z));
 }
 assert.deepEqual(crops, cultivate(s, p, runs, ground, free));
+// A hill that is worked only in part keeps its slope elsewhere, and fewer walls.
+const some = { ...fields, share: 0.3 },
+  rough = (x, z) => stepped(some, x, z, slope(x, z), s.seed),
+  few = terraces({ ...s, fields: some }, p, rough, free);
+assert(few.length > 0 && few.flat().length < 0.7 * runs.flat().length);
+let slopes = 0;
+for (let x = -30; x < 30; x += 1)
+  for (let z = -30; z < 12; z += 1) slopes += rough(x, z) === slope(x, z);
+assert(slopes > 800);
 for (const wrong of [
   { from: 0, tall: 2 },
   { from: 6, tall: 9 },
+  { from: 6, tall: 2, share: 2 },
 ])
   assert.throws(() => readState({ ...initial, fields: wrong }));
 console.log("drystone: " + runs.length + " walls, " + crops.length + " plants");

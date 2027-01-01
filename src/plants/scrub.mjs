@@ -28,6 +28,8 @@ export function growScrub(s, height, barren, blocked, foot) {
   if (!rockOf(s)?.scan || !amount) return null;
   const p = plate(s),
     { tufts = 1, lush } = rockOf(s),
+    // Rough country: low, with dry grass and bare earth showing through.
+    rough = lush && (s.fields?.share ?? 1) < 1,
     out = [],
     cell = 0.58,
     // Somebody waters what grows along a stair.
@@ -54,9 +56,12 @@ export function growScrub(s, height, barren, blocked, foot) {
         kin = groundNoise(0.17 * x + 40, 0.17 * z, s.seed + 83);
       const cracked = barren(x, z);
       // Salt wind keeps the plants of the brink low.
-      const shelter = lush ? 1.25 : min(1, max(0.42, rise / 15));
+      const shelter = rough ? 1.02 : lush ? 1.25 : min(1, max(0.42, rise / 15));
       const cover =
-        (lush ? 0.58 : 0.42) + 0.34 * amount + 0.42 * wide + 0.3 * near;
+        (rough ? 0.3 : lush ? 0.58 : 0.42) +
+        0.34 * amount +
+        0.42 * wide +
+        0.3 * near;
       let kind,
         scale = 0.62 + 0.62 * rand(5) ** 1.6;
       if (kept && rand(4) < 0.4 * amount) {
@@ -72,7 +77,7 @@ export function growScrub(s, height, barren, blocked, foot) {
         scale *= ledge ? 0.78 : 0.6;
       } else if (rand(4) > cover) {
         if (rand(7) > 0.62) continue;
-        kind = rand(8) < 0.94 ? 6 : 7;
+        kind = rand(8) < (rough ? 0.99 : 0.94) ? 6 : 7;
       } else {
         const t = kin + 0.42 * (rand(6) - 0.5);
         kind =
@@ -87,7 +92,7 @@ export function growScrub(s, height, barren, blocked, foot) {
                   : t < 0.42
                     ? 3
                     : 2;
-        if (rand(9) < 0.045) kind = 7;
+        if (rand(9) < (rough ? 0.012 : 0.045)) kind = 7;
         else if (rand(9) > 0.88) kind = 6;
       }
       scale *= kept ? 1 : shelter;

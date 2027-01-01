@@ -3,6 +3,7 @@ import { cutting } from "../streets/stairs.mjs";
 import { bedded } from "../streets/railway.mjs";
 import { dredged } from "../streets/slipway.mjs";
 import { levelled } from "../streets/quay.mjs";
+import { heaped } from "./breakwater.mjs";
 const { sin, cos, hypot, min, max, exp } = Math;
 export function elevation(s, x, z) {
   const k = s.seed * 1.35;
@@ -96,6 +97,7 @@ export function elevation(s, x, z) {
   }
   y = dredged(s.slipway, x, z, bedded(s.railway, x, z, y));
   y = levelled(s.quays, x, z, y);
+  y = heaped(s, x, z, y);
   // A stair is cut into the slope.
   return s.stairs?.length ? min(y, cutting(s, x, z)) : y;
 }

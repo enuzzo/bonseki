@@ -39,11 +39,15 @@ Riomaggiore (`src/places/riomaggiore.mjs`) is a small caricature of the real lay
 houses, each after a real one with its real colour (`paint`, `trim`), and the key things in their place: the red house with
 white corners, the slipway with its boats, the belvedere with its stair, the bare rocks where people bathe. On the left of the
 town only rocks; on the right a tiny station over one single arch, where the train is swallowed by the hill at both ends. Its
-mood is an order too: "it shines and it really is saturated, realistic but very alive", emerald and cobalt, green country
-behind the town, joy everywhere. Photographs that set the colours are in `$PAYLOAD_DIR/traguardi/riomaggiore-colori/`.
+mood is an order too: "it shines and it really is saturated, realistic but very alive", emerald and cobalt, joy everywhere;
+one step less loud than the first vivid version, which was "even too much". From the sea the village opens in a V and a street
+goes in between two rows of houses: nothing may stand across it. Up the slopes stand small houses, not blocks, and single
+cottages in the country. The hill is rough, scrub, straw and bare earth, with a few terraces only (`fields.share`). Photographs that set the colours are in `$PAYLOAD_DIR/traguardi/riomaggiore-colori/`.
 
 - Ground in `src/land/harbour.mjs`. `fields` cuts a hill into terraces with dry-stone walls, some fallen
   (`src/streets/drystone.mjs`); `src/plants/vineyard.mjs` plants vines and trees on them (`src/props/trees`).
+- The tongue of blocks that shelters the harbour is `breakwater` (`src/land/breakwater.mjs`): a line, a ridge of ground under it
+  and thirteen scanned boulders of Poly Haven (`src/props/boulders`, `tools/boulders.py`). Use it for any heap of quarried stone.
 - Rock: three scanned cliffs of Poly Haven on beds standing upright (`src/land/strata.mjs`, sheet made by `tools/strata.py`).
   enuzzo refused the version drawn from photographs: the texture was not credible. Use scans.
 - Sea: a rock with `lush` gets emerald shallows, pale sand and seagrass. `schools` are shoals of fish worked out from the clock

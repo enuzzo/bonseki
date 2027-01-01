@@ -142,7 +142,10 @@ const looks = {
     url: liguriaURL,
     shape: dome,
     colour: `float patchy=texture2D(noiseMap,leafP.xz*.043).r;
-        vec3 leafColour=frond.rgb*mix(vec3(.62,.86,.72),vec3(1.04,1.,.66),smoothstep(.3,.75,patchy))*(.66+.34*leafTone);
+        // Dark in the dips, olive where it is dry; by July the grass is straw.
+        vec3 leafColour=frond.rgb*mix(vec3(.5,.62,.56),vec3(.92,.8,.58),smoothstep(.3,.75,patchy))*(.6+.4*leafTone);
+        float straw=step(5.5,leafKind)*step(leafKind,6.5);
+        leafColour=mix(leafColour,dot(frond.rgb,vec3(.35,.5,.15))*vec3(1.5,1.16,.56),straw*(.45+.5*leafTone));
         float inner=mix(.24,1.,smoothstep(.12,.9,leafDeep));`,
   },
   ivy: {

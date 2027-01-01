@@ -12,6 +12,12 @@ export const hues = [
   [1.9, 0.52, 0.12],
   [1.9, 1.05, 0.12],
   [1.9, 1.9, 1.85],
+  // Quarried blocks: bleached, warm, grey.
+  [1.3, 1.3, 1.27],
+  [1.08, 0.97, 0.82],
+  [0.74, 0.76, 0.78],
+  // Leaves that a dry summer has dulled.
+  [0.8, 0.7, 0.72],
 ];
 
 export function loose(s, ground, shade) {

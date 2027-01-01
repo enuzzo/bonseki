@@ -14,6 +14,7 @@ import { clearance, onStairs } from "../streets/stairs.mjs";
 import { loading } from "../streets/railway.mjs";
 import { overSlip } from "../streets/slipway.mjs";
 import { overQuays } from "../streets/quay.mjs";
+import { overHeap } from "./breakwater.mjs";
 const { abs, ceil, cos, floor, hypot, max, min, round, sin, PI } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
 const smooth = (a, b, v) => {
@@ -110,6 +111,7 @@ export function clad(s, height, blocked = () => false, spared) {
       loading(s.railway, x, z),
       s.slipway ? overSlip(s.slipway, x, z) + 0.1 : Infinity,
       overQuays(s.quays, x, z),
+      s.breakwater ? overHeap(s, x, z, height(x, z)) : Infinity,
     );
     for (const { h, local, y } of homes) {
       const [a, b] = local(x, z);

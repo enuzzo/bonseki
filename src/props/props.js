@@ -7,6 +7,8 @@ import { plateGLSL } from "../land/plate.mjs";
 import { thing, unpackSet, twinOf, NEAR, STRIDE } from "./props.mjs";
 import azaleasColour from "./azaleas-colour.webp";
 import azaleasRelief from "./azaleas-relief.webp";
+import bouldersColour from "./boulders-colour.webp";
+import bouldersRelief from "./boulders-relief.webp";
 import bridgesColour from "./bridges-colour.webp";
 import bridgesRelief from "./bridges-relief.webp";
 import lanternsColour from "./lanterns-colour.webp";
@@ -52,6 +54,14 @@ const files = {
     colour: azaleasColour,
     relief: azaleasRelief,
     leaves: true,
+  },
+  boulders: {
+    shapes: new URL("./boulders.bin", import.meta.url),
+    colour: bouldersColour,
+    relief: bouldersRelief,
+    // They lie in the sea: seen through it, dark and green where it wets them.
+    sea: true,
+    near: 26,
   },
   bridges: {
     shapes: new URL("./bridges.bin", import.meta.url),
@@ -231,6 +241,15 @@ export function showProps(scene, un, dress, repaint) {
           float roughnessFactor=mix(fine.b,.3,.6*rain);
           vec3 upright=inverseTransformDirection(normalize(vNormal)*(gl_FrontFacing?1.:-1.),viewMatrix);
           diffuseColor.rgb*=1.-.3*rain;
+          ${
+            files[name].sea
+              ? `float above=propP.y-sea+.22*(fine.r-.5)+.12*sin(propP.x*1.7+propP.z*2.3);
+          // A black band that the waves keep wet, weed just below it.
+          diffuseColor.rgb*=mix(vec3(.3,.31,.26),vec3(1.),smoothstep(.02,.6,above));
+          diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.5,1.9,1.2),diffuseColor.rgb,smoothstep(-.9,-.1,above));
+          roughnessFactor=mix(.34,roughnessFactor,smoothstep(.05,.5,above));`
+              : ""
+          }
           if(snow>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.95),snow*smoothstep(.35,.75,upright.y));`,
           )
           .replace(

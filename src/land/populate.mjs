@@ -24,6 +24,7 @@ import { contactField, poolColours, streetGlow } from "../render/contact.mjs";
 import { outcrops } from "./crag.mjs";
 import { cliff } from "./cliff.mjs";
 import { clad } from "./cladding.mjs";
+import { boulders as quarried } from "./breakwater.mjs";
 import { rockOf } from "./lithology.mjs";
 import { curtains } from "../plants/curtains.mjs";
 import { growScrub } from "../plants/scrub.mjs";
@@ -581,6 +582,7 @@ export function populate({
     ...indoors(district, known),
     ...loose(s, surfaceAt, shadeFoot),
     ...crops,
+    ...quarried(s, p, surfaceAt, shadeFoot),
   ]);
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {

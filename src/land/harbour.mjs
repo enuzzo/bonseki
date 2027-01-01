@@ -28,28 +28,30 @@ function course(points) {
 }
 // The lane, going inland: its two sides and how high it is.
 const left = course([
-  [-42, 25],
-  [-22, 22],
-  [-13, 20.3],
+  [-48, 24.5],
+  [-36, 23.4],
+  [-17, 23],
+  [-13.6, 20.6],
   [1, 17],
   [12, 14.5],
 ]);
 const right = course([
-  [-42, 29],
-  [-22, 29],
-  [-13, 29.5],
-  [1, 30],
+  [-48, 27],
+  [-36, 27.3],
+  [-17, 27.5],
+  [-13, 28],
+  [1, 30.3],
   [6.5, 30.6],
   [20, 32],
 ]);
 const lane = course([
   // Behind the last houses the valley closes, green.
-  [-48, 38],
-  [-41, 28],
-  [-35, 21.5],
-  [-30, 18],
-  [-21, 10],
-  [-15, 6.6],
+  [-48, 25],
+  [-43, 18],
+  [-38, 12],
+  [-32, 9.8],
+  [-22, 7.8],
+  [-15, 6.7],
   [-13, 6.4],
   [-2, 4],
   // Under the lane the stream comes out of its arch.
@@ -190,20 +192,27 @@ export function harbour(s, x, z, noise) {
     rough =
       0.9 * noise(x * 0.14, z * 0.14, s.seed + 5) +
       0.4 * noise(x * 0.42, z * 0.38, s.seed + 6),
-    wander = 1.1 * noise(x * 0.21, z * 0.21, s.seed + 9);
+    wander = 1.1 * noise(x * 0.21, z * 0.21, s.seed + 9),
+    // Shoulders and gullies of the open country, where no house stands close.
+    folds =
+      6.5 * noise(x * 0.052 + 11, z * 0.05, s.seed + 51) +
+      2.2 * noise(x * 0.15, z * 0.13, s.seed + 52);
   // Left of the lane the village climbs: `deep` counts from the fronts of the
   // houses on the harbour.
   const deep = (13.3 - x) * 0.94 + (3.7 - z) * 0.34,
     hill =
       8 +
-      15 * ease(5, 21, deep) +
+      15 * ease(4, 27, deep) +
       0.3 * max(0, deep - 15) +
       0.16 * max(0, -z - 12),
     // Behind the last houses the fields climb on.
     behind = 0.9 * max(0, -z - 37);
   const line = s.railway;
   let y = min(
-    min(hill, crest(x)) + behind + rough * ease(8, 14, deep),
+    min(hill, crest(x)) +
+      behind +
+      rough * ease(8, 14, deep) +
+      folds * ease(20, 30, deep),
     bluff(cliff(x) + wander - z, 0.78 + 2.1 * ease(-13, -7.5, x)),
   );
   // Above the cliffs the hill was cut into steps for the vines.
@@ -239,11 +248,16 @@ export function harbour(s, x, z, noise) {
         low * ease(4, -4, z) + (1 - ease(4, -4, z)) * 9.6 * ease(0, 13, z + 1),
       bank =
         max(low, ramp * ease(0.2, 1.6, off)) +
-        1.25 * max(0, off - 2.2) * ease(13, 2, z) +
+        0.95 * max(0, off - 2.2) * ease(13, 2, z) +
         0.5 * max(0, off - 9) * ease(4, 16, z) +
         rough * ease(3, 9, off),
       sea = brink(x) + wander - z;
-    const top = behind + 31 - 3 * ease(36, 48, x) - 5 * ease(48, 84, x);
+    const top =
+      behind +
+      31 -
+      3 * ease(36, 48, x) -
+      5 * ease(48, 84, x) +
+      folds * ease(38, 50, x);
     y = fields(min(off <= 0 ? low : bank, top));
     // Slabs that lean towards the water under the belvedere.
     const flat = slabs(x, z, sea) + 0.25 * noise(x * 0.7, z * 0.5, s.seed + 22);

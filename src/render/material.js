@@ -663,10 +663,10 @@ export function stone(u) {
    detailHeight+=.02*crumbs.b+cover*(.03*c+.02*grains.g);
    sward*=.35*cover;
    if(coast>1.5){
-     // Fields that somebody waters: grass and clover, worn paths of pale earth.
-     vec3 blade=mix(vec3(.022,.085,.018),vec3(.1,.225,.04),.45*c+.35*grains.b+.2*b);
-     blade=mix(blade,vec3(.2,.25,.05),smoothstep(.58,.8,broad.r+.25*(mats.r-.5)));
-     vec3 field=mix(earth*1.1,blade*(.55+.6*turf.g+.25*crumbs.r),smoothstep(.3,.5,mats.g+.3*(c-.5)+.18));
+     // A dry hill over the sea: short grass, straw in July, pale earth showing.
+     vec3 blade=mix(vec3(.034,.07,.018),vec3(.115,.16,.045),.45*c+.35*grains.b+.2*b);
+     blade=mix(blade,vec3(.3,.235,.085),smoothstep(.5,.72,broad.r+.25*(mats.r-.5)));
+     vec3 field=mix(earth*1.1,blade*(.55+.6*turf.g+.25*crumbs.r),smoothstep(.34,.56,mats.g+.3*(c-.5)+.1));
      // A bank too steep to mow shows its earth and its stones.
      field=mix(field,mix(earth*.8,stoneColor*.8,smoothstep(.3,.7,crumbs.r)),.75*smoothstep(.3,.55,slope+.2*(c-.5)));
      diffuseColor.rgb=mix(diffuseColor.rgb,field,smoothstep(7.,11.,h+(a-.5)*2.));

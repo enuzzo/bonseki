@@ -453,8 +453,22 @@ export function readState(src) {
     ? {
         from: number(src.fields.from, 1, 100, "terrazze"),
         tall: number(src.fields.tall, 1, 4, "terrazze"),
+        ...(src.fields.share === undefined
+          ? {}
+          : { share: number(src.fields.share, 0, 1, "terrazze") }),
       }
     : null;
+  out.breakwater = src.breakwater
+    ? {
+        at: list(src.breakwater.at, 12, "scogliera").map((t) => {
+          const [x, z] = tuple(t, 2, -sides[1], sides[1], "scogliera");
+          return [within(x, p.hx, "scogliera"), within(z, p.hz, "scogliera")];
+        }),
+        top: number(src.breakwater.top, 0.2, 4, "scogliera"),
+        half: number(src.breakwater.half, 0.3, 8, "scogliera"),
+      }
+    : null;
+  check(!out.breakwater || out.breakwater.at.length > 1, "scogliera");
   let swimming = 0;
   out.schools = list(src.schools ?? [], 12, "banchi di pesci").map((f) => {
     check(Array.isArray(f) && f.length === 7 && f[0] in species, "pesci");

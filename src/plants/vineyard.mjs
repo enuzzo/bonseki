@@ -3,6 +3,7 @@
 // coast, oaks, figs and chestnuts, olives, broom in flower. Modelled one by one in
 // src/props/trees; here is only where each stands.
 import { hashCell, groundNoise } from "../land/landform.mjs";
+import { kept } from "../streets/drystone.mjs";
 const { PI, atan2, hypot, max, min } = Math;
 
 // Width of a crown as modelled, how much of it may overhang a neighbour.
@@ -46,7 +47,8 @@ export function cultivate(s, p, runs, height, blocked, foot) {
       scale,
       0,
       0,
-      chance,
+      // The greens of spring are too sweet for a rough hill.
+      chance + ((s.fields.share ?? 1) < 1 && /vine|bright/.test(name) ? 7 : 0),
     ]);
   };
 
@@ -105,9 +107,11 @@ export function cultivate(s, p, runs, height, blocked, foot) {
         [ex, ez] = slope(x, z),
         steep = hypot(ex, ez);
       if (steep > 1.9) continue;
-      const shore = y < s.fields.from + 1.5;
-      if (r(3) > (wild > 0.06 ? 0.92 : 0.16) * amount * (shore ? 0.5 : 1))
-        continue;
+      const shore = y < s.fields.from + 1.5,
+        // On a hill gone back to scrub trees stand alone, or close in a dip.
+        bare = kept(s.fields, x - (s.offset ?? 0), z, s.seed) < 0.5,
+        many = bare ? (wild > 0.3 ? 0.6 : 0.07) : wild > 0.06 ? 0.92 : 0.16;
+      if (r(3) > many * amount * (shore ? 0.5 : 1)) continue;
       const list = shore ? edge : wild > 0.06 ? wood : orchard,
         name = list[Math.floor(list.length * r(4))],
         scale = 0.62 + 0.5 * r(5) * r(5) + 0.12 * max(0, min(1, wild)),

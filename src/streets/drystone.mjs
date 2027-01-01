@@ -1,6 +1,8 @@
 // Fields cut into a steep hill, as the vineyards above the Ligurian sea: the slope
 // becomes steps, and a wall of stones laid without mortar holds each of them.
-//   fields   { from, tall }: the height of the first step, and of each one
+//   fields   { from, tall, share }: the height of the first step, and of each one,
+//            and how much of the hill is still worked, 1 for all of it; the rest
+//            went back to scrub and is a slope again
 // `stepped` shapes the ground; `castDrystone` follows the edge of every step and
 // builds its wall there, leaving it out where a house, a lane or a line stands.
 import { joinery, MAT } from "../buildings/joinery.mjs";
@@ -16,13 +18,25 @@ const drift = (x, z, seed) => 0.35 * groundNoise(x * 0.16, z * 0.16, seed + 12);
 const LEVEL = 0.74,
   TILT = 0.42;
 
-export function stepped({ from, tall }, x, z, y, seed) {
+// 1 where somebody still keeps the steps, 0 where the hill took them back.
+export function kept({ share = 1 }, x, z, seed) {
+  if (share >= 1) return 1;
+  const n =
+    groundNoise(x * 0.045 + 3, z * 0.06, seed + 29) +
+    0.25 * groundNoise(x * 0.17, z * 0.17, seed + 30);
+  return ease(-0.06, 0.06, n - 0.95 * (0.5 - share));
+}
+
+export function stepped({ from, tall, share }, x, z, y, seed) {
   if (y < from) return y;
+  const whole = kept({ share }, x, z, seed);
+  if (!whole) return y;
   const t = (y - from) / tall + drift(x, z, seed),
     k = floor(t);
   return (
     y +
-    ease(from, from + 1.5, y) *
+    whole *
+      ease(from, from + 1.5, y) *
       tall *
       (1 - TILT) *
       (k + ease(LEVEL, 1, t - k) - t)
@@ -121,13 +135,11 @@ export function terraces(s, p, ground, blocked) {
     for (let i = 0; i < nx; i++) {
       const x = X(i),
         z = Z(j);
-      value[j * nx + i] = rung(
-        fields,
-        x - (s.offset ?? 0),
-        z,
-        ground(x, z),
-        s.seed,
-      );
+      const a = x - (s.offset ?? 0);
+      value[j * nx + i] =
+        kept(fields, a, z, s.seed) > 0.5
+          ? rung(fields, a, z, ground(x, z), s.seed)
+          : NaN;
     }
   const runs = [];
   for (const line of contours(value, nx, nz)) {

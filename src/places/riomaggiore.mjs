@@ -7,9 +7,9 @@ import { home } from "../streets/lot.mjs";
 import { fromLine } from "../streets/railway.mjs";
 
 // Plaster, read on photographs in an even light.
-const red = 0xc74632,
+const red = 0xc24b38,
   yellow = 0xeebb64,
-  orange = 0xe8843a,
+  orange = 0xdd8548,
   coral = 0xe0745a,
   pink = 0xe48f80,
   rose = 0xe6ab9c,
@@ -48,33 +48,60 @@ const houses = () => {
     house(12.1, -3.3, 70, 4, 7, 4, yellow, FLAT, 1),
     house(13.7, -7.8, 70, 5.5, 7, 4, orange, FLAT, 1),
     house(15.5, -12.8, 70, 5, 7, 4, pink, FLAT, 3),
-    // Across the end of the lane.
-    house(25, -17.8, 0, 7, 7, 5, white, SLATE, 1),
-    house(18, -20.4, 20, 5, 6, 5, olive, SLATE, 1),
-    // The row on the right, going out to sea.
-    house(33.8, -10.8, -90, 5, 8, 5, sand, SLATE, 1),
-    house(33.8, -6, -90, 4.5, 8, 5, rose, FLAT, 2),
-    house(33.8, -1.5, -90, 4.5, 8, 5, cream, SLATE, 1),
-    house(36.3, 3, -90, 4.5, 7, 4, coral, FLAT, 2),
-    house(36.4, 8.3, -90, 6, 7, 3, straw, SLATE, 1),
-    // The hill behind the red house, over the tunnel.
-    house(3.4, 0, 70, 5, 6, 3, sand, SLATE, 1),
-    house(4.6, -6.6, 60, 6, 6.5, 4, cream, FLAT, 1),
-    house(7.4, -13.6, 60, 6, 6.5, 4, rose, SLATE, 1),
-    house(11, -20.5, 50, 5.5, 6.5, 4, yellow, TILES, 1),
-    house(-3.6, -5, 30, 6, 7, 3, straw, SLATE, 1),
-    house(-2.4, -14, 40, 6, 7, 4, brown, FLAT, 2),
-    house(2, -21.5, 40, 6, 7, 4, straw, SLATE, 1),
-    house(6.5, -29, 35, 6, 7, 4, lilac, FLAT, 1),
-    house(15, -29, 25, 6, 7, 4, ochre, SLATE, 1),
-    house(-6.5, -25, 20, 7, 7, 3, lilac, FLAT, 1),
-    house(-2.5, -34, 20, 7, 7, 3, white, FLAT, 1),
-    house(10, -37, 15, 6.5, 7, 4, cream, SLATE, 1),
-    // The other side.
-    house(33, -19.5, -30, 6, 7, 4, orange, SLATE, 1),
-    house(37, -28.5, -25, 6, 7, 4, rose, SLATE, 2),
-    house(28, -29.5, -10, 5.5, 7, 4, yellow, TILES, 1),
-    house(36, -37.5, -15, 6.5, 7, 3, cream, SLATE, 1),
+    // The corner where the harbour narrows into the street.
+    house(20.5, -18.02, 14, 5.5, 6, 5, white, SLATE, 1),
+    // The row on the right opens towards the sea, and goes on inland.
+    house(36.42, 8.6, -90, 6, 7, 3, straw, SLATE, 1),
+    house(36.19, 3.13, -88, 4.5, 7, 4, coral, FLAT, 2),
+    house(33.77, -1.56, -80, 4.5, 8, 5, cream, SLATE, 1),
+    house(33.1, -6.1, -80, 4.5, 8, 4, rose, FLAT, 2),
+    house(32.38, -10.6, -80, 4.5, 8, 5, sand, SLATE, 1),
+    // The street: two rows that face each other, lower the farther they are.
+    house(30.87, -15.76, -88, 5, 7, 4, orange, FLAT, 1),
+    house(30.58, -20.42, -90, 4, 6.5, 4, lilac, SLATE, 2),
+    house(30.39, -24.72, -90, 4.5, 6, 3, yellow, TILES, 1),
+    house(30.19, -29.02, -90, 4, 6, 3, cream, SLATE, 1),
+    house(30.1, -33.06, -90, 4, 6, 2, coral, TILES, 1),
+    house(20.05, -24.14, 90, 5, 6, 3, ochre, SLATE, 1),
+    house(20.43, -28.74, 90, 4, 5.5, 3, pink, FLAT, 2),
+    house(20.5, -32.88, 90, 4, 5.5, 2, straw, TILES, 1),
+    house(20.77, -36.94, 90, 4, 5, 2, white, SLATE, 1),
+    // Where it turns away, out of sight.
+    house(25.73, -41.52, 4, 5, 5, 2, yellow, SLATE, 1),
+    // Behind the red house: small ones on each other's shoulders, over the tunnel.
+    house(3.84, 1.59, 70, 4.5, 5, 3, sand, SLATE, 1),
+    house(5.2, -3, 68, 4, 5.5, 3, rose, FLAT, 1),
+    house(6.6, -7.4, 66, 4.5, 5, 2, cream, TILES, 1),
+    house(8.2, -12, 64, 4.5, 5.5, 3, yellow, SLATE, 1),
+    house(10.2, -16.47, 62, 4, 5, 2, coral, FLAT, 2),
+    house(12.8, -20.74, 62, 4.5, 5.5, 3, straw, SLATE, 1),
+    house(13.2, -25.66, 74, 4, 5, 2, lilac, TILES, 1),
+    house(13.6, -30.4, 80, 4.5, 5, 3, sand, SLATE, 1),
+    house(14.2, -35.6, 80, 4, 5, 2, rose, SLATE, 1),
+    house(-2.2, -2.4, 50, 4.5, 5, 2, straw, TILES, 1),
+    house(-0.6, -8.2, 56, 4, 5, 3, brown, FLAT, 2),
+    house(1, -13.2, 58, 4.5, 5, 3, white, SLATE, 1),
+    house(3.6, -18.2, 58, 4, 5, 3, ochre, SLATE, 1),
+    house(5.8, -23.4, 64, 4.5, 5, 3, pink, TILES, 1),
+    house(6.4, -29.4, 70, 4, 4.5, 3, cream, SLATE, 1),
+    house(7.2, -36, 60, 4.5, 5, 3, yellow, SLATE, 1),
+    // The white house among its pines.
+    house(-8.4, -13.4, 24, 6, 6, 2, white, FLAT, 1),
+    // The large one over the other side, and small ones up the slope.
+    house(40.2, -19, -60, 9, 6.5, 4, ochre, SLATE, 1),
+    house(37.41, -25.94, -74, 4, 5, 3, white, TILES, 1),
+    house(36.39, -30.46, -80, 4.5, 5, 3, rose, SLATE, 1),
+    house(36.6, -36.4, -74, 4, 5, 2, straw, SLATE, 1),
+    house(43.6, -27.4, -40, 4.5, 5, 2, lilac, SLATE, 1),
+    house(44.6, -35.4, -30, 4, 5, 1, cream, TILES, 1),
+    // Out in the country, each alone with its path.
+    house(-5.8, -24.6, 30, 4.5, 5, 1, straw, SLATE, 1),
+    house(-15.4, -31, 20, 5, 4, 1, white, TILES, 1),
+    house(-25, -37, 10, 4, 4, 1, rose, SLATE, 1),
+    house(-3.4, -40, 20, 4.5, 4, 1, cream, TILES, 1),
+    house(57.5, -39.5, -14, 5, 4, 1, white, TILES, 1),
+    house(66.5, -33.6, -20, 4, 4, 1, ochre, SLATE, 1),
+    house(76.4, -40, -12, 5.5, 4, 2, rose, TILES, 1),
   ];
 };
 const wall = (foot, top = 0, rail = 0, arches = [], deep = 4) => ({
@@ -120,17 +147,49 @@ const quays = [
       null,
     ],
   },
+  // It goes on to the door of the white one, down to the paving.
+  {
+    at: [
+      [20.5, 7.5, -9.6],
+      [22.9, 7.1, -15.2],
+      [17.6, 7.5, -15.2],
+      [16.6, 7.6, -10.8],
+    ],
+    walls: [wall(4), wall(4), null, null],
+  },
   // The lane of the boats.
   {
     at: [
       [17, 3.6, 0.6],
       [30, 3.7, 0.6],
-      [30, 6.5, -13.6],
+      [28.4, 6.5, -13.6],
       [20.4, 6.5, -13.6],
     ],
     walls: [null, null, null, null],
     tile: 0.9,
   },
+  // The street that goes on into the village, over the covered stream.
+  ...[
+    [20.9, 28.4, 6.5, -13.5],
+    [23, 27.7, 7, -17],
+    [23, 27.4, 9.8, -32],
+    [23.4, 27.2, 12, -38],
+  ].flatMap(([a, b, y, z], i, all) => {
+    if (!i) return [];
+    const [c, d, h, w] = all[i - 1];
+    return [
+      {
+        at: [
+          [c, h, w],
+          [d, h, w],
+          [b, y, z],
+          [a, y, z],
+        ],
+        walls: [null, null, null, null],
+        tile: 0.9,
+      },
+    ];
+  }),
   // The bridge over the mouth of the stream.
   {
     at: [
@@ -210,21 +269,31 @@ const things = [
   ["dinghy", 28.2, -3, 10],
   ["gozzo_blue", 28.4, -7, 4],
   ["kayaks", 28.5, 3, 90],
+  // The street: a boat that found no other place, tables, pots at the doors.
+  ["gozzo_over", 24.6, -14.6, 84],
+  ["umbrella", 24.3, -19.4, 10],
+  ["cafe_table", 24.3, -20.4, 50],
+  ["umbrella", 24.2, -23.6, 40],
+  ["cafe_table", 24.3, -24.5, 10],
+  ["terracotta_pots_a", 27, -18, 90],
+  ["terracotta_pots_a", 23.5, -27.6, 90],
+  ["terracotta_pots_a", 27, -30.4, 90],
+  ["dinghy", 26.6, -12.4, 80],
   ["fishing_nets", 21.2, -0.6, 40],
   ["fish_crates", 22.2, 1, 10],
   // At their moorings: wooden ones near the quay, rubber boats in a row.
   ["gozzo_long", 25.6, 14.5, 25, -0.42],
-  ["gozzo_short", 22.6, 21, -50, -0.42],
-  ["dinghy", 9, 31, 72, 0, 1.25, 3],
-  ["dinghy", 13.4, 33.2, 80, 0, 1.15, 1],
-  ["dinghy", 17.6, 31, 66, 0, 1.3, 3],
-  ["dinghy", 22, 33.4, 78, 0, 1.15, 1],
-  ["dinghy", 26.4, 31.2, 70, 0, 1.2, 3],
-  ["dinghy", 29.2, 35, 84, 0, 1.1, 2],
+  ["gozzo_short", 22.6, 21, -50, -0.08],
+  ["dinghy", 3.4, 29.6, 72, 0, 1.25, 3],
+  ["dinghy", 7.6, 32.4, 80, 0, 1.15, 1],
+  ["dinghy", 12, 29.6, 66, 0, 1.3, 3],
+  ["dinghy", 17.6, 30.6, 78, 0, 1.15, 1],
+  ["dinghy", 24, 28.6, 70, 0, 1.2, 3],
+  ["dinghy", 28.6, 31.4, 84, 0, 1.1, 2],
   ["buoys", 27.6, 21, 0],
-  ["buoys", 11, 36.5, 40],
+  ["buoys", 9, 36.5, 40],
   ["buoys", 20, 27, 110],
-  ["buoys", 24.6, 37.4, 200],
+  ["buoys", 21.4, 33, 200],
   ["buoys", 2, 33, 70],
   ["winch", 18.4, -1, 100],
   ["oars", 19.2, -3.4, 70],
@@ -318,14 +387,14 @@ const turret = {
 const cove = [
   ["gozzo_blue", 1.1, -1.1, 8],
   ["gozzo_over", 4.1, -1.3, -10],
-  ["gozzo_short", 5.6, 12, 30, -0.42],
-  ["gozzo_blue", -0.4, 9.5, 64, -0.42],
+  ["gozzo_short", 5.6, 12, 30, -0.08],
+  ["gozzo_blue", -0.4, 9.5, 64, -0.5],
   ["dinghy", -3.6, 14, 110, 0, 1.15, 3],
   ["dinghy", 8.4, 17.5, 20, 0, 1.15, 1],
   ["buoys", 3.4, 16, 20],
   ["buoys", -6, 19, 60],
   ["fishing_nets", 2.6, 0.6, 40],
-  ["fish_crates", 6.3, -0.6, 10],
+  ["fish_crates", 3.3, 0.4, 10],
   ["oars", 2.7, -2.6, 80],
   // Shade and colour around the station.
   ["umbrella_pine_a", 10.4, -14.2, 40],
@@ -348,8 +417,20 @@ export const riomaggiore = () => ({
   islands: 1,
   seed: 21,
   depth: 11,
-  // The vineyards on the hill.
-  fields: { from: 13, tall: 1.9 },
+  // Rough country, with a few vineyards that somebody still keeps.
+  fields: { from: 13, tall: 1.9, share: 0.24 },
+  // The tongue of blocks that shelters the harbour.
+  breakwater: {
+    at: [
+      [moved(37), 27],
+      [moved(43.5), 33.5],
+      [moved(40.5), 38.6],
+      [moved(31), 39.8],
+      [moved(18), 39.2],
+    ],
+    top: 1.5,
+    half: 1.5,
+  },
   relief: 12,
   rock: 3,
   growth: 92,
@@ -366,9 +447,9 @@ export const riomaggiore = () => ({
   litRooms: 20,
   // Silver in front of the cut, violet over the seagrass, bream near the rocks.
   schools: [
-    ["sardine", 110, -28, 40, 19, 2.6, -3.9],
-    ["mackerel", 34, 28, 40, 23, 2, -4.6],
-    ["bream", 16, -2, 40, 14, 2.4, -6.6],
+    ["sardine", 110, -37, 40, 13, 2.6, -3.9],
+    ["mackerel", 34, 36, 40.5, 13, 2.6, -4.6],
+    ["bream", 16, 31, 35, 6, 2.6, -6.2],
     ["damsel", 50, 42, 38.5, 9, 3.4, -6.4],
   ],
   houses: [...houses().map((h) => ({ ...h, x: moved(h.x) })), ...station()],

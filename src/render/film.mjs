@@ -47,8 +47,8 @@ export const films = [
     name: "Riviera",
     ...daylight,
     stops: 0.14,
-    contrast: 1.2,
-    saturation: 1.2,
+    contrast: 1.17,
+    saturation: 1.1,
     shadow: [-0.002, 0, 0.006],
   },
 ];
