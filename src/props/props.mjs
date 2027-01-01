@@ -504,11 +504,12 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
     });
   }
   // Beds along a stair, in the pockets of the rock.
+  const planted = (s.stairs ?? []).filter((t) => !t.stone);
   const scan = rockOf(s)?.scan,
     amount = (s.growth ?? 0) / 100;
   if (scan && amount > 0.02) {
     const p = plate(s),
-      on = onStairs(s.stairs),
+      on = onStairs(planted),
       taken = [],
       shrubs = [],
       homes = (s.houses ?? []).map((h) => ({ h, q: frame(h) }));
@@ -527,12 +528,10 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
       });
     const edge = (axis, way) =>
       way *
-      max(
-        ...s.stairs.flatMap(({ points }) => points.map((q) => way * q[axis])),
-      );
+      max(...planted.flatMap(({ points }) => points.map((q) => way * q[axis])));
     const cell = 0.5,
       far = 5.5;
-    if (s.stairs?.length)
+    if (planted.length)
       for (
         let i = floor((edge(0, -1) - far) / cell);
         i * cell < edge(0, 1) + far;
@@ -629,7 +628,7 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
       if (lit.some(([a, b]) => hypot(a - x, b - z) < 2.1)) continue;
       lit.push([x, z]);
       let best = null;
-      for (const p of s.stairs.flatMap(pieces)) {
+      for (const p of planted.flatMap(pieces)) {
         const d = hypot(p.x - x, p.z - z);
         if (!best || d < best.d) best = { d, p };
       }

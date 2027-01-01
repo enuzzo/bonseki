@@ -1791,6 +1791,8 @@ export function oceanLab(
       s.stairs,
       s.railway,
       s.slipway,
+      s.quays,
+      s.things,
     ]);
     if (s.type !== prior.type || s.seed !== prior.seed) autoFocus();
     if (token !== prev || s.level !== prior.level || s.marks !== prior.marks) {

@@ -1,5 +1,6 @@
 // Draws the objects that props.mjs sets down. Every set has one material, made
 // of photographs, and every object is drawn once for all its copies.
+import { hues } from "./things.mjs";
 import * as T from "three";
 import { winter, seasons } from "../weather/winter";
 import { plateGLSL } from "../land/plate.mjs";
@@ -357,8 +358,13 @@ export function showProps(scene, un, dress, repaint) {
         }
         mesh.setMatrixAt(i, o.matrix);
         // No two of a kind have weathered alike.
-        const v = 0.9 + 0.14 * chance;
-        mesh.setColorAt(i, tint.setRGB(v, v * (0.985 + 0.02 * chance), v));
+        const luck = chance % 1,
+          [r, g, b] = hues[Math.floor(chance)] ?? hues[0],
+          v = 0.9 + 0.14 * luck;
+        mesh.setColorAt(
+          i,
+          tint.setRGB(v * r, v * (0.985 + 0.02 * luck) * g, v * b),
+        );
       });
       mesh.computeBoundingSphere();
       const show = (mesh) => {

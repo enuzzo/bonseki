@@ -85,6 +85,11 @@ export const initial = {
   railway: null,
   // Where boats are pulled out of the water, see src/streets/slipway.mjs.
   slipway: null,
+  // Places levelled by hand: lanes, terraces, belvederes, see
+  // src/streets/quay.mjs.
+  quays: [],
+  // Objects set down one by one: [name, x, z, turn in degrees, lift, scale].
+  things: [],
   template: defaultHome,
   litRooms: 85,
   lanterns: 85,

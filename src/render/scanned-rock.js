@@ -21,7 +21,8 @@ const rocks = {
   // Brown sandstone, bleached on the ribs, nearly black between them.
   macigno: {
     pictures: [macignoColour, macignoDetail],
-    tone: "mix(vec3(grey)*vec3(1.05,1.,.9),stone,.6)*1.3",
+    // Darker towards the sea, where salt and lichen have blackened it.
+    tone: "mix(vec3(grey)*vec3(1.05,1.,.9),stone,.6)*mix(.56,1.12,smoothstep(0.,13.,rise+3.*(wide.g-.5)))",
     // Read in two directions, see land/strata.mjs.
     beds: true,
   },
@@ -166,7 +167,7 @@ export function scannedRock(u, arrived, name = "granite") {
         float low=(1.-smoothstep(.0,.75,worn.x+.5*(hand.g-.5)))${beds ? "*.35" : ""};
         float hollow=smoothstep(.72,.3,cavity+.35*(grain.b-.5));
         float hold=smoothstep(.34,.82,level);
-        float bank=smoothstep(.46,.66,.62*hold+.5*low+.45*hollow*smoothstep(-.1,.5,level)+.55*(hand.b-.5)+.4*(wide.r-.5)-.12-.42*worn.y*smoothstep(.35,.7,cavity))*smoothstep(.9,2.4,rise+hand.r);
+        float bank=smoothstep(.46,.66,.62*hold+.5*low+.45*hollow*smoothstep(-.1,.5,level)+.55*(hand.b-.5)+.4*(wide.r-.5)-.12-.42*worn.y*smoothstep(.35,.7,cavity))*smoothstep(${beds ? "4.2,7.5" : ".9,2.4"},rise+hand.r);
         vec3 soil=vec3(.12,.072,.04)*(.55+.9*grain.b)+vec3(.05,.035,.02)*salt;
         vec3 moss=mix(vec3(.062,.085,.016),vec3(.14,.15,.03),grain.r)*(.7+.7*hand.g);
         float green=smoothstep(.4,.6,hand.g+.3*(1.-sky)+.25*(wide.g-.5));

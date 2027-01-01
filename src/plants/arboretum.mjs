@@ -100,6 +100,8 @@ export function wildTrees(s, surfaceAt, blocked = () => false) {
       scale > 1.25,
     );
     if (p.margin(x, z) < max(0.74, site.size * 0.63)) continue;
+    // In the village a tree grows where somebody wanted it.
+    if (s.landform === 7) continue;
     if (s.landform === 2 && rise > 10.9 && rand(11) < 0.75) continue;
     site.priority = rank;
     sites.push(site);

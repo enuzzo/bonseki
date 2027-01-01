@@ -8,6 +8,8 @@
 //   tracks   the middle of each track
 //   arches   in the front wall, [middle, half width, height of the springing]
 //   foot     how deep the front wall goes
+//   bore     how far the tunnels go on, left and right, before the dark; without
+//            it they reach the edges of the plate
 //   train    [which track, where its first car ends, 1 when it heads for -x]
 import { joinery, MAT } from "../buildings/joinery.mjs";
 const { PI, abs, ceil, cos, floor, hypot, max, min, round, sin } = Math;
@@ -47,8 +49,16 @@ export function bedded(line, x, z, y) {
     const off = max(line.back - z, z - line.front);
     return off < 0 ? min(y, line.y - 0.4) : y;
   }
-  const off = abs(z - middle(line)) - vault(line) - 1.5;
-  return max(y, crown(line) - 1.1 * max(0, off));
+  const off = max(
+    abs(z - middle(line)) - vault(line) - 1.5,
+    into - (line.bore?.[x < line.from ? 0 : 1] ?? Infinity),
+  );
+  // Above a mouth the hill leans back from the wall that holds it.
+  const brow =
+    abs(z - middle(line)) < vault(line) + 1.6
+      ? crown(line) + 0.5 + 1.3 * into
+      : Infinity;
+  return min(brow, max(y, crown(line) - 2.4 * max(0, off)));
 }
 // How high rock may stand at a point, and whether it stands in a mouth.
 export const loading = (line, x, z) =>
@@ -500,10 +510,15 @@ function hold(g, { from, to, y, back }, slope) {
   }
 }
 
+const reachOf = ({ from, to, bore }, p) => [
+  max(-p.hx + 0.3, from - (bore?.[0] ?? Infinity)),
+  min(p.hx - 0.3, to + (bore?.[1] ?? Infinity)),
+];
+
 function build(line, p, slope) {
   const g = joinery(4177),
     { y, from, to, front, back, foot, arches } = line,
-    ends = [-p.hx + 0.3, p.hx - 0.3],
+    ends = reachOf(line, p),
     sea = max(...line.tracks),
     hill = min(...line.tracks),
     half = PI / 2;

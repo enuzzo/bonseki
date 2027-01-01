@@ -74,15 +74,15 @@ export function riviera(g, h, site) {
     { level, walls } = dimensionsOf(h),
     dice = (...n) => scatter(h.variant, h.id, ...n),
     shades = paints[h.finish || 0],
-    paint = shades[(h.variant - 1) % shades.length],
+    paint = h.paint ?? shades[(h.variant - 1) % shades.length],
     roof = roofOf(h),
     terrace = roof === 1,
     top = walls + (terrace ? 0.95 : 0),
     // Where rain begins to run.
     crown = terrace ? top : walls + (min(w, d) / 2) * pitch,
-    grand = h.finish === 2 && h.variant % 3 === 1,
-    bands = grand || dice(1) < 0.28,
-    framed = bands || dice(2) < 0.5,
+    grand = h.trim ? h.trim === 4 : h.finish === 2 && h.variant % 3 === 1,
+    bands = h.trim ? h.trim > 2 : grand || dice(1) < 0.28,
+    framed = h.trim ? h.trim > 1 : bands || dice(2) < 0.5,
     { ground, near } = site.around ?? {
       ground: [0, 1, 2, 3].map(() => Array(samples).fill(-0.16)),
       near: [],
@@ -140,7 +140,11 @@ export function riviera(g, h, site) {
 
   function facade(side, half, deep) {
     const front = side === 0,
-      n = max(1, round((2 * half - 0.5) / (1.95 + 0.5 * dice(side, 3)))),
+      // The great house on the harbour keeps its front in order.
+      stately = front && h.trim === 4,
+      n = stately
+        ? 3
+        : max(1, round((2 * half - 0.5) / (1.95 + 0.5 * dice(side, 3)))),
       step = (2 * half) / n;
     // Who lives behind each window of a floor.
     const homes = Array.from({ length: floors }, (_, f) => {
@@ -168,7 +172,21 @@ export function riviera(g, h, site) {
         holes = [];
       for (let j = 0; j < n; j++) {
         const u =
-          step * (j + 0.5) - half + (dice(side, j, 7) - 0.5) * 0.3 * (n > 1);
+          step * (j + 0.5) -
+          half +
+          (stately ? 0 : (dice(side, j, 7) - 0.5) * 0.3 * (n > 1));
+        if (stately && f === 0) {
+          if (j < 2)
+            holes.push({
+              kind: "door",
+              u: (j - 0.5) * 2.5,
+              w: 1,
+              low: 0.02,
+              high: 2.18,
+              arch: 1,
+            });
+          continue;
+        }
         const k = dice(side, f, j, 11);
         if (f === 0 && j === door) {
           holes.push({ kind: "door", u, w: 1, low: 0.02, high: 2.18 });
@@ -179,6 +197,18 @@ export function riviera(g, h, site) {
         if (k < 0.1 && !front && n > 1) continue;
         // A wall that looks on a lane is mostly small windows.
         const narrow = !clear(side, u, deep, y + 1.7, 2.4);
+        if (stately) {
+          holes.push({
+            kind: "window",
+            u,
+            w: 0.87,
+            low: 0.95,
+            high: 2.4,
+            k,
+            j,
+          });
+          continue;
+        }
         if (k < (narrow ? 0.4 : 0.12) || (f === 0 && k < 0.35)) {
           holes.push({ kind: "small", u, w: 0.5, low: 1.35, high: 1.96 });
           continue;
@@ -250,6 +280,7 @@ export function riviera(g, h, site) {
     if (o.kind === "door") {
       g.object("house_door_a", u, y + 0.01, deep, 0, 1, chance);
       back(a, b, low, high, deep - 0.24);
+      if (o.arch) fanlight(u, high, deep);
       if (dice(29) < 0.6) {
         g.object("wall_lamp", u + 0.86, y + 2.25, deep, 0, 1, chance);
         g.source(u + 0.86, y + 2.05, deep + 0.36, 0xffc27a, 1.1, 3.4);
@@ -370,6 +401,47 @@ export function riviera(g, h, site) {
         chance,
       );
     }
+  }
+
+  // A half round of glass over a door, in a ring of white plaster.
+  function fanlight(u, y, deep) {
+    const r = 0.5,
+      R = 0.66,
+      n = 10,
+      z = deep + 0.02,
+      at = (q, i, z) => [
+        u - q * cos((PI * i) / n),
+        y + q * sin((PI * i) / n),
+        z,
+      ];
+    for (let i = 0; i < n; i++) {
+      g.face(
+        at(r, i, z),
+        at(r, i + 1, z),
+        at(R, i + 1, z),
+        at(R, i, z),
+        MAT.plaster,
+        band,
+      );
+      g.face(
+        at(R, i, z),
+        at(R, i + 1, z),
+        at(R, i + 1, deep),
+        at(R, i, deep),
+        MAT.plaster,
+        band,
+      );
+      g.face(
+        [u, y, deep + 0.008],
+        at(r, i + 1, deep + 0.008),
+        at(r, i, deep + 0.008),
+        null,
+        MAT.plaster,
+        night,
+      );
+    }
+    for (const s of [-1, 1])
+      g.box(u + s * 0.58, y / 2, deep + 0.01, 0.16, y, 0.02, MAT.plaster, band);
   }
 
   // Nothing may be seen through the gaps around a frame.

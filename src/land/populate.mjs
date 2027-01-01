@@ -9,6 +9,8 @@ import { pathObstacles } from "../streets/ways.mjs";
 import { castStairs } from "../streets/stairs.mjs";
 import { castRailway, inMouth } from "../streets/railway.mjs";
 import { castSlipway } from "../streets/slipway.mjs";
+import { castQuays, deck } from "../streets/quay.mjs";
+import { loose } from "../props/things.mjs";
 import { frame } from "../streets/lot.mjs";
 import { reach } from "../buildings/coast-house.mjs";
 import { connections } from "../streets/crossing.mjs";
@@ -114,13 +116,20 @@ export function populate({
   const foot = contactField(1024, p);
   const shadeFoot = foot.put;
   const spill =
-    s.houses?.length || s.stairs?.length || s.railway || s.slipway
+    s.houses?.length ||
+    s.stairs?.length ||
+    s.quays?.length ||
+    s.railway ||
+    s.slipway
       ? contactField(256, p)
       : null;
   const district = buildDistrict(
     s.houses,
     s.level,
-    surfaceAt,
+    // A door may open on a terrace made by hand.
+    s.quays?.length
+      ? (x, z) => max(surfaceAt(x, z), deck(s.quays, x, z))
+      : surfaceAt,
     shadeFoot,
     known,
     spill?.put,
@@ -130,6 +139,7 @@ export function populate({
     ),
   );
   district.push(...castStairs(s.stairs, surfaceAt, shadeFoot, known));
+  district.push(...castQuays(s.quays, known, shadeFoot));
   district.push(...castRailway(s.railway, p, surfaceAt, known, shadeFoot));
   district.push(
     ...castSlipway(s.slipway, surfaceAt, s.level, known, shadeFoot),
@@ -563,6 +573,7 @@ export function populate({
   const { props, lamps } = setOut(s, district, surfaceAt, shadeFoot, [
     ...(ways.standing ?? []),
     ...indoors(district, known),
+    ...loose(s, surfaceAt, shadeFoot),
   ]);
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {

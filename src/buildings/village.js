@@ -1377,7 +1377,7 @@ export function settlement(scene, un, canvas, view, furnish) {
       if (!obj) {
         obj = thinOut(new T.Mesh(asGeometry(mesh), skin(mesh)));
         obj.castShadow = obj.receiveShadow = true;
-        obj.onAfterRender = record;
+        if (!h.stair) obj.onAfterRender = record;
         obj.layers.enable(3);
         root.add(obj);
         plots.set(h.id, obj);

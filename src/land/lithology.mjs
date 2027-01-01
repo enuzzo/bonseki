@@ -46,6 +46,8 @@ export const macigno = {
   // Degrees between the beds and the axis of depth, and from the vertical.
   beds: true,
   strike: 12,
+  // Tufts take hold between the beds, more than in a wall of granite.
+  tufts: 2.4,
   lean: 14,
 };
 

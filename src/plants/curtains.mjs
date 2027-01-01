@@ -11,11 +11,13 @@ const CELL = 0.42,
 
 export function curtains(s, stand, blocked = () => false) {
   const amount = (s.growth ?? 0) / 100;
-  if (!rockOf(s)?.scan || !s.stairs?.length || amount < 0.02) return null;
+  // The stairs of a village are kept bare by those who walk them.
+  const stairs = s.stairs?.filter((t) => !t.stone);
+  if (!rockOf(s)?.scan || !stairs?.length || amount < 0.02) return null;
   const p = plate(s),
-    steps = onStairs(s.stairs),
+    steps = onStairs(stairs),
     out = [],
-    points = s.stairs.flatMap((t) => t.points),
+    points = stairs.flatMap((t) => t.points),
     edge = (axis, way) => way * max(...points.map((q) => way * q[axis]));
   const brinks = [];
   let k = 0;

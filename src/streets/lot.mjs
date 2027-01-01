@@ -74,6 +74,12 @@ export function home(c, x = c.x, z = c.z, id = c.id) {
       : {}),
     // Terrace, slate or red tiles, when a place wants one of them.
     ...(style === 7 && [1, 2, 3].includes(c.roof) ? { roof: c.roof } : {}),
+    // The real colour of a real house, and what is painted around its windows:
+    // 1 nothing, 2 frames, 3 bands too, 4 the corners as well.
+    ...(style === 7 && c.paint > 0
+      ? { paint: min(0xffffff, floor(c.paint)) }
+      : {}),
+    ...(style === 7 && [1, 2, 3, 4].includes(c.trim) ? { trim: c.trim } : {}),
     finish: clamp(round(finite(c.finish, 0)), 0, finishes.length - 1),
     w: side(c.w),
     d: side(c.d),
@@ -131,7 +137,8 @@ export function collide(f, g) {
   return !separates(f, g) && !separates(g, f);
 }
 // Includes eaves, not just the walls. Reserve a paved entrance on the long side.
-export const eave = (h) => 0.84;
+// Tower houses lean on each other, wall to wall.
+export const eave = (h) => (h.style === 7 ? 0 : 0.84);
 export function obstacle(h, houses, except = null, p = plate()) {
   const f = frame(h, eave(h));
   if (abs(h.x) + f.dx > p.hx - 0.01 || abs(h.z) + f.dz > p.hz - 0.01)

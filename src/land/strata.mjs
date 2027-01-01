@@ -3,6 +3,7 @@
 // the ground, so beds keep their direction from one cove to the next: where the
 // coast cuts across them it shows ribs, where it runs along them it shows slabs.
 import { groundNoise } from "./landform.mjs";
+import { thickness } from "./harbour.mjs";
 const { PI, abs, ceil, cos, floor, hypot, max, min, round, sin, tan } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
 const smooth = (a, b, v) => {
@@ -81,11 +82,17 @@ export function layBeds(s, p, record, under, ceiling, spared) {
       if (q[0] < s.level - 3.2) continue;
       // Steep ground is rock; a little chance keeps its border from being a line.
       const fall = hypot(q[1], q[3]) / q[2];
+      bare[j * nx + i] = smooth(
+        0.55,
+        1.05,
+        fall + 0.22 * groundNoise(x * 0.7, z * 0.7, s.seed),
+      );
+      // Waves and spray leave no earth on the lowest rocks.
       bare[j * nx + i] =
-        smooth(
-          0.55,
-          1.05,
-          fall + 0.22 * groundNoise(x * 0.7, z * 0.7, s.seed),
+        max(
+          bare[j * nx + i],
+          (1 - smooth(3.4, 5.2, q[0] - s.level)) *
+            smooth(-1.4, -0.7, q[0] - s.level),
         ) * (spared ? 1 - spared(x, z) : 1);
     }
   const shown = (i, j) => {
@@ -101,11 +108,14 @@ export function layBeds(s, p, record, under, ceiling, spared) {
         z0 = j * dz - p.hz,
         [y0, n0, n1, n2] = under(x0, z0),
         b = bare[j * nx + i];
-      const v = y0 / span,
+      const thick = s.landform === 7 ? thickness(x0, z0) : 1,
+        v = y0 / span / thick,
         flat = hypot(n0, n2) || 1,
         m = along(across, x0, y0, z0),
         // How much of the face is read across the joints.
         square = smooth(0.66, 0.8, abs(n0 * across[0] + n2 * across[2]) / flat);
+      // Thick beds that lie open to the waves are worn flat.
+      const worn = thick > 1 ? 1 - 0.75 * smooth(0.35, 0.75, n1) : 1;
       const relief = (m) => {
         // Groups of beds, broken off at different heights.
         const row = floor(
@@ -114,7 +124,10 @@ export function layBeds(s, p, record, under, ceiling, spared) {
           group =
             0.62 * groundNoise(m * 0.42, y0 * 0.05, s.seed + 1) +
             0.38 * groundNoise(m * 1.35, row * 7.3, s.seed + 2);
-        return deep * book.relief(m / span, v) + proud * (0.4 + 0.46 * group);
+        return (
+          worn * deep * book.relief(m / span / thick, v) +
+          worn * (proud / thick) * (0.4 + 0.46 * group)
+        );
       };
       const out =
         b *
@@ -134,8 +147,8 @@ export function layBeds(s, p, record, under, ceiling, spared) {
       y = min(y, roof);
       name[j * nx + i] = P.length / 3;
       P.push(x, y, z);
-      U.push(m / span, v);
-      T.push(square, along(joints, x0, y0, z0) / span);
+      U.push(m / span / thick, v);
+      T.push(square, along(joints, x0, y0, z0) / span / thick);
     }
   for (let j = 0; j < nz - 1; j++)
     for (let i = 0; i < nx - 1; i++) {

@@ -3,6 +3,7 @@ import { neonQuarter } from "./yokocho.mjs";
 import { sakuraStreet } from "./sakura.mjs";
 import { forra } from "./forra.mjs";
 import { cliffHouse } from "./scogliera.mjs";
+import { riomaggiore } from "./riomaggiore.mjs";
 import { home } from "../streets/lot.mjs";
 import { plantMark } from "../plants/garden.mjs";
 import { readFrame, readState } from "../app/project-file.mjs";
@@ -188,6 +189,14 @@ export const places = [
     [4.6, 13.4, -5],
     [1, 16, -5],
     cliffHouse(),
+  ),
+  place(
+    "riomaggiore",
+    "Riomaggiore",
+    [40, 24, 86],
+    [10, 13, -4],
+    [13, 11, -2],
+    riomaggiore(),
   ),
   place(
     "corallo",

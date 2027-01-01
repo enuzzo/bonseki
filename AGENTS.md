@@ -35,9 +35,14 @@ Its granite is the model for the rock of the other places: real scans laid over 
 front stays walkable, on rock levelled or filled with concrete, and natural boulders remain on the brink, as at Partington
 Point. Moss and earth sit in the cracks.
 
-Riomaggiore is being built with its railway. Its rock is Macigno, thin beds standing upright (`src/land/strata.mjs`), read from
-photographs because no scan has them. The line and the slipway are primitives of their own (`src/streets/railway.mjs`,
-`slipway.mjs`): the ground makes room for them, and opens where the train goes underground.
+Riomaggiore (`src/places/riomaggiore.mjs`) has its railway. enuzzo chose the real layout (2027-01-01) and asked for a small
+caricature, not a survey: fewer houses, each after a real one with its real colour (`paint`, `trim` in a house), and the
+key things in their place. These are the red house with white corners and arched doors, the slipway with its boats, the belvedere
+with its stair, the bare rocks where people bathe (different on the two sides), and a train that visibly enters the rock *under*
+the houses. Its rock is Macigno, thin beds standing upright (`src/land/strata.mjs`), read from photographs because no scan has
+them; the ground is `src/land/harbour.mjs`. The line, the slipway and the terraces are primitives of their own
+(`src/streets/railway.mjs`, `slipway.mjs`, `quay.mjs`): the ground makes room for them, and opens where the train goes
+underground. `things` in a state sets single objects down by hand (`src/props/things.mjs`).
 
 Its house is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones
 studied in the payload; enuzzo asked for it (2026-12-31) because the glass octagon of Partington Point looked like a hut. The water

@@ -13,6 +13,7 @@ import { reach, basin } from "../buildings/coast-house.mjs";
 import { clearance, onStairs } from "../streets/stairs.mjs";
 import { loading } from "../streets/railway.mjs";
 import { overSlip } from "../streets/slipway.mjs";
+import { overQuays } from "../streets/quay.mjs";
 const { abs, ceil, cos, floor, hypot, max, min, round, sin, PI } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
 const smooth = (a, b, v) => {
@@ -108,10 +109,16 @@ export function clad(s, height, blocked = () => false, spared) {
       clearance(s, x, z),
       loading(s.railway, x, z),
       s.slipway ? overSlip(s.slipway, x, z) + 0.1 : Infinity,
+      overQuays(s.quays, x, z),
     );
     for (const { h, local, y } of homes) {
       const [a, b] = local(x, z);
       const away = hypot(max(0, abs(a) - h.w / 2), max(0, abs(b) - h.d / 2));
+      // A tower house is dug into the slope: the rock only keeps out of it.
+      if (h.style === 7) {
+        if (away < 0.5) top = min(top, height(x, z) - 0.1 + 2 * away);
+        continue;
+      }
       const left =
         shelf.brink *
         smooth(shelf.level, shelf.level + 2, away) *

@@ -91,10 +91,16 @@ const float skinDeep[24]=float[24](.0045,.0035,.0045,.0025,.006,.0035,.011,.0009
 // Two different places of the same photograph, taking turns along a slow
 // drift, so that no stain comes back every metre and a half.
 vec4 skinRead(vec2 uv,float layer,float drift,vec2 dx,vec2 dy){
-  if(layer>14.5&&layer!=20.)return textureGrad(skins,vec3(uv,layer),dx,dy);
+  if(layer>14.5&&layer!=20.&&layer!=21.)return textureGrad(skins,vec3(uv,layer),dx,dy);
   float k=drift*7.,i=floor(k),f=smoothstep(.3,.7,k-i);
   vec4 a=textureGrad(skins,vec3(uv+fract(vec2(.7548,.5698)*i),layer),dx,dy);
   vec4 b=textureGrad(skins,vec3(uv+fract(vec2(.7548,.5698)*(i+1.)),layer),dx,dy);
+  if(layer==21.){
+    // Rubble stones stay whole where two parts of the picture meet, and the
+    // one pale stone of the sample does not come back every three metres.
+    f=smoothstep(.46,.54,k-i+.6*(b.a-a.a));
+    a.rgb=min(a.rgb,vec3(.6)); b.rgb=min(b.rgb,vec3(.6));
+  }
   return mix(a,b,f);
 }
 // A picture that hangs from the top of a wall.

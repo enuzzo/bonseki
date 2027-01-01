@@ -27,10 +27,11 @@ export function growScrub(s, height, barren, blocked, foot) {
   const amount = (s.growth ?? 74) / 100;
   if (!rockOf(s)?.scan || !amount) return null;
   const p = plate(s),
+    { tufts = 1 } = rockOf(s),
     out = [],
     cell = 0.58,
     // Somebody waters what grows along a stair.
-    steps = onStairs(s.stairs);
+    steps = onStairs(s.stairs?.filter((t) => !t.stone));
   const nx = floor(p.width / cell),
     nz = floor(p.length / cell);
   for (let j = 0; j < nz; j++)
@@ -46,7 +47,8 @@ export function growScrub(s, height, barren, blocked, foot) {
         ez = (height(x, z + 0.4) - height(x, z - 0.4)) / 0.8,
         steep = hypot(ex, ez);
       const kept = steps(x, z, 2.4);
-      if (steep > (kept ? 4 : 1.7)) continue;
+      // Between upright beds plants climb where no hill would hold them.
+      if (steep > (kept ? 4 : tufts > 1 && rise > 6 ? 3.4 : 1.7)) continue;
       const wide = groundNoise(0.11 * x, 0.11 * z, s.seed + 31),
         near = groundNoise(0.37 * x, 0.37 * z, s.seed + 57),
         kin = groundNoise(0.17 * x + 40, 0.17 * z, s.seed + 83);
@@ -61,8 +63,10 @@ export function growScrub(s, height, barren, blocked, foot) {
         scale *= 0.8;
       } else if (cracked) {
         // On the rock plants keep to the ledges that hold some earth, together.
-        const ledge = steep < 0.95 && near + 0.6 * wide > 0.04;
-        if (rand(4) > (ledge ? 0.5 : 0.05) * amount) continue;
+        const ledge =
+          steep < (tufts > 1 ? 1.5 : 0.95) &&
+          near + 0.6 * wide > (tufts > 1 ? -0.25 : 0.04);
+        if (rand(4) > (ledge ? 0.5 : 0.05) * amount * tufts) continue;
         kind = [4, 5, 6, 5, 3, 1, 5, 0][floor(8 * rand(6))];
         scale *= ledge ? 0.78 : 0.6;
       } else if (rand(4) > cover) {
