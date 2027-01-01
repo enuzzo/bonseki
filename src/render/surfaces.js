@@ -1,12 +1,12 @@
-// Nineteen photographed surfaces that every built thing and every rock can wear.
+// Twenty photographed surfaces that every built thing and every rock can wear.
 // They say how a point differs from its surroundings, not what colour it is:
-// a green wall and a pink one share one plaster. Three are scans from Poly Haven
+// a green wall and a pink one share one plaster. Some are scans from Poly Haven
 // (CC0). Made by tools/surfaces.py.
 import * as T from "three";
 import colourURL from "./surfaces/colour.webp";
 import reliefURL from "./surfaces/relief.webp";
 
-const LAYERS = 19;
+const LAYERS = 20;
 function stack(data, side) {
   const t = new T.DataArrayTexture(data, side, side, LAYERS);
   t.colorSpace = T.SRGBColorSpace;
@@ -76,16 +76,17 @@ export function surfaces(arrived) {
 // boards, 10 a weathered boardwalk, 11 bark of a cherry, 12 the stains of a
 // canal wall, which hang from the coping and repeat only sideways, 13 what rain
 // has written on a house wall, 14 sprayed stucco, 15 blackened boards under
-// battens, 16 corrugated iron, 17 glazed tiles, 18 cedar planks. From 15 on the
-// pattern has a step of its own and is never mixed with itself.
+// battens, 16 corrugated iron, 17 glazed tiles, 18 cedar planks,
+// 19 pavement slabs, six by six. From 15 on the pattern has a step of its own
+// and is never mixed with itself.
 export const skin = `
 #ifndef SKIN
 #define SKIN
 uniform highp sampler2DArray skins;
 uniform float skinned;
 // Metres that one square covers, and how deep its relief goes.
-const float skinSpan[19]=float[19](1.6,1.2,1.,.6,1.5,1.5,1.2,.8,2.1,1.8,.74,1.1,4.6,3.,1.8,1.82,2.7,.95,1.13);
-const float skinDeep[19]=float[19](.0045,.0035,.0045,.0025,.006,.0035,.011,.0009,.014,.008,.006,.007,0.,0.,.006,.016,.02,.005,.005);
+const float skinSpan[20]=float[20](1.6,1.2,1.,.6,1.5,1.5,1.2,.8,2.1,1.8,.74,1.1,4.6,3.,1.8,1.82,2.7,.95,1.13,1.8);
+const float skinDeep[20]=float[20](.0045,.0035,.0045,.0025,.006,.0035,.011,.0009,.014,.008,.006,.007,0.,0.,.006,.016,.02,.005,.005,.007);
 // Two different places of the same photograph, taking turns along a slow
 // drift, so that no stain comes back every metre and a half.
 vec4 skinRead(vec2 uv,float layer,float drift,vec2 dx,vec2 dy){
@@ -136,6 +137,17 @@ vec4 skinRound(vec3 p,vec3 n,int layer){
     +w.y*textureGrad(skins,vec3(q.xz+.37,l),dx.xz,dy.xz)
     +w.z*textureGrad(skins,vec3(q.xy+.71,l),dx.xy,dy.xy);
   return vec4(mix(vec3(1.),c.rgb*2.,skinned),skinDeep[layer]*skinned*(c.a-.5));
+}
+// Slabs of thirty centimetres laid along a street: each place takes one of the
+// thirty-six of the scan, so the pavement never repeats. The last number is a
+// chance of its own for every slab.
+vec4 slabs(vec2 metres,vec2 dx,vec2 dy,out float chance){
+  vec2 at=metres/.3,cell=floor(at);
+  vec3 r=fract(cell.xyx*vec3(.1031,.103,.0973)); r+=dot(r,r.yzx+33.33);
+  chance=fract((r.x+r.y)*r.z);
+  vec2 one=floor(6.*fract((r.xx+r.yz)*r.zy));
+  vec4 c=textureGrad(skins,vec3((one+at-cell)/6.,19.),dx/1.8,dy/1.8);
+  return vec4(mix(vec3(1.),c.rgb*2.,skinned),skinDeep[19]*skinned*(c.a-.5));
 }
 // On the ground, where the caller already knows the derivatives.
 vec4 skinFlat(vec2 metres,vec2 dx,vec2 dy,int layer,float drift){

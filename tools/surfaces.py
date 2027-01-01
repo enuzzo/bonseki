@@ -19,9 +19,10 @@ from PIL import Image
 # In the order of src/render/surfaces.js.
 NAMES = "intonaco legno pietra terracotta asfalto cemento roccia metallo terreno".split()
 SCANS = "wood_textured_concrete wood_planks_grey sakura_bark".split()
-# After the canal wall: a wall under the rain, sprayed stucco, blackened boards, iron, tiles, cedar.
+# After the canal wall: a wall under the rain, sprayed stucco, blackened boards, iron, tiles, cedar, pavement slabs.
 WALLS = "white_stucco_02 japanese_wooden_wall corrugated_iron_02".split()
 BOARDS = ["japanese_cedar_planks"]
+GROUND = ["concrete_pavement_02"]
 SIDE = 1024
 BAND = 0.2  # how much of the picture is spent on closing it
 
@@ -198,6 +199,7 @@ def main(folder, out="src/render/surfaces"):
     pairs += [scanned(Path(folder), n) for n in WALLS]
     pairs.append(tiles(Path(folder) / "piastrelle.png"))
     pairs += [scanned(Path(folder), n, 0.4) for n in BOARDS]
+    pairs += [scanned(Path(folder), n) for n in GROUND]
     # Two columns, read downwards: a WebP ends at 16383 pixels.
     if len(pairs) % 2:
         pairs.append([np.full_like(p, 128) for p in pairs[0]])

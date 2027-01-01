@@ -765,9 +765,9 @@ export function stone(u) {
       float kerb=1.-smoothstep(.082,.106+px,abs(margin+.031));
       float edge=(1.-smoothstep(.016,.039+px,abs(abs(margin+.031)-.103)));
       float sidewalk=1.-smoothstep(-.128,-.106+px,margin);
-      vec2 blocks=vec2(station*1.72,margin*3.4);
-      vec2 joint=abs(fract(blocks+.5)-.5);
-      float seam=(1.-smoothstep(.026,.062,min(joint.x,joint.y)))*(1.-smoothstep(.096,.49,length(fwidth(blocks))));
+      vec2 along=vec2(cos(theta),sin(theta)),across=vec2(-along.y,along.x);
+      float odd;
+      vec4 paved=slabs(vec2(station,margin+.128),vec2(dot(beachDx,along),dot(beachDx,across)),vec2(dot(beachDy,along),dot(beachDy,across)),odd);
       float film=.33*grit.b+.39*grains.g+.18*c+.1*a;
       vec3 binder=texture2D(noiseMap,q*.372).rgb;
       float pits=smoothstep(.64,.88,binder.r+.116*(grit.r-.5));
@@ -780,15 +780,15 @@ export function stone(u) {
       vec4 slab=skinFlat(q,beachDx,beachDy,5,b);
       road*=tar.rgb;
       road=mix(road,vec3(.645,.623,.549)*(.44+.95*film),line*smoothstep(.225,.52,film));
-      road=mix(road,vec3(.214,.194,.168)*(.46+.83*film)*(1.-.56*seam),sidewalk);
+      road=mix(road,vec3(.2,.186,.166)*(.72+.42*film)*(.88+.24*odd),sidewalk);
       road=mix(road,vec3(.24,.24,.25)*(.62+.76*film),kerb);
-      road*=mix(vec3(1.),slab.rgb,max(sidewalk,kerb));
+      road*=mix(mix(vec3(1.),slab.rgb,kerb),paved.rgb,sidewalk);
       road*=1.-.71*edge;
       road*=wear*(1.-.32*cracks*kerb)*(1.-.48*rain);
       diffuseColor.rgb=mix(diffuseColor.rgb,road,surface);
       gutter=surface*(1.-smoothstep(.06,.62,margin))*smoothstep(-.3,.1,margin);
-      detailHeight=mix(detailHeight,.009*film+.003*binder.r-.014*edge+.014*kerb+.019*sidewalk-.014*seam*sidewalk
-        +1.6*mix(tar.a,slab.a,max(sidewalk,kerb)),surface);
+      detailHeight=mix(detailHeight,.009*film+.003*binder.r-.014*edge+.014*kerb+.019*sidewalk
+        +1.6*mix(mix(tar.a,slab.a,kerb),paved.a,sidewalk),surface);
       litSand=mix(litSand,1.,surface);
       sandGlaze*=1.-surface;
       blade*=1.-surface;
