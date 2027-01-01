@@ -3,7 +3,7 @@
 // between two tunnels, over one great arch. Fewer houses than the real one, each
 // after a real one, with its own colour. Front first, then the hill; the sea lies
 // towards +z. The village is written in metres of its own, and moved as a whole.
-import { home } from "../streets/lot.mjs";
+import { frame, home } from "../streets/lot.mjs";
 import { fromLine } from "../streets/railway.mjs";
 
 // Plaster, read on photographs in an even light.
@@ -331,14 +331,11 @@ const things = [
   ["bar_umbrella", 24.2, -23.6, 40, 0, 1, 4],
   ["bar_table", 24.3, -24.5, 10],
   ["pots_wall_b", 27, -18, -90],
-  ["pots_wall_a", 23.5, -27.6, 90],
   // Where it ends, a door among flowers.
   ["oleander_a", 24, -38.3, 40, 0, 0.8],
   ["lemon_tree_a", 27.2, -38.2, 0, 0, 0.55],
   ["pots_wall_a", 26.9, -36.6, -90],
   ["pots_wall_b", 23.6, -34.6, 90],
-  ["pots_wall_b", 27.3, -23.4, -90],
-  ["pots_wall_a", 27, -30.4, -90],
   // What fishermen leave about: nets to mend, paint for the upturned boat.
   ["net_heap_a", 21.2, -0.6, 40],
   ["crates_a", 22.3, 1.1, 10],
@@ -390,6 +387,42 @@ const things = [
   ["bar_table", 37.9, 17.3, 80],
   ["bar_table", 36.3, 20.2, 10],
 ];
+// What people leave at their doors, by house: [house, thing, metres along its front
+// from the middle, metres out of the wall, lift, turn]. On a lane that climbs, what
+// is long goes a little into the ground at its upper end, as if it had been wedged.
+const doorsteps = [
+  // The terrace of the red one, level and in the sun: a bicycle, the fruit
+  // seller and a chair to wait for customers.
+  [0, "bicycle", -2.9, 0.32],
+  [0, "lemon_crates", 3.1, 0.38],
+  [0, "greens_crates", 3.2, 1.1, 0, 4],
+  [0, "straw_chair_b", 2.15, 1, 0, -28],
+  [1, "door_mat_shoes", -1.1, 0.75, 0, 8],
+  // A bench before the orange one, where the same cat sleeps every day.
+  [2, "door_bench", -1.75, 0.3],
+  [2, "cat_asleep", -1.72, 0.34, 0.45, 25],
+  [2, "hand_cart", 0.1, 1.5, 0, 6],
+  [3, "cat_loaf", -0.3, 1.2, 0, 50],
+  [4, "meter_boxes", -0.55, 0.01, 1.5],
+  // Up the street, one thing at a door, where the front leaves room for it.
+  [7, "wine_crates", 1.56, 0.3, -0.05],
+  [10, "straw_chair_a", 1.45, 0.4, -0.03, 15],
+  [11, "cat_sitting", 1.4, 0.7, 0, 30],
+  [12, "wine_crates", 1.56, 0.3, -0.05],
+  [13, "harvest_basket", -1.25, 0.32, -0.03],
+  [13, "letter_boxes", 1.42, 0.01, 1.5],
+  [14, "house_shrine", 0.4, 0.01, 2],
+  [16, "broom_bucket", -1.45, 0.3],
+  [16, "letter_boxes", 1.55, 0.01, 1.5],
+  [17, "straw_chair_a", -1.3, 0.4, -0.04, -15],
+];
+const atDoors = (list) =>
+  doorsteps.map(([k, name, along, out, lift = 0, turn = 0]) => {
+    const h = list[k],
+      [x, z] = frame(h).world(along, h.d / 2 + out),
+      round = (n) => Math.round(100 * n) / 100;
+    return [name, round(x), round(z), h.angle + turn, lift];
+  });
 
 // Where the middle of the village stands on the plate: it leaves room on the right.
 const SHIFT = -30;
@@ -546,6 +579,7 @@ export const riomaggiore = () => ({
   })),
   things: [
     ...things.map(([name, x, ...rest]) => [name, moved(x), ...rest]),
+    ...atDoors(houses().map((h) => ({ ...h, x: moved(h.x) }))),
     ...cove,
     // The pines beside the last house, as on the real hill.
     ["umbrella_pine_a", moved(-12.5), -22, 15, 0, 1.05],

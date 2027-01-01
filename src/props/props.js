@@ -45,6 +45,8 @@ import boatsColour from "./boats-colour.webp";
 import boatsRelief from "./boats-relief.webp";
 import quaysideColour from "./quayside-colour.webp";
 import quaysideRelief from "./quayside-relief.webp";
+import doorstepColour from "./doorstep-colour.webp";
+import doorstepRelief from "./doorstep-relief.webp";
 import liguriaColour from "./liguria-colour.webp";
 import liguriaRelief from "./liguria-relief.webp";
 import linenColour from "./linen-colour.webp";
@@ -159,6 +161,11 @@ const files = {
     shapes: new URL("./quayside.bin", import.meta.url),
     colour: quaysideColour,
     relief: quaysideRelief,
+  },
+  doorstep: {
+    shapes: new URL("./doorstep.bin", import.meta.url),
+    colour: doorstepColour,
+    relief: doorstepRelief,
   },
   liguria: {
     shapes: new URL("./liguria.bin", import.meta.url),

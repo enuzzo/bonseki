@@ -76,6 +76,9 @@ front of a door has an iron rail (`rail` of a wall in `quays`). The hill is roug
   `src/plants/crevices.mjs`.
 - Boats and gear (sets `boats` and `quayside`) are worn like the walls, and no two boats that lie side by side are alike: `ashore`
   in the place puts one on its cradles. What floats needs its outline in `src/water/hulls.mjs`, or the sea is drawn inside it.
+- What people leave at their doors (set `doorstep`) is the table `doorsteps` of the place: house, thing, metres along its front and out from
+  it. `tests/unit/doorsteps-test.mjs` measures the real models, so nothing stands in a pot or a shutter. Long things want level ground: the
+  street climbs 20 cm a metre.
 
 The house at Big Sur is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones
 studied in the payload; enuzzo asked for it (2026-12-31) because the glass octagon of Partington Point looked like a hut. The water
@@ -168,6 +171,8 @@ materials. Rules only decide where a thing stands, how many there are, how it is
 - Places to come (enuzzo, 2026-12-31): a petrol station in the middle of nowhere, in the desert, and new houses for the
   village on the river. Each starts from a real, hand-built diorama, chosen and archived with maker and source: its
   quality and its composition have already been proved by someone. No hurry: few things, done well.
+- A street lamp in falling snow is kept for later (enuzzo, 2027-01-01, "bellissima"): `traguardi/neve-ginzan/` in the payload, next to
+  `strada-neve/`. The candidates for the third place, with their mood pictures, are in `traguardi/terzo-luogo/`.
 - Weather leaves traces (enuzzo, 2026-12-31). Today rain and snow fall and nothing answers. Rain should gather on roofs and
   run off the eaves and down the gutters, make rivulets and puddles in the street, ring the water it falls on, and leave
   things wet for a while; snow should settle, slide and melt into drips. One chain of cause and effect, not separate
