@@ -50,9 +50,10 @@ void main(){
   ivec2 tile=at/n;
   vec2 cell=vec2(at-tile*n)+.5;
   float k=float(tile.x+tile.y*${ACROSS});
+  // The survey from above looks at the plate with z turned over.
   vec3 p=vec3((cell/probeCells.xy-.5)/plateSpan.zw,0.).xzy;
   p.y=riseOf(k);
-  float ground=roofAt(snowMap,plateUV(p.xz));
+  float ground=roofAt(snowMap,plateUV(vec2(p.x,-p.z)));
   // A point inside the hill or a house knows nothing.
   float valid=step(ground,p.y+.02);
   vec4 open=vec4(0.);
@@ -70,7 +71,7 @@ void main(){
     for(int j=0;j<STEPS;j++){
       t=next;
       vec3 q=p+d*t;
-      vec2 uv=plateUV(q.xz);
+      vec2 uv=plateUV(vec2(q.x,-q.z));
       if(q.y>top||any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))break;
       if(roofAt(snowMap,uv)>q.y){
         vec3 light=landed(q,before,t*(1.-1./grow));

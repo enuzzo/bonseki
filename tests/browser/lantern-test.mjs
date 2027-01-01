@@ -72,8 +72,10 @@ await inspectSet(
     );
     await slider("Ombre vicine").fill("0");
     const flat = await sample();
+    // The rail stands among things that shade it. The plaster marked as unlit
+    // does not: what is near sends it light too, and the two nearly cancel out.
     assert(
-      flat.paper > oldWood.paper && flat.unlit > oldWood.unlit,
+      flat.paper > oldWood.paper && flat.rail > oldWood.rail + 2,
       "Contatti invariati",
     );
     await slider("Ombre vicine").fill("82");
