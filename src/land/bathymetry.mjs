@@ -1,5 +1,6 @@
 import { reliefAt, groundNoise } from "./landform.mjs";
 import { cutting } from "../streets/stairs.mjs";
+import { bedded } from "../streets/railway.mjs";
 const { sin, cos, hypot, min, max, exp } = Math;
 export function elevation(s, x, z) {
   const k = s.seed * 1.35;
@@ -91,6 +92,7 @@ export function elevation(s, x, z) {
       (s.bankRelief / 100) *
       (0.124 * ridges + 0.097 * folds + 0.074 * clods);
   }
+  y = bedded(s.railway, x, z, y);
   // A stair is cut into the slope.
   return s.stairs?.length ? min(y, cutting(s, x, z)) : y;
 }

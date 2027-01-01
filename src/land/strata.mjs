@@ -135,7 +135,7 @@ export function layBeds(s, p, record, under, ceiling, spared) {
       name[j * nx + i] = P.length / 3;
       P.push(x, y, z);
       U.push(m / span, v);
-      T.push(square, 0.5 + 0.5 * groundNoise(m * 2.1, 11, s.seed));
+      T.push(square, along(joints, x0, y0, z0) / span);
     }
   for (let j = 0; j < nz - 1; j++)
     for (let i = 0; i < nx - 1; i++) {

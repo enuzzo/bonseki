@@ -11,6 +11,7 @@ import { facesOf } from "./scans.mjs";
 import { bookOf, layBeds } from "./strata.mjs";
 import { reach, basin } from "../buildings/coast-house.mjs";
 import { clearance, onStairs } from "../streets/stairs.mjs";
+import { loading } from "../streets/railway.mjs";
 const { abs, ceil, cos, floor, hypot, max, min, round, sin, PI } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
 const smooth = (a, b, v) => {
@@ -102,7 +103,7 @@ export function clad(s, height, blocked = () => false, spared) {
   const flight = onStairs(s.stairs);
   // How high rock may stand here, or Infinity far from any wall.
   function ceiling(x, z) {
-    let top = clearance(s, x, z);
+    let top = min(clearance(s, x, z), loading(s.railway, x, z));
     for (const { h, local, y } of homes) {
       const [a, b] = local(x, z);
       const away = hypot(max(0, abs(a) - h.w / 2), max(0, abs(b) - h.d / 2));

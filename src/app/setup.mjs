@@ -81,6 +81,8 @@ export const initial = {
   houses: [],
   // Flights of steps down a slope, see src/streets/stairs.mjs.
   stairs: [],
+  // A railway between two tunnels, see src/streets/railway.mjs.
+  railway: null,
   template: defaultHome,
   litRooms: 85,
   lanterns: 85,

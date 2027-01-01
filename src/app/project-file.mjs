@@ -3,6 +3,7 @@ import { initial, springLimit } from "./setup.mjs";
 import { distances, pitches, plate, sides } from "../land/plate.mjs";
 import { home } from "../streets/lot.mjs";
 import { stairLimit } from "../streets/stairs.mjs";
+import { archLimit } from "../streets/railway.mjs";
 import { films } from "../render/film.mjs";
 import { distance } from "../streets/ways.mjs";
 import { stand, closest, macroStart } from "../render/optics.mjs";
@@ -176,6 +177,44 @@ function flight(f, p) {
     points,
   };
 }
+function railway(f, p) {
+  check(object(f), "ferrovia");
+  const of = (v, half) => within(v, half, "ferrovia");
+  const line = {
+    y: number(f.y, 1, 60, "ferrovia"),
+    from: of(f.from, p.hx),
+    to: of(f.to, p.hx),
+    front: of(f.front, p.hz),
+    back: of(f.back, p.hz),
+    foot: number(f.foot, -30, 60, "ferrovia"),
+    tracks: list(f.tracks, 2, "ferrovia").map((z) => of(z, p.hz)),
+    arches: list(f.arches ?? [], archLimit, "ferrovia").map((a) => {
+      check(Array.isArray(a) && a.length === 3, "ferrovia");
+      return [
+        of(a[0], p.hx),
+        number(a[1], 0.5, 15, "ferrovia"),
+        number(a[2], -30, 60, "ferrovia"),
+      ];
+    }),
+  };
+  check(line.to - line.from >= 10 && line.tracks.length, "ferrovia");
+  for (const z of line.tracks)
+    check(z < line.front - 3 && z > line.back + 3, "ferrovia");
+  for (const [x, half, spring] of line.arches)
+    check(
+      x - half > line.from && x + half < line.to && spring + half < line.y,
+      "ferrovia",
+    );
+  if (f.train) {
+    check(Array.isArray(f.train) && f.train.length === 3, "ferrovia");
+    line.train = [
+      number(f.train[0], 0, line.tracks.length - 1, "ferrovia", true),
+      of(f.train[1], p.hx),
+      number(f.train[2], 0, 1, "ferrovia", true),
+    ];
+  }
+  return line;
+}
 function rock(f, p) {
   check(Array.isArray(f) && f.length === 6, "roccia");
   return [
@@ -309,6 +348,7 @@ export function readState(src) {
   out.stairs = list(src.stairs ?? [], stairLimit, "scale").map((f) =>
     flight(f, p),
   );
+  out.railway = src.railway ? railway(src.railway, p) : null;
   let length = 0;
   out.paths = unique(
     list(src.paths ?? [], room(96), "percorsi").map((way) => {

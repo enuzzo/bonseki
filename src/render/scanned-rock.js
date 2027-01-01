@@ -9,8 +9,6 @@ import macignoDetail from "../land/scans/macigno-detail.webp";
 import { tactile, rockStage } from "./material.js";
 import { winter, seasons } from "../weather/winter";
 import { skin } from "./surfaces.js";
-import { beds as book, charts } from "../land/strata.mjs";
-import { rocks as known } from "../land/lithology.mjs";
 
 const FACES = 2;
 // The photographs of each rock, and how its scans reach the colour of the site.
@@ -25,7 +23,7 @@ const rocks = {
     pictures: [macignoColour, macignoDetail],
     tone: "mix(vec3(grey)*vec3(1.05,1.,.9),stone,.6)*1.3",
     // Read in two directions, see land/strata.mjs.
-    beds: charts(known.find((r) => r?.scan === "macigno")),
+    beds: true,
   },
 };
 function sheet(data, side, beds) {
@@ -129,7 +127,7 @@ export function scannedRock(u, arrived, name = "granite") {
         // The image starts at its top row, the coordinates of a scan at the bottom.
         ${
           beds
-            ? `vec2 at=sheetUV,joint=vec2(dot(rockP,vec3(${beds[1]}))/${book.span}.,sheetUV.y);
+            ? `vec2 at=sheetUV,joint=vec2(faceTone,sheetUV.y);
         vec3 stone=texture(scan,vec3(at,mod(floor(at.x),2.))).rgb,detail=texture(scan,vec3(at,mod(floor(at.x),2.)+2.)).rgb;
         vec3 stone2=texture(scan,vec3(joint,mod(floor(joint.x),2.))).rgb,detail2=texture(scan,vec3(joint,mod(floor(joint.x),2.)+2.)).rgb;
         // Where the two meet, what stands higher covers what lies deeper.
@@ -151,7 +149,7 @@ export function scannedRock(u, arrived, name = "granite") {
         float grey=dot(stone,vec3(.3,.55,.15));
         vec3 rock=${tone};
         rock*=mix(vec3(.97,.99,1.02),vec3(1.09,.99,.9),smoothstep(.34,.68,wide.r));
-        rock*=mix(.84,1.1,smoothstep(.32,.66,wide.g))*(.93+.14*faceTone);
+        rock*=mix(.84,1.1,smoothstep(.32,.66,wide.g))*${beds ? "1." : "(.93+.14*faceTone)"};
         float salt=smoothstep(.56,.7,grain.r),pepper=smoothstep(.6,.74,grain.g);
         rock*=1.+.16*salt-.26*pepper;
         // The scan stops at a centimetre. Nearer, a photograph of stone goes on.

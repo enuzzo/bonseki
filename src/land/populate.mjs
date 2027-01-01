@@ -7,6 +7,7 @@ import { gardenShade } from "../plants/shade-trees.mjs";
 import { courtPacket } from "../buildings/courtyard.mjs";
 import { pathObstacles } from "../streets/ways.mjs";
 import { castStairs } from "../streets/stairs.mjs";
+import { castRailway, inMouth } from "../streets/railway.mjs";
 import { frame } from "../streets/lot.mjs";
 import { reach } from "../buildings/coast-house.mjs";
 import { connections } from "../streets/crossing.mjs";
@@ -112,7 +113,9 @@ export function populate({
   const foot = contactField(1024, p);
   const shadeFoot = foot.put;
   const spill =
-    s.houses?.length || s.stairs?.length ? contactField(256, p) : null;
+    s.houses?.length || s.stairs?.length || s.railway
+      ? contactField(256, p)
+      : null;
   const district = buildDistrict(
     s.houses,
     s.level,
@@ -126,6 +129,7 @@ export function populate({
     ),
   );
   district.push(...castStairs(s.stairs, surfaceAt, shadeFoot, known));
+  district.push(...castRailway(s.railway, p, surfaceAt, known, shadeFoot));
   const ways = connections(
     s,
     surfaceAt,
@@ -167,7 +171,9 @@ export function populate({
   }
   // Bare rock comes after houses and roads, which were laid on the ground as it
   // was modelled, and before everything that grows, which stands on the rock.
-  const rock = (rockOf(s)?.scan ? clad : cliff)(s, surfaceAt, blocked);
+  const rock = (rockOf(s)?.scan ? clad : cliff)(s, surfaceAt, blocked, (x, z) =>
+    inMouth(s.railway, x, z),
+  );
   if (rock.mesh) surfaceAt = rock.stand;
   if (rock.tops) breakers(rock.tops, grid, terrain, s.level, p);
   for (const { x, z, wide } of rock.rubble ?? [])

@@ -79,6 +79,7 @@ import {
   zoomDistance,
   lateralStep,
 } from "./optics.mjs";
+import { mouths } from "../streets/railway.mjs";
 import { elevation } from "../land/bathymetry.mjs";
 import { daylight, tiltDaylight } from "./daylight.mjs";
 import { projectLight } from "./lightfield.js";
@@ -1176,7 +1177,22 @@ export function oceanLab(
       edgePaint.needsUpdate = true;
     }
   }
-  let lowest = 0;
+  let lowest = 0,
+    entire = null;
+  // Where a railway goes underground the ground has a hole.
+  function openMouths() {
+    const g = bed.geometry;
+    if (entire?.g !== g) entire = { g, whole: g.index.array, holed: false };
+    const open = mouths(
+      s.railway,
+      ground,
+      (i) => positions.getY(i),
+      entire.whole,
+    );
+    if (open || entire.holed)
+      g.setIndex(new T.BufferAttribute(open ?? entire.whole, 1));
+    entire.holed = !!open;
+  }
   function rebuild() {
     // At pointerup the brush has already written the exact mesh. Replaying
     // the whole edit log and recomputing the mountain here used to stall a frame.
@@ -1206,6 +1222,7 @@ export function oceanLab(
     resurvey = true;
     bed.geometry.computeVertexNormals();
     bed.geometry.computeBoundingSphere();
+    openMouths();
     lowest = low;
     un.base.value = low - (s.slice ?? 1.6);
     const field = new Float32Array(p.count);
@@ -1772,6 +1789,7 @@ export function oceanLab(
       s.bankRelief,
       s.type,
       s.stairs,
+      s.railway,
     ]);
     if (s.type !== prior.type || s.seed !== prior.seed) autoFocus();
     if (token !== prev || s.level !== prior.level || s.marks !== prior.marks) {
