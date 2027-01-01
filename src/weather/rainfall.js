@@ -223,6 +223,8 @@ void main(){
       }
       pool=min(.82,pool*2.4)*(1.-day)*(1.-smoothstep(3.,10.,p.y));
    }
+   // A drop is a lens, not paint: it keeps little of the colour of a lamp.
+   tintRoom=mix(tintRoom,vec3(dot(tintRoom,vec3(.4,.45,.15))),.62);
    vec3 tint=mix(sky,tintRoom,pool)+vec3(1.,.84,.61)*glint;
    float visibility=smoothstep(.04,1.9,rim)*smoothstep(.0,12.,-camera.z)*
      smoothstep(0.,.39,metre*.018)*(1.-smoothstep(14.,23.,p.y));

@@ -40,7 +40,12 @@ develops, `src/render/film.mjs` holds the stocks, `src/water/reflection.mjs` blu
 - **Stop a camera that stops.** No drift, no breathing of the frame at rest. Let go while it turns, it runs on like a fluid
   head and halves its speed every 0.11 s (`src/app/coasting.mjs`); held still first, it stays put, and it
   never runs further than a third of the gesture.
-- **Grain lives in the mid-tones**, fades in white and black, and moves.
+- **Grain lives in the mid-tones**, fades in white and black, and moves, 24 times a second (`grain` in `film.mjs`).
+- **A lamp is brighter than a white wall.** Every lamp used to stop at white, a leftover of an 8-bit cache, so glow, blur
+  and reflections had nothing to work with. `blaze` in `props.js` says how far above white: a bare bulb 5, paper and
+  printed panes 1.9. Higher, an orange poster turns pink and white letters melt.
+- **The red halo is the film's**, light that bounces off its back around what burns out (`halo`, added in `printing`). It
+  has no edge of its own: if one sees a ring, it is too strong. Rain puts more stray light in the air (`veil`).
 - **`miniature` is off** in every place. It tilts the lens the other way, 5 degrees, on a table seen from above; enuzzo
   chose it and dropped it the same day, 2026-12-31. It stays as a control, and for projects saved with it.
 - **Closer means a little less in focus**, never so much that the thing one came to see goes soft.
@@ -61,7 +66,7 @@ with one number. Dust and stray light are added in linear light; `printing` mete
 
 1. The water is blurred by its own focus and then again by the lens, at the distance of its surface.
 2. A still photograph could converge over many samples of the lens; it is one frame like the others.
-3. No grain on the film stocks.
+3. Solved 2027-01-02: no grain on the film stocks.
 4. Zoom arrives eased, but the wheel starts at full speed.
 5. A pixel on an edge takes its blur from one sample out of four, so thin bright edges can still twinkle.
 6. With the whole model sharp, thin edges flicker more in motion (borgo, slow orbit: 0.54 before, 0.89 now).

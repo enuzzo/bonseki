@@ -85,6 +85,9 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   asphalt (`material.js`). Road paint stays white to the last and wears through in small hard holes, never to grey; wet, it
   stays pale while the signs reflect in the black between the stripes. Stripes and gaps of a Japanese crossing are 45 cm.
   Photographs and what they teach: `$PAYLOAD_DIR/reference/asfalto/`, pictures and prompts in `materia/strada/`.
+- Splashes of rain are beads, never crowns (enuzzo, 2027-01-02: the old ones looked "very fake"): a few, half a millimetre
+  wide, white against a lamp and nearly invisible elsewhere (`src/weather/splashes.js`). Study: `$PAYLOAD_DIR/reference/pioggia-schizzi/`.
+- At night a wet or polished thing shows the lamps more than its own paint: `src/render/gleam.mjs`, for walls and objects.
 - A wet street is not one mirror (enuzzo, 2027-01-01): metres of it drink the rain and stay a dull grey, others hold it and
   reflect with a clear edge (`heldWater` in `src/water/swash.js`). A single stone never takes the red of a sign: it glints
   almost white.

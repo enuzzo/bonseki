@@ -453,6 +453,21 @@ function quay(g, state, q, r, bed, valid, clear, foot, road, views) {
             stone,
             0x39362f,
           );
+          // A course of setts closes the ground left bare between the slabs of
+          // the walk and the coping.
+          const setts = max(1, round(len / 0.43));
+          for (let j = 0; j < setts; j++)
+            g.box(
+              s * (r + 1.6),
+              -0.02 + 0.004 * sin(j * 7.3),
+              ((j + 0.5) * len) / setts,
+              0.37,
+              0.1,
+              len / setts - 0.012,
+              MAT.cutStone,
+              blocks[(j * 5 + 1) % blocks.length],
+              0.86,
+            );
           for (let i = 0; i < 5; i++) {
             const cap = !i;
             const depth = cap ? 0.884 : 0.395,

@@ -8,6 +8,7 @@ import { airborne } from "../air/plumes";
 import { arcadeScreens } from "../shops/arcade-screens";
 import { litPlane } from "../render/lit-plane";
 import { lampLit } from "../render/lamps.js";
+import { gleamGLSL } from "../render/gleam.mjs";
 import { snowSheet, blanketMaterial } from "../weather/roof-snow.mjs";
 import { winter, seasons } from "../weather/winter";
 import { thinOut } from "../render/farDetail.js";
@@ -437,7 +438,7 @@ const storefront = `
     vec3 graphic=texture2D(lettersMap,uv/vec2(8.,${kanbanRows}.)).rgb;
     float edge=clamp(min(min(faceUV.x,faceUV.y),1.-max(faceUV.x,faceUV.y))*22.,0.,1.);
     vec3 lit=outgoingLight+diffuseColor.rgb*pool;
-    outgoingLight=graphic*(kind==21.?(.21*lit+diffuseColor.rgb*(1.11+.615*edge)*ignition*lanterns+lit*daylight):lit+.06*ignition);
+    outgoingLight=graphic*(kind==21.?(.21*lit+diffuseColor.rgb*(1.5+.85*edge)*ignition*lanterns+lit*daylight):lit+.06*ignition);
     if(kind==21. && (key<32. || key>=76.)) {
       // The casing occludes the edges of the diffuser. Placed behind it
       // the tubes have finite length. Front glazing catches a low,
@@ -547,7 +548,7 @@ const storefront = `
                  .24*smoothstep(.979,.997,radial));
     outgoingLight=mix(.33*(outgoingLight+diffuseColor.rgb*pool)+.24*diffuseColor.rgb,vinyl,smoothstep(.296,.339,radial));
  }else if(kind==22.||kind==25.){
-    outgoingLight+=diffuseColor.rgb*(kind==22.?2.56:1.24)*ignition*lanterns;
+    outgoingLight+=diffuseColor.rgb*(kind==22.?5.6:2.7)*ignition*lanterns;
  }else if(kind==68.){
     // Printed paper over a wooden frame, with one bulb in the middle.
     vec2 uv=faceUV.xy;
@@ -611,6 +612,11 @@ const storefront = `
     vec3 source=pool/(vec3(1.)+.83*pool);
     float glint=(polished?.248:.053)+.106*slick;
     outgoingLight+=source*(highlight*glint+rim*rim*(.015+.054*slick)+lip*(.057+glint*.52));
+    // Rain on a wall is a skin of water with dry islands: where it holds, the
+    // lamps of the street run down it.
+    float skinned_=wetWeather*smoothstep(-.35,.45,darkPat.g+.6*pat.b+.5*n.y+.25*micro.r);
+    outgoingLight+=pool*gleam(normalize(n+micro*.05),viewRay,incidentMoment*inversesqrt(depth+1e-5),
+      mix(polished?.42:.78,.3,skinned_),clamp(sqrt(depth),0.,1.),.035)*mix(polished?.8:.35,1.,skinned_);
     if(kind==26.||kind==3.||kind==4.){
       // A broken cool sky between the moving highlights of roof lights.
       float rain=wetWeather*max(n.y,0.);
@@ -1045,6 +1051,7 @@ export function facade(un, commercial = false, dryCourt = false) {
           "localFlux=irradianceAtVertex;incidentMoment=mat3(modelMatrix)*lightMoment.xyz/127.; float i=lightMoment.w; boxFace=i>0.?vec2(i==2.||i==3.?1.:0.,i>=3.?1.:0.):vec2(.5);faceUV=profile;",
         );
       sh.fragmentShader =
+        gleamGLSL +
         "uniform float pavingPass,mirrorLevel; uniform sampler2D lettersMap,pantryMap; varying vec3 localFlux,incidentMoment; varying vec2 boxFace;\n" +
         sh.fragmentShader.replace(
           "#include <opaque_fragment>",

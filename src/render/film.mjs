@@ -21,6 +21,10 @@ export const neutral = {
   // Added to the darkest and to the brightest tones, in display units.
   shadow: [0, 0, 0],
   high: [0, 0, 0],
+  // Light that crosses the film, bounces off its back and comes up again around
+  // what is very bright, red because the red layer is the last; and the grain.
+  halo: 0,
+  grain: 0,
 };
 
 // Sun and sky of a clear day, shared by every film.
@@ -30,6 +34,8 @@ const daylight = {
   zenith: 0xc2d9ff,
   ground: 0x9a8a74,
   curve: 2,
+  halo: 0.11,
+  grain: 0.02,
 };
 // What a place can be shot on. `film` in its state is the position here.
 export const films = [
@@ -41,6 +47,7 @@ export const films = [
     contrast: 1.3,
     saturation: 1.08,
     shadow: [0, -0.002, 0.006],
+    grain: 0.015,
   },
 ];
 export const lookOf = (film) => ({ ...neutral, ...films[film ?? 0] });
@@ -50,6 +57,7 @@ export function filmUniforms() {
     grade: { value: new Vector4(1, 1, 1, 0) },
     shadowTone: { value: new Vector3() },
     highTone: { value: new Vector3() },
+    emulsion: { value: new Vector3() }, // halo, grain, moment
   };
 }
 
@@ -62,6 +70,7 @@ export function loadFilm(uniforms, look) {
   );
   uniforms.shadowTone.value.fromArray(look.shadow);
   uniforms.highTone.value.fromArray(look.high);
+  uniforms.emulsion.value.set(look.halo, look.grain, 0);
 }
 
 // AgX (Troy Sobotka's transform, as shipped with three.js) keeps the hue of a
@@ -69,7 +78,19 @@ export function loadFilm(uniforms, look) {
 export const filmShader = `
 #include <tonemapping_pars_fragment>
 uniform vec4 grade;
-uniform vec3 shadowTone,highTone;
+uniform vec3 shadowTone,highTone,emulsion;
+float speck(vec2 p){
+  vec3 q=fract(vec3(p.xyx)*.1031);
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z)-.5;
+}
+// Clumps a pixel and a half wide, never a pattern and never the same twice.
+float grains(vec2 p,float moment){
+  p=p*.72+vec2(37.,17.)*moment;
+  vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f);
+  return mix(mix(speck(i),speck(i+vec2(1.,0.)),f.x),
+    mix(speck(i+vec2(0.,1.)),speck(i+1.),f.x),f.y)+.5*speck(p*1.9+11.);
+}
 // Compress the peak channel only, so a tint keeps its hue, then let what is far
 // above white lose colour as an overexposed film does.
 vec3 slide(vec3 v){
@@ -95,6 +116,9 @@ vec3 develop(vec3 light,vec2 at){
   float l=dot(v,vec3(.2126,.7152,.0722));
   v=l+(v-l)*grade.z;
   v+=shadowTone*(1.-smoothstep(0.,.55,l))+highTone*smoothstep(.45,1.,l);
+  // Most visible in the middle tones, gone in clear white and in deep black.
+  float seen=smoothstep(.0,.22,l)*(1.-.8*smoothstep(.45,.95,l));
+  v+=emulsion.y*seen*grains(at,emulsion.z);
   // Half a code value of noise: no bands in a dark, smooth gradient.
   float n=fract(52.9829189*fract(dot(at,vec2(.06711056,.00583715))))-.5;
   v=clamp(v+n/255.,0.,1.);

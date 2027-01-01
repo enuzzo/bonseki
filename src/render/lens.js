@@ -261,10 +261,13 @@ const printing =
   shared +
   glass +
   `
-uniform sampler2D whole,stray,meter;
+uniform sampler2D whole,stray,near,meter;
 uniform vec3 metering; // the level it aims at in stops, how far, the most
 uniform float guide,veil,falloff,slant;
 uniform vec3 reticle;
+float aimed(){
+  return clamp((metering.x-texture2D(meter,vec2(.5)).r)*metering.y,-.7,metering.z);
+}
 void main(){
   vec2 uv=gl_FragCoord.xy/res;
   vec4 pixel=texture2D(whole,uv);
@@ -272,6 +275,9 @@ void main(){
     // Some light always strays in the glass. It carries no threshold: only
     // what is far brighter than the rest is seen to glow.
     pixel=mix(pixel,texture2D(stray,uv),veil);
+    // Around what is far brighter than white the emulsion itself glows red.
+    vec3 burnt=max(texture2D(near,uv).rgb*exp2(aimed())-.55,0.)*exp2(-aimed());
+    pixel.rgb+=burnt*emulsion.x*vec3(1.,.27,.06);
     // The corners look at the iris from the side and through the barrel.
     vec2 off=(uv-.5)*vec2(res.x/res.y,1.)*slant;
     float natural=1./(1.+dot(off,off));
@@ -292,8 +298,7 @@ void main(){
   // then restore premultiplication for the browser's transparent canvas.
   vec3 light=pixel.rgb/max(.0001,pixel.a);
   if(guide<.5){
-    float stops=(metering.x-texture2D(meter,vec2(.5)).r)*metering.y;
-    light=develop(light*exp2(clamp(stops,-.7,metering.z)),gl_FragCoord.xy);
+    light=develop(light*exp2(aimed()),gl_FragCoord.xy);
   }
   gl_FragColor=vec4(light,pixel.a);
   #include <colorspace_fragment>
@@ -358,6 +363,7 @@ export function miniatureLens(renderer, un) {
     falloff: { value: 0.65 },
     slant: { value: 0 },
     stray: { value: null },
+    near: { value: null },
     veil: { value: 0.02 },
     meter: { value: null },
     metering: { value: new T.Vector3(-2.6, 0.6, 1.5) },
@@ -509,6 +515,10 @@ export function miniatureLens(renderer, un) {
     if (!guide) atmosphere.float(view, center, whole);
     const glare = atmosphere.glare(whole, x, y);
     uniforms.stray.value = glare.stray;
+    uniforms.near.value = glare.near;
+    // Wet air spreads the lamps, and the grain is new at every exposure.
+    uniforms.veil.value = 0.02 + 0.03 * (un.rain?.value ?? 0);
+    uniforms.emulsion.value.z = Math.floor(un.time.value * 24) % 977;
     uniforms.meter.value = glare.meter;
     if (guide) {
       const cursor = uniforms.reticle.value;

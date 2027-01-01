@@ -2,6 +2,7 @@
 // of photographs, and every object is drawn once for all its copies.
 import * as T from "three";
 import { winter, seasons } from "../weather/winter";
+import { gleamGLSL } from "../render/gleam.mjs";
 import { plateGLSL } from "../land/plate.mjs";
 import {
   kindOf,
@@ -86,6 +87,7 @@ const files = {
     shapes: new URL("./poles.bin", import.meta.url),
     colour: polesColour,
     relief: polesRelief,
+    blaze: 5,
     lamps: "1.",
   },
   railings: {
@@ -149,6 +151,7 @@ const files = {
     mirror: true,
     glass: "taxi_glass",
     // The bulb is white and strong, the reflector round it and the red glass less.
+    blaze: 5,
     lamps:
       "mix(.75,.16+1.25*pow(max(diffuseColor.b*1.15,0.),4.),smoothstep(.12,.3,diffuseColor.b))",
     glow: "1.,.95,.86",
@@ -235,6 +238,9 @@ export function showProps(scene, un, dress, repaint) {
         glow = "1.,.8,.55",
         mirror,
         cut = leaves,
+        // How far above a white wall a lit lamp stands: a bare bulb burns out on
+        // film, paper keeps its ribs and a printed pane its colours.
+        blaze = 1.9,
       } = f,
       relief = { value: null },
       room = mirror ? mirrorUniforms() : null;
@@ -262,6 +268,7 @@ export function showProps(scene, un, dress, repaint) {
       s.fragmentShader =
         winter +
         plateGLSL +
+        gleamGLSL +
         `varying vec3 propP; varying float propUp; uniform sampler2D relief,spillMap; uniform highp sampler3D streetGlow; uniform float naturalLight,rooms,rain,paperLit,sea;
         vec3 reliefNormal(vec3 p,vec3 N,vec2 uv,vec2 lean){
           vec3 a=dFdx(p),b=dFdy(p); vec2 c=dFdx(uv),d=dFdy(uv);
@@ -354,9 +361,15 @@ export function showProps(scene, un, dress, repaint) {
               totalEmissiveRadiance+=matter*(flux*.75+dot(flux,vec3(.12,.17,.07)))
                 *(.3+.7*max(0.,dot(way,from)))*(.5+.9*sqrt(max(flux.r,max(flux.g,flux.b))))
                 *rooms*paperLit*(1.-smoothstep(.05,.84,naturalLight))*(1.-smoothstep(cells-1.5,cells,h));
+              // The same lamps again, as the wet or polished skin of the thing shows them.
+              vec3 towards=normalize(cameraPosition-propP);
+              float agree=clamp(length(from),0.,1.);
+              vec3 skin=mix(vec3(${leaves ? ".5" : "1."}),25.*diffuseColor.rgb,metalnessFactor);
+              totalEmissiveRadiance+=skin*flux*gleam(way,towards,normalize(from+vec3(0.,1e-3,0.)),max(.16,roughnessFactor),agree,.04)
+                *rooms*paperLit*(1.-smoothstep(.05,.84,naturalLight))*(1.-smoothstep(cells-1.5,cells,h));
             }
             // The glass and the paper of a lamp, lit from inside.
-            ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(${glow})*smoothstep(.965,.99,fine.b)*min(paperLit,1.)*rooms*(1.-smoothstep(.05,.84,naturalLight))*1.5;
+            ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(${glow})*smoothstep(.965,.99,fine.b)*min(paperLit,1.)*rooms*(1.-smoothstep(.05,.84,naturalLight))*${blaze.toFixed(2)};
           }`,
           );
     };

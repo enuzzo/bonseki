@@ -368,7 +368,11 @@ export function air(renderer, un, shared) {
         draw(growing, up[i]);
         from = up[i];
       }
-      return { stray: from.texture, meter: meter.texture };
+      return {
+        stray: from.texture,
+        near: down[2].texture,
+        meter: meter.texture,
+      };
     },
     // Into the light of the picture, each with its own defocus.
     float(view, centre, picture) {
