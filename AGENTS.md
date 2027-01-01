@@ -175,6 +175,8 @@ repository first, then the art.
 - `npm test`: every model test, about 10 seconds. `npm test -- reef fish` runs only the names that match.
 - `npm run verifica`, after staging: rebuilds the site and compares it with `docs/` byte for byte. A pure refactor must leave
   it green without running `npm run sito`.
+- Run `npm run build` before any browser test: most of them read `dist/`, and with a stale one they pass without having
+  seen the change (2026-12-31: a whole evening of green checks on an old build).
 - `tests/browser/` opens a real Chrome through `tests/support/browser-test.mjs`, which owns and removes its profile. One at
   a time: they share the GPU. Some expect the development server on port 5186 (`grep -l 5186 tests/browser/*`).
 - A change to the look is judged on frames from the engine, same pose and light, before and after, in motion too. State
