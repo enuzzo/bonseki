@@ -16,6 +16,8 @@ import railingsColour from "./railings-colour.webp";
 import railingsRelief from "./railings-relief.webp";
 import roadsideColour from "./roadside-colour.webp";
 import roadsideRelief from "./roadside-relief.webp";
+import vendingColour from "./vending-colour.webp";
+import vendingRelief from "./vending-relief.webp";
 import clothsColour from "./cloths-colour.webp";
 import clothsRelief from "./cloths-relief.webp";
 import dairyColour from "./dairy-colour.webp";
@@ -70,6 +72,13 @@ const files = {
     // The window of a drinks machine: cool, and brighter than any lantern.
     lamps: "1.1",
     glow: ".93,.98,1.",
+  },
+  vending: {
+    shapes: new URL("./vending.bin", import.meta.url),
+    colour: vendingColour,
+    relief: vendingRelief,
+    lamps: ".8",
+    glow: ".97,.98,.96",
   },
   cloths: {
     shapes: new URL("./cloths.bin", import.meta.url),

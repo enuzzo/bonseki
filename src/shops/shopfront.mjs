@@ -17,7 +17,8 @@ import {
   iron,
   brass,
   label,
-  drinks,
+  vending,
+  machineFor,
   crate,
   board,
   condenser,
@@ -380,9 +381,9 @@ export function storefront(g, h, k, site) {
             1,
             g.random(),
           );
-        else drinks(g, -s * (a - 0.552), foot, 0.365, true);
+        else vending(g, machineFor(t, v), foot, -s, a - 0.08);
       } else if (t === 6 || (t === 1 && v % 4 === 2)) {
-        drinks(g, -s * (a - 0.568), foot, 0.369, t === 3 || v % 3 === 1);
+        vending(g, machineFor(t, v), foot, -s, a - 0.08);
       } else if (v % 2 || t === 4) {
         g.object("door_pots_a", -s * (x - 0.12), foot, 0.42, 0, 1, g.random());
       } else if (t === 2) {
@@ -409,8 +410,18 @@ export function storefront(g, h, k, site) {
       if (h.corner)
         g.at(s * a, foot, -0.595 * h.d, PI * 0.5 * s, () => {
           if (t === 3 || v % 3 === 1) cycle(g, 0, 0, 0.404, 0.048);
-          else if (v % 3 === 0) drinks(g, 0, 0, 0.369, t === 1);
-          else g.object("door_pots_a", 0, 0, 0.3, 0, 1.1, g.random());
+          else if (v % 3 === 0) {
+            vending(g, machineFor(t, v, true), 0);
+            g.object(
+              t % 2 ? "bin_orange" : "bin_double",
+              0.82,
+              0,
+              0.26,
+              0.1 * (g.random() - 0.5),
+              0.93,
+              g.random(),
+            );
+          } else g.object("door_pots_a", 0, 0, 0.3, 0, 1.1, g.random());
         });
     }
   });

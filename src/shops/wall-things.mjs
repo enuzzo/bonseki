@@ -59,22 +59,43 @@ export function meters(g, x, y, scale, top) {
   );
 }
 
-// A drinks machine: its window is a lamp for the pavement in front.
-export function drinks(g, x, y, z, blue) {
-  g.pad(x, y, z, 0.98, 0.7, 0.95);
+// Vending machines, seven true ones: half their width, how far their middle
+// stands from the wall, and what their window sheds on the pavement.
+const machines = {
+  vending_white: [0.49, 0.365, 0xe4f1ff],
+  vending_red: [0.49, 0.365, 0xe4f1ff],
+  vending_beer: [0.535, 0.345, 0xfff0ea],
+  vending_blue: [0.465, 0.36, 0xdcecff],
+  vending_tea: [0.48, 0.36, 0xeaffea],
+  vending_tobacco: [0.42, 0.215, 0xfff1dc],
+  vending_old: [0.35, 0.31, 0xffdc9c],
+};
+// Each trade has its own, on the street and round the corner. The repairer of
+// radios has never found the time for the one that stands out of order.
+const onStreet = {
+    1: ["vending_red", "vending_old"],
+    3: ["vending_tobacco", "vending_red"],
+    6: ["vending_tea", "vending_beer", "vending_blue"],
+  },
+  atCorner = { 1: "vending_white", 4: "vending_blue", 7: "vending_tea" };
+export function machineFor(t, v, corner) {
+  if (corner) return atCorner[t] ?? "vending_white";
+  const own = onStreet[t];
+  return own[(own.length === 3 ? v : v >> (t === 1 ? 2 : 1)) % own.length];
+}
+// A machine with its back to the wall at z = 0. `edge` is how far from x = 0 its
+// outer side may reach, towards `s`; without it the machine stands at x = 0.
+export function vending(g, name, y, s = 1, edge = null) {
+  const [half, z, light] = machines[name],
+    x = edge == null ? 0 : s * (edge - half);
+  g.pad(x, y, z, 2 * half, 2 * z - 0.03, 0.95);
   g.at(x, y, z, 0, () => {
-    g.object(
-      blue ? "vending_white" : "vending_red",
-      0,
-      0,
-      0,
-      0,
-      0.93,
-      g.random(),
-    );
-    g.source(0, 1.26, 0.78, 0xe4f1ff, 1.17, 2.14);
-    g.source(0, 0.18, 0.86, 0xd8ecff, 0.48, 1.6);
+    g.object(name, 0, 0, 0, 0, 0.93, g.random());
+    if (name === "vending_old") return g.source(0, 1.44, 0.6, light, 0.42, 1.3);
+    g.source(0, 1.26, z + 0.41, light, 1.17, 2.14);
+    g.source(0, 0.18, z + 0.49, light, 0.48, 1.6);
   });
+  return x;
 }
 
 export function crate(g, x, y, z, colour) {

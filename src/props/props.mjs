@@ -90,6 +90,15 @@ export const sets = {
     "vending_red",
     "vending_white",
   ],
+  vending: [
+    "bin_double",
+    "bin_orange",
+    "vending_beer",
+    "vending_blue",
+    "vending_old",
+    "vending_tea",
+    "vending_tobacco",
+  ],
   cloths: [
     "awning_blue",
     "awning_end",

@@ -112,6 +112,8 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   `src/shops/wall-things.mjs`; every character of a sign is read before it goes in.
 - Three signs of a dairy hide in the gaps between the shops of the alleys: the studio's emblem worn like a family crest, an
   Easter egg of enuzzo's (2027-01-01). `dairy` in a house says which one hangs on its side wall. Keep them hard to find.
+- Seven vending machines, no two alike (`machineFor` in `src/shops/wall-things.mjs`): each trade has its own, and the one
+  out of order stands before the radio repairer, who never finds the time.
 - An object called `name_a` wears `name_far_a`, when the set has one, beyond `NEAR` metres from the camera. Ask for the
   light version in the brief of whatever repeats a hundred times.
 - A cherry of the canal has the foot of an old tree (`src/plants/cherry-bole.mjs`) and stands in a bed of clipped azaleas
