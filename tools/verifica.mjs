@@ -51,7 +51,7 @@ const paths = [
   /^src\/render\/skies\/[a-z]+\.webp$/,
   /^src\/render\/surfaces\/(?:colour|relief)\.webp$/,
   /^src\/land\/scans\/granite(?:\.bin|-(?:colour|detail)\.webp)$/,
-  /^src\/people\/(?:(?:woman|man|salaryman|reader|elder)\.bin|(?:woman|man|salaryman|reader|elder|umbrellas)-(?:colour|relief)\.webp|weave\.webp)$/,
+  /^src\/people\/(?:(?:woman|man|salaryman|reader|elder|cook)\.bin|(?:woman|man|salaryman|reader|elder|cook|umbrellas)-(?:colour|relief)\.webp|weave\.webp)$/,
   /^src\/props\/(?:[a-z]+\.bin|[a-z]+-(?:colour|relief)\.webp|flames\.webp)$/,
   /^src\/ultra\/(?:water|engine)\/[\w-]+\.js$/,
   /^tests\/(?:unit|browser|support)\/[\w-]+(?:\.test)?\.mjs$/,
