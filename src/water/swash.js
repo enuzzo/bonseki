@@ -157,14 +157,13 @@ vec3 reflectionOnRoad(vec3 rgb,vec3 p,float wet,vec4 grad,vec4 path,vec2 vein){
  vec3 pores=roadNoise(q,178.,grad).rgb;
  float speck=clamp(.19*fleck.g+.57*pores.b+.24*grit.b,.0,1.);
  float sparkle=smoothstep(.591,.83,speck)*nearWeight;
- float chipEdge=smoothstep(.307,.51,abs(grit.b-.51)+.38*(chip.b-.5));
  float gritLight=clamp(.31+.94*speck,.23,1.26);
  float breakage=(.305+.706*smoothstep(.023,.274,energy)+.384*smoothstep(.33,.887,energy))*gritLight;
  vec3 light=refl*F*(patches*breakage+sparkle*1.783)+sky*(.002+.015*grazing);
- light+=sparkle*(.052+.136*grazing)*vec3(.76,.88,1.)*streak;
  light*=1.+min(.0,ring)*.72;
  light+=max(.0,ring)*(.175+refl*1.37+sparkle*.091);
- float grain=(1.-.58*pool)*(.42*(fleck.r-.5)+.47*(grit.b-.5)+.16*chipEdge+.392*(pores.r-.5));
+ // The stones are in the picture of the road already: water only darkens them.
+ float grain=.16*(1.-.58*pool)*(.5*(grit.b-.5)+.3*(pores.r-.5));
  float dark=mix(.489-.243*pool,.741-.23*pool,side)+grain;
  light+=smoothstep(.379,.921,energy)*refl*nearWeight*(.089+.173*sparkle);
  vec2 taxi=underTaxi(q);

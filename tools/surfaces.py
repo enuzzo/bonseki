@@ -25,6 +25,10 @@ BOARDS = ["japanese_cedar_planks"]
 GROUND = ["concrete_pavement_02"]
 # Floors of the shops and the shutter of a closed one, with how much of their own colour they keep.
 FLOORS = {"old_wooden_floor_03": 1, "terrazzo_tiles": 1, "rounded_square_tiled_wall": 0.25, "painted_metal_shutter": 1}
+# The ground of a street, after the floors: paint worn down to the stones, cracks and trenches, rust, a coarser asphalt.
+STREET = "strada"
+RUST = ["rusty_metal_sheet"]
+COARSE = ["asphalt_pit_lane"]
 SIDE = 1024
 BAND = 0.2  # how much of the picture is spent on closing it
 
@@ -143,6 +147,38 @@ def rained(path):
     return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (127.5 * (1 - wet)).round().astype("u1")
 
 
+def paint(path):
+    """Worn road paint: every point is either paint or road. The colour keeps the
+    dirt of the paint alone; where the others hold relief, this holds the coat."""
+    im = Image.open(path).convert("RGB").resize((round(SIDE / (1 - BAND)),) * 2, Image.LANCZOS)
+    c = (np.asarray(im, float) / 255) ** 2.2
+    grey = c @ [0.3, 0.55, 0.15]
+    low, high = np.percentile(grey, 2), np.percentile(grey, 80)
+    t = np.clip((grey - low) / (high - low), 0, 1)
+    coat = np.clip((t - 0.38) / 0.16, 0, 1)
+    # Joining two edges by mixing would leave grey paint: each point takes one side.
+    def knit(a, pick):
+        n = a.shape[1]
+        band = int(n * BAND)
+        k = np.linspace(0, 1, band)[None]
+        left = k + 0.35 * (pick[:, :band] - 0.5) > 0.5
+        a = a.copy()
+        m = left[..., None] if a.ndim == 3 else left
+        a[:, :band] = np.where(m, a[:, :band], a[:, n - band :])
+        return a[:, : n - band]
+
+    noise = np.random.default_rng(3).random(grey.shape)
+    noise = soften(noise[..., None], 6)[..., 0]
+    noise = 0.5 + (noise - noise.mean()) / (5 * noise.std())
+    clean = np.where(coat > 0.9, grey, high)
+    dirt = np.clip(clean / np.median(clean), 0.6, 1.15)
+    for _ in range(2):
+        dirt, coat, noise = (knit(a, noise).T for a in (dirt, coat, noise))
+    print(f"{path.stem}: {100 * (1 - coat.mean()):.0f}% worn through")
+    ratio = np.repeat(dirt[..., None], 3, 2)
+    return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (coat * 255).round().astype("u1")
+
+
 def bands(mortar, least):
     """Middles of the runs of mortar along a line."""
     on = np.concatenate([[False], mortar, [False]])
@@ -199,7 +235,9 @@ def tiles(path, across=4, down=14):
 def main(folder, out="src/render/surfaces"):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    pairs = [sheet(Path(folder) / f"{n}.png") for n in NAMES]
+    # The asphalt of 2027 takes the place of the first one, whose stones were those of granite.
+    names = [f"{STREET}/asfalto-vecchio" if n == "asfalto" else n for n in NAMES]
+    pairs = [sheet(Path(folder) / f"{n}.png") for n in names]
     pairs += [scanned(Path(folder), n) for n in SCANS]
     pairs.append(stains(Path(folder) / "colature.png"))
     pairs.append(rained(Path(folder) / "pioggia.png"))
@@ -208,6 +246,10 @@ def main(folder, out="src/render/surfaces"):
     pairs += [scanned(Path(folder), n, 0.4) for n in BOARDS]
     pairs += [scanned(Path(folder), n) for n in GROUND]
     pairs += [scanned(Path(folder), n, hue) for n, hue in FLOORS.items()]
+    street = Path(folder) / STREET
+    pairs += [paint(street / "vernice.png"), sheet(street / "crepe.png")]
+    pairs += [scanned(Path(folder), n) for n in RUST]
+    pairs += [scanned(Path(folder), n, 0.5) for n in COARSE]
     # Two columns, read downwards: a WebP ends at 16383 pixels.
     if len(pairs) % 2:
         pairs.append([np.full_like(p, 128) for p in pairs[0]])

@@ -92,6 +92,8 @@ export const MAT = {
   terrazzo: 82,
   mosaic: 83,
   slats: 84,
+  // Sheet iron of a roof, painted once and rusting since.
+  tin: 85,
 };
 const { cos, sin, hypot, PI } = Math;
 const cross = (a, b) => [

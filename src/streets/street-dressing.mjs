@@ -543,11 +543,12 @@ function quay(g, state, q, r, bed, valid, clear, foot, road, views) {
   }
 }
 
+// Stripes of a Japanese crossing: 45 cm of paint, 45 of road, two millimetres thick.
 function zebra(g, half) {
-  const count = Math.floor((2 * (half - 0.131)) / 0.541);
+  const count = Math.floor((2 * half - 0.2 + 0.45) / 0.9);
   for (let j = 0; j < count; j++) {
-    const x = (j - (count - 1) * 0.5) * 0.541;
-    g.box(x, 0.003, 0, 0.316, 0.008, 1.485, MAT.marking, 0xd3cdbc);
+    const x = (j - (count - 1) * 0.5) * 0.9;
+    g.box(x, 0.003, 0, 0.45, 0.004, 2.4, MAT.marking, 0xd2d4d1);
   }
 }
 // Round the convex footpath, leaving both streets open. Derive a

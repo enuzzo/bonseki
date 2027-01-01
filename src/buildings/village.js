@@ -315,7 +315,7 @@ else if(kind==18.){
   shine=.042;
 }
 value*=.74+.26*smoothstep(-.1,.42,houseP.y-seaLine);
-if(rootShade>0.){
+if(rootShade>0.&&kind!=33.&&kind!=65.){
  float gap=houseP.y-seaLine-texture2D(footing,nodeUV(houseP.xz)).r;
  float toe=1.-smoothstep(.012,.173,gap+.028*pat.g);
  float diffuse=1.-smoothstep(.07,.55,gap);
@@ -334,6 +334,8 @@ else if(kind==1.||kind==14.||kind==19.||kind==30.||kind==40.){
 else if(kind==2.||kind==17.||kind==20.||kind==43.||kind==48.){wears=2;worn=kind==2.?.6:.85;}
 else if(kind==3.||kind==8.||kind==11.||kind==42.||kind==44.)wears=3;
 else if(kind==65.)wears=4;
+else if(kind==85.){wears=26;cut=faceUV.xy+key*vec2(1.3,0.);}
+else if(kind==33.){wears=24;cut=faceUV.xy+key*vec2(3.17,7.31);}
 else if(kind==10.||kind==26.||kind==32.)wears=5;
 else if(kind==7.||kind==34.)wears=7;
 else if(kind==72.){wears=5;worn=.8;}
@@ -346,8 +348,18 @@ else if(kind==75.){wears=10;cut=faceUV.xy+key*vec2(0.,7.31);}
 else if(walled){wears=int(kind)-62;cut=vec2(faceUV.x,-faceUV.y*(kind==79.?.969:1.));}
 else if(laid){wears=int(kind)-61;cut=vec2(faceUV.x,-faceUV.y);}
 vec2 lean=vec2(0.);
+// The tar around a manhole or under a pier is that of the street.
+if(kind==65.)diffuseColor.rgb=vec3(.074,.0735,.0725);
 if(wears>=0){
   vec4 seen=skinOf(cut,wears,darkPat.x+.5,lean);
+  if(kind==33.){
+    // Paint stays white to the last; where a stone has come through there is road.
+    // Each stripe has its own age, and its rim is frayed by the same stones.
+    float coat=mix(1.,skinRead(cut,24.,darkPat.x+.5,dFdx(cut),dFdy(cut)).a,skinned*(.55+.45*fract(key*7.3)));
+    vec4 under=skinFlat(houseP.xz,dFdx(houseP.xz),dFdy(houseP.xz),4,darkPat.x+.5);
+    diffuseColor.rgb=mix(vec3(.066)*under.rgb,diffuseColor.rgb*seen.rgb,coat);
+    seen.rgb=vec3(1.);value=1.;
+  }
   // The flame colours red clay; a pale or a green glaze only gets darker.
   if(kind==79.)seen.rgb=mix(vec3(dot(seen.rgb,vec3(.3,.55,.15))),seen.rgb,
     smoothstep(1.4,3.,diffuseColor.r/max(.01,diffuseColor.b)));
@@ -384,6 +396,12 @@ if(laid){
   // Feet polish the middle of a floor and leave the dust along the walls.
   shine=(kind==82.?4.2:kind==83.?3.:kind==84.?2.2:1.3)*(.75+.5*darkPat.g+.3*pat.r);
   diffuseColor.rgb*=.93+.2*darkPat.r+.16*pat.g;
+}
+if(kind==85.){
+  // Runs of rust hang from the ridge; rain leaves the whole sheet shining.
+  vec4 past=rained(faceUV.x+key*3.,faceUV.y,3.,false);
+  diffuseColor.rgb*=mix(vec3(1.),pow(past.rgb,vec3(1.3)),.55);
+  shine=mix(2.2,.7,smoothstep(.1,.5,length(past.rgb-1.)))*(1.+1.4*wetWeather);
 }
 if(quay){
   // What rain, tide and algae have written on the wall of a canal.
@@ -585,7 +603,11 @@ const storefront = `
     float sheen=max(.001,dot(normalize(n+micro*(.072+.035*slick)),halfRay));
     float highlight=pow(sheen,polished?48.:29.)*fuzz;
     outgoingLight+=surface*pool;
-    outgoingLight*=crack;
+    // Paint and tar lie level with the road: its own lamplight, no carved relief.
+    if(kind==33.||kind==65.){
+      vec4 reach=texture2D(roomPools,plateUV(houseP.xz))*ignition;
+      outgoingLight+=max(n.y,0.)*(.26*(diffuseColor.rgb*.76+.023)*vec3(1.,.47,.169)*reach.r+(.039+diffuseColor.rgb*.865)*reach.gba);
+    }else outgoingLight*=crack;
     vec3 source=pool/(vec3(1.)+.83*pool);
     float glint=(polished?.248:.053)+.106*slick;
     outgoingLight+=source*(highlight*glint+rim*rim*(.015+.054*slick)+lip*(.057+glint*.52));
@@ -619,12 +641,7 @@ const storefront = `
     }
     // A level bridge deck shares the projection and wet-film breakup of
     // the street at its abutment. Keep the curb and rail out of that pass.
-    if(kind==65.){
-      float chip=mix(1.,.98+.68*micro.g+.43*pat.r,1.-smoothstep(.049,.188,w));
-      vec3 wash=texture2D(roomPools,plateUV(houseP.xz)).gba*ignition;
-      outgoingLight=(outgoingLight+.053*wash+vec3(.004,.006,.012)*ignition)
-           *chip*(1.-.44*wetWeather);
-    }
+    if(kind==65.)outgoingLight*=1.-.48*wetWeather;
     if(kind>=32.&&kind<=34.){
       // A tiny lip of metal, polished granite or worn traffic paint
       // breaks the image on the road. No puddle grows on the fitting.
@@ -640,9 +657,7 @@ const storefront = `
         outgoingLight+=wash*mix(.017,.051,up)*(.637+.44*chipped);
         outgoingLight+=wetWeather*(.17+.59*up)*(lamp+cool)*(.036+.06*grain+.43*highlight+.26*rim*rim);
       }else if(kind==33.){
-        float missing=smoothstep(.25,.36,micro.g+.22*pat.r);
-        outgoingLight*=mix(.89,1.21*chipped,resolvedGrain)*(1.-resolvedGrain*missing*.76);
-        outgoingLight+=up*(.057+.141*chipped)*lamp;
+        outgoingLight*=1.-.12*wetWeather;
       }else{
         outgoingLight*=.74+.46*chipped;
         outgoingLight+=wash*.054*up*chipped;
@@ -1033,7 +1048,7 @@ export function facade(un, commercial = false, dryCourt = false) {
         sh.fragmentShader.replace(
           "#include <opaque_fragment>",
           storefront +
-            "\n#include <opaque_fragment>\n if(wetWeather>.0&&kind!=65.&&gl_FragColor.a>.999)gl_FragColor.a=254./255.;",
+            "\n#include <opaque_fragment>\n if(wetWeather>.0&&kind!=65.&&kind!=33.&&gl_FragColor.a>.999)gl_FragColor.a=254./255.;",
         );
     }
   };
