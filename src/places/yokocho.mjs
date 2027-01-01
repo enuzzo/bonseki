@@ -149,8 +149,19 @@ export function neonQuarter(seed = 900) {
   // beside the coffee house, the enamel disc on black boards, the plate at the
   // end of the inner alley.
   const dairy = { 18: 1, 6: 2, 15: 3 };
+  // At the ramen bar of the corner one eats and one waits for her bowl; an old
+  // customer drinks where the skewers are grilled.
+  const guests = {
+    3: [
+      [2, "salaryman"],
+      [3, "reader"],
+    ],
+    12: [[2, "elder"]],
+  };
   const houses = shops.map((h) =>
-    dairy[h.id] ? home({ ...h, dairy: dairy[h.id] }) : h,
+    dairy[h.id] || guests[h.id]
+      ? home({ ...h, dairy: dairy[h.id], guests: guests[h.id] })
+      : h,
   );
   for (let x = -21; x <= 21; x += 7)
     for (let z = -19.5; z <= 19.5; z += 6.5) {
@@ -258,6 +269,25 @@ export function neonQuarter(seed = 900) {
       sunLift: 14,
       theme: 1,
     },
+    // A taxi waits for the last guest of the izakaya, its nose to who comes down
+    // the street; the soup of the corner travels on two wheels.
+    parked: [
+      ["taxi", -9.4, -18.72, -Math.PI / 2],
+      ["scooter", -16.45, -2.84, 1.5],
+      // A regular has come to the grill on the green one. At the end of a
+      // passage one that nobody has uncovered for years, and beside it the
+      // beer that has just arrived for the noodle bar.
+      ["moped", 1.24, -15.1, 3.06],
+      ["covered", 6.27, 4.55, 3.1],
+      ["handcart", 5.93, 2.98, 2.7],
+    ],
+    // She has come out of the coffee house and stands in the lamps of the taxi;
+    // he waits by the tea machine for the rain to stop, and by a dry day he
+    // has gone home. She then keeps the sun off with a parasol of oiled paper.
+    people: [
+      ["woman", -14.3, -17.45, 2.4, "clear", "paper"],
+      ["man", -4.2, 17.5, 0.95, "cloth", "none"],
+    ],
     film: 1,
     macro: 0,
     theme: 9,

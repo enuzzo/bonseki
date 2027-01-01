@@ -429,6 +429,7 @@ export function stone(u) {
     s.uniforms.showTrack = u.showTrack;
     s.uniforms.spillMap = u.spillMap;
     s.uniforms.naturalLight = u.day;
+    s.uniforms.lampHour = u.lampHour ?? u.day;
     s.uniforms.rooms = u.litRooms;
     s.uniforms.gravelMap = u.gravelMap;
     s.uniforms.beach = u.beach;
@@ -452,7 +453,7 @@ export function stone(u) {
       tactile +
       skin +
       microRelief +
-      "uniform float hasCascade;varying float eroded,reachHeight;uniform sampler2D trackMap,footMap,rootMat,gravelMap,spillMap; uniform float coast,showTrack,occlude,naturalLight,rooms; varying vec4 paint;varying vec3 worldP;uniform float sea,biome,rain;uniform sampler2D noiseMap;\n" +
+      "uniform float hasCascade;varying float eroded,reachHeight;uniform sampler2D trackMap,footMap,rootMat,gravelMap,spillMap; uniform float coast,showTrack,occlude,naturalLight,lampHour,rooms; varying vec4 paint;varying vec3 worldP;uniform float sea,biome,rain;uniform sampler2D noiseMap;\n" +
       fallenPetal +
       petalLitter +
       noise +
@@ -739,7 +740,7 @@ export function stone(u) {
  float blade=sward*(1.-outcrop);
  detailHeight+=.0024*grains.b+.006*c+.016*b+blade*(.008*grains.g+.031*c+.048*b)
    +outcrop*stoneHeight;
- float gutter=0.;
+ float gutter=0.,tarmac=0.;
  if(showTrack>.5){
    vec4 pathData=texture2D(trackMap,plateUV(q));
    float belt=pathData.r;
@@ -784,26 +785,44 @@ export function stone(u) {
       float odd;
       vec4 paved=slabs(vec2(station,margin+.128),vec2(dot(beachDx,along),dot(beachDx,across)),vec2(dot(beachDy,along),dot(beachDy,across)),odd);
       float film=.33*grit.b+.39*grains.g+.18*c+.1*a;
+      // Asphalt is even: small stones lost in dark mortar. What tells one
+      // metre from the next is its history: a trench closed with fresher
+      // asphalt, cracks, the lane where feet and wheels have polished it.
       vec3 binder=texture2D(noiseMap,q*.372).rgb;
-      float pits=smoothstep(.64,.88,binder.r+.116*(grit.r-.5));
-      float cracks=1.-smoothstep(.0,.027+px*.017,abs(fract(.68*station+.094*grit.b+.158*b)-.5));
-      float wear=mix(.67+grit.g*.73+pits*.46,.75+.57*binder.g,sidewalk);
-      vec3 road=mix(vec3(.026,.031,.042),vec3(.113,.125,.146),film);
-      // Worn asphalt on a dry spring day is warmer and paler than at night.
-      road=mix(road,road*vec3(1.75,1.55,1.3)+.012,min(1.,petalFilm)*naturalLight);
       vec4 tar=skinFlat(q,beachDx,beachDy,4,a);
+      vec4 rough=skinFlat(q,beachDx,beachDy,27,b);
+      vec4 broken=skinFlat(q.yx,beachDx.yx,beachDy.yx,25,c);
       vec4 slab=skinFlat(q,beachDx,beachDy,5,b);
-      road*=tar.rgb;
-      road=mix(road,vec3(.645,.623,.549)*(.44+.95*film),line*smoothstep(.225,.52,film));
+      // Which side of the road: a trench must not be mirrored on the other.
+      float flank=sign(dFdx(margin)*dot(beachDx,across)+dFdy(margin)*dot(beachDy,across));
+      float plot=floor(station/5.3),within=station-5.3*plot;
+      vec4 deed=texelFetch(noiseMap,ivec2(mod(vec2(plot*7.+31.+flank*13.,plot*3.+floor(theta*9.)+40.),256.)),0);
+      vec2 cutLow=vec2(.6+1.6*deed.r,.34+.9*deed.g),cutHigh=min(cutLow+vec2(.7+2.2*deed.b,.55+1.3*deed.a),vec2(9.,1.62));
+      vec2 inCut=min(vec2(within,margin)-cutLow,cutHigh-vec2(within,margin));
+      float depthIn=min(inCut.x,inCut.y)+.012*(grit.b-.5);
+      float trench=step(.42,deed.g)*smoothstep(-px*.5,px*.5,depthIn);
+      float seam=step(.42,deed.g)*(1.-smoothstep(.006,.016+px,abs(depthIn)));
+      float bitten=smoothstep(.35,.65,a*.6+b*.4);
+      vec3 road=vec3(.074,.0735,.0725)*tar.rgb*mix(vec3(1.),broken.rgb,.25+.75*bitten);
+      road=mix(road,vec3(.047,.047,.048)*rough.rgb,trench);
+      road=mix(road,vec3(.018),seam*.8);
+      road*=.94+.12*smoothstep(.3,.9,margin);
+      float wear=mix(1.,.75+.57*binder.g,sidewalk);
+      float cracks=1.-smoothstep(.0,.027+px*.017,abs(fract(.68*station+.094*grit.b+.158*b)-.5));
+      road=mix(road,road*vec3(1.25,1.2,1.12)+.008,min(1.,petalFilm)*naturalLight);
+      vec4 coat=skinFlat(vec2(margin,station),vec2(dot(beachDx,across),dot(beachDx,along)),vec2(dot(beachDy,across),dot(beachDy,along)),24,b);
+      coat.a=texture(skins,vec3(margin,station,24.)).a;
+      road=mix(road,vec3(.64,.65,.64)*(1.+.7*rain)*coat.rgb,line*coat.a);
       road=mix(road,vec3(.2,.186,.166)*(.72+.42*film)*(.88+.24*odd),sidewalk);
       road=mix(road,vec3(.24,.24,.25)*(.62+.76*film),kerb);
       road*=mix(mix(vec3(1.),slab.rgb,kerb),paved.rgb,sidewalk);
       road*=1.-.71*edge;
       road*=wear*(1.-.32*cracks*kerb)*(1.-.48*rain);
+      tarmac=surface*(1.-sidewalk)*(1.-kerb);
       diffuseColor.rgb=mix(diffuseColor.rgb,road,surface);
       gutter=surface*(1.-smoothstep(.06,.62,margin))*smoothstep(-.3,.1,margin);
-      detailHeight=mix(detailHeight,.009*film+.003*binder.r-.014*edge+.014*kerb+.019*sidewalk
-        +1.6*mix(mix(tar.a,slab.a,kerb),paved.a,sidewalk),surface);
+      detailHeight=mix(detailHeight,mix(.009*film+.003*binder.r,.004*trench-.003*seam,(1.-sidewalk)*(1.-kerb))-.014*edge+.014*kerb+.019*sidewalk
+        +1.6*mix(mix(mix(tar.a+broken.a*bitten,rough.a,trench),slab.a,kerb),paved.a,sidewalk),surface);
       litSand=mix(litSand,1.,surface);
       sandGlaze*=1.-surface;
       blade*=1.-surface;
@@ -825,20 +844,20 @@ export function stone(u) {
  vec2 lightAtFoot=clastLight(worldP,sandSun,footprint,
     beach*occlude*resolution*(1.-smoothstep(.95,1.39,abs(h))));
  diffuseColor.rgb*=1.-occlude*pow(max(0.,occlusion),.87)*.965;
- diffuseColor.rgb*=mix(.79+.16*detail+.135*a+.106*c,.99,flake*.95);
+ diffuseColor.rgb*=mix(.79+.16*detail+.135*a+.106*c,.99,max(tarmac,flake*.95));
  diffuseColor.rgb*=1.-blade*(1.-flake)*(.33*(1.-grains.g)+.22*rain);
  `,
         )
         .replace(
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
-           if(naturalLight<.84 && rooms>.0){
+           if(lampHour<.84 && rooms>.0){
              vec4 reachLight=texture2D(spillMap,plateUV(q));
              float spill=reachLight.r;
-             float lux=rooms*(1.-smoothstep(.05,.84,naturalLight))*spill*smoothstep(-.31,.43,h);
+             float lux=rooms*(1.-smoothstep(.05,.84,lampHour))*spill*smoothstep(-.31,.43,h);
              vec3 lamps=(diffuseColor.rgb*.76+.023)*vec3(1.,.47,.169)*lux;
              if(showTrack>1.5){
-                float wetEdge=rooms*(1.-smoothstep(.05,.81,naturalLight))*smoothstep(-.19,.26,h);
+                float wetEdge=rooms*(1.-smoothstep(.05,.81,lampHour))*smoothstep(-.19,.26,h);
                 lamps=lamps*.26+reachLight.gba*(.039+diffuseColor.rgb*.865)*wetEdge;
              }
              totalEmissiveRadiance+=lamps;
@@ -868,7 +887,7 @@ export function stone(u) {
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
         normal=tactileNormal(-vViewPosition,normal,detailHeight*.82,(biome>2.5&&biome<4.5)?.71:.47);
-        normal=mineralNormal(worldP,normal,(.38+.53*outcrop+.46*blade)*(1.-.72*flake));`,
+        normal=mineralNormal(worldP,normal,(.38+.53*outcrop+.46*blade)*(1.-.72*flake)*(1.-.9*tarmac));`,
         );
   };
   return m;
@@ -1008,7 +1027,7 @@ export function surface(uniforms, side) {
  // things blur away from there.
  vec4 ring=texture2D(focusing,vec2(.5));
  float at=ring.x+ring.y;
- float strength=mirrorLens.x/(1.-mirrorLens.y*min(at+.5*mirrorLens.z,1./max(2.,1.04*mirrorLens.y)))/res.y;
+ float strength=mirrorLens.x/(1.-mirrorLens.y*min(at+.5*mirrorLens.z,1./max(mirrorLens.w,1.04*mirrorLens.y)))/res.y;
  mirrorBlur=vec3(at,mirrorLens.z,1.)*strength;
  }`,
     fragmentShader:

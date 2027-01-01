@@ -169,7 +169,7 @@ export function charcoal(g, variant) {
         i,
       );
     }
-    g.vapour(0.16, 1.145, 0.312, 0.571, 0.791);
+    g.smoke(0.16, 1.145, 0.312, "roast");
   });
 }
 

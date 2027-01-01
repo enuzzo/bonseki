@@ -24,6 +24,13 @@ develops, `src/render/film.mjs` holds the stocks, `src/water/reflection.mjs` blu
 - **Blur has a size, in per cent of the height of the frame.** Under 0.3 nobody sees it. Say the number when you propose
   a change.
 - **Focus is pulled, not switched.** It moves in 1/distance, along an S, in 0.45 to 1.1 s, and never overshoots.
+- **Whatever one clicks comes into focus**, near or far (enuzzo, 2027-01-01, clicking a lantern, then a number plate).
+  The 58 mm lens used to stop at its own focal length, six metres of model: nearer things could not be focused, and
+  asking for them blurred everything. Now it focuses like a macro lens, whose groups move inside while the frame stays.
+  The blur is set by the framing, never by how near the subject is. After any change to lens, orbit, props or glass run
+  `node tests/browser/focus-test.mjs`: fourteen clicks on things near, thin, lit, behind others and far. Every new kind of
+  thing that people will want to look at closely adds a case there.
+- **Clear glass is not in the depth**, so a click on a windscreen focuses on the seats, or on nothing if the sky is behind.
 - **One focus for everything.** Lens, water and dust read the same distance. A reflection is as far as the path of its
   light: camera to water plus water to object.
 - **Vignetting belongs to the glass.** In linear light, before the film curve, and tied to the iris: wide open it is there

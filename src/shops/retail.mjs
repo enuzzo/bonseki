@@ -1,3 +1,4 @@
+import { METEORS, ROAD, SLALOM, DROPS, SPARKS } from "./arcade-games.mjs";
 import { screen, controls, prize, capsuleStack } from "./game-cabinets.mjs";
 import { deck, displayAlbum, issue } from "./records.mjs";
 import {
@@ -137,7 +138,9 @@ export function records(g, x, foot, z, width, variant = 0) {
     g.source(0, 1.565, 0.23, 0xffd18c, 2.38, 1.54);
   });
 }
-function arcade(g, x, z, yaw, n, colour) {
+// Every cabinet has a game that suits its title: a race, a puzzle, a race.
+function arcade(g, x, z, yaw, games, colour) {
+  const n = games.length;
   g.at(x, 0, z, yaw, () => {
     for (let i = 0; i < n; i++) {
       const x = (i - (n - 1) * 0.5) * 0.81;
@@ -153,7 +156,7 @@ function arcade(g, x, z, yaw, n, colour) {
         g.box(x + s * 0.351, 1.413, 0.237, 0.051, 0.723, 0.214, metal, c);
         g.box(x + s * 0.36, 1.475, 0.351, 0.023, 0.572, 0.018, filament, t);
       }
-      screen(g, x, 32 + [7, 1, 3][i % 3]);
+      screen(g, x, 32 + [7, 1, 3][i % 3], games[i]);
       panel(g, x, 1.84, 0.319, 0.721, 0.234, machineTitle(i));
       g.box(x, 0.973, 0.461, 0.744, 0.142, 0.368, metal, iron);
       g.box(x, 0.903, 0.634, 0.725, 0.028, 0.031, filament, t);
@@ -296,7 +299,7 @@ function gamingRoom(g, h, k, back) {
       side ? left * 0.34 : 0,
       back + 0.44,
       0,
-      3,
+      [ROAD, SPARKS, SLALOM],
       [0xff4cbe, 0x5368ff, 0xd352fc],
     );
   const z = -(side || Math.min(1.59, -0.472 * back));
@@ -316,7 +319,7 @@ function gamingRoom(g, h, k, back) {
         h.corner * (a - 1.42),
         z,
         (h.corner * PI) / 2,
-        2,
+        [METEORS, DROPS],
         [0x26c4f7, 0xf537a2],
       );
   }

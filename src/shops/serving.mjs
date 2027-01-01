@@ -252,15 +252,19 @@ export function kitchen(g, h, k, t) {
   const { seats } = placesAtBar(h);
   for (const { index: j, x, stool: present } of seats) {
     if (present) stool(g, x, -0.348, cafe ? 0x924b3b : lacquer);
+    // Nobody eats noodles where there is no bowl. Who drinks holds the cup.
+    const who = present && h.guests?.find(([seat]) => seat === j)?.[1];
+    const served = who && (who !== "salaryman" || (t === 4 && j % 2 === 0));
+    if (served) g.guest(x, 0, -0.348, PI, who);
     if (cafe) {
       coffeeSet(g, x, 1.0075, ledge, h.variant + j);
     } else if (j % 2 === 0) {
       if (t === 0) yakitori(g, x, 1.0075, ledge + 0.085, h.variant + j);
       else bowl(g, x, 1.0075, ledge + 0.085, h.variant + j);
-      if (t === 4) g.vapour(x, 1.138, ledge + 0.085, 0.125, 0.31);
+      if (t === 4) g.smoke(x, 1.138, ledge + 0.085, "bowl");
     }
     if (j % 2 === 1) condiments(g, x, 1.0075, ledge - 0.09, cafe);
-    cup(g, x + 0.24, ledge + 0.13);
+    if (!served || who !== "elder") cup(g, x + 0.24, ledge + 0.13);
   }
   g.box(
     0,

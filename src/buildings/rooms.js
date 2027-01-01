@@ -229,7 +229,8 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
  vec3 byDay=byLamp*4.*toDay*toDay;
 
  // ------------------------------------------------------- who is at home
- float night=1.-smoothstep(.05,.81,daylight);
+ // In a town the lamps go by the gloom of the street, not by the clock.
+ float night=1.-smoothstep(.05,.81,lampHour);
  float home=smoothstep(.22,.26,seed);
  // Under a low sky people reach for the switch in the middle of the day: one
  // home in three when it is grey, more when it rains, hardly any in the sun.

@@ -1,6 +1,6 @@
 """Objects for src/props from a set modelled in Blender: a GLB and its atlas.
 
-    python tools/props.py <folder with set.glb, colour.png, normal.png, orm.png> <name>
+    python tools/props.py <folder with set.glb, colour.png, normal.png, orm.png> <name> [side] [metal]
 
 Writes src/props/<name>.bin (tenths of a millimetre, or as fine as the largest
 object allows, one shared atlas) and two pictures: colour, with the cut-out of
@@ -9,7 +9,9 @@ the roughness in blue. The small shadows between threads and grains go into the
 colour, where a browser reads them free. Roughness 1 is kept for the glass and
 the paper of lamps: in a set with `lamps` in props.js that is what shines at
 night, so nothing else in it may come near. A set with an emissive.png gets that
-mark from it, wherever the picture is not black.
+mark from it, wherever the picture is not black. With `metal` the relief gets an
+alpha: 1 where the thing is painted or of cloth, one half where it is bare metal
+(a browser may lose the colours under an alpha of nothing).
 """
 
 import json
@@ -22,8 +24,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 folder, name = Path(sys.argv[1]), sys.argv[2]
-# A third word is the side of the two pictures, when the atlas came larger.
-side = int(sys.argv[3]) if len(sys.argv) > 3 else None
+# A number is the side of the two pictures, when the atlas came larger.
+side = next((int(w) for w in sys.argv[3:] if w.isdigit()), None)
 out = Path(__file__).resolve().parent.parent / "src/props"
 blob = (folder / "set.glb").read_bytes()
 size = struct.unpack("<I", blob[12:16])[0]
@@ -133,6 +135,9 @@ rough = orm[..., 1]
 if (folder / "emissive.png").exists():
     glow = np.asarray(Image.open(folder / "emissive.png").convert("RGB")).max(axis=2) > 40
     rough = np.where(glow, 255, np.minimum(rough, 235))
-relief = np.dstack([normal[..., 0], normal[..., 1], rough.round().astype("u1")])
-fit(relief).save(out / f"{name}-relief.webp", quality=90, method=6)
+relief = [normal[..., 0], normal[..., 1], rough.round().astype("u1")]
+if "metal" in sys.argv[3:]:
+    relief.append((255 - orm[..., 2] / 2).round().astype("u1"))
+relief = np.dstack(relief)
+fit(relief).save(out / f"{name}-relief.webp", quality=90, method=6, exact=True)
 print(name, len(names), "objects", sum(s[1] for s in sizes) // 3, "triangles")

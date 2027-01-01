@@ -55,6 +55,25 @@ vec3 softLights(vec2 uv){
 }
 uniform mat4 streetProject;
 uniform float streetY,streetWet,time;
+uniform vec4 parkedAt[2]; uniform int parkedCount;
+// How much of a taxi is above this point, and how much of its lamps falls here.
+vec2 underTaxi(vec2 q){
+ vec2 r=vec2(0.);
+ for(int i=0;i<2;i++){
+   if(i>=parkedCount)break;
+   vec4 at=parkedAt[i]; vec2 d=q-at.xy;
+   vec2 l=vec2(at.z*d.x-at.w*d.y,at.w*d.x+at.z*d.y);
+   vec2 e=abs(l)-vec2(.7,2.15);
+   float out_=length(max(e,0.))+min(max(e.x,e.y),0.);
+   r.x=max(r.x,1.-smoothstep(-.22,.3,out_));
+   float f=l.y-2.3;
+   if(f>0.&&f<14.){
+     vec2 w=(l.x+vec2(-.57,.57))/(.3+.19*f); w*=w;
+     r.y+=(exp(-w.x)+exp(-w.y))*smoothstep(.5,3.2,f)*exp(-.24*f);
+   }
+ }
+ return r;
+}
 // In two independent scales, hit position, interval and travel speed
 // depend on the cell and impact number. Coordinates come from the road
 // surface. The ellipses therefore survive camera motion without sliding.
@@ -81,6 +100,14 @@ vec4 roadNoise(vec2 q,float k,vec4 grad){
  float f=k/256.;
  return textureGrad(noiseMap,q*f,grad.xy*f,grad.zw*f);
 }
+// How much water the road keeps here. Old asphalt drinks it where the mortar
+// has opened and holds it where wheels have closed the surface or a hollow
+// has sunk: metres of dull road, then a mirror with a clear edge.
+float heldWater(vec2 q,float margin,vec4 grad,float fine){
+ float wide=roadNoise(q,.31,grad).r,mid=roadNoise(q+vec2(37.,11.),.83,grad).g,small=roadNoise(q,2.6,grad).b;
+ float lane=exp(-pow((margin-1.05)/.34,2.));
+ return .5*wide+.3*mid+.14*small+.08*lane+.06*(fine-.5);
+}
 vec3 reflectionOnRoad(vec3 rgb,vec3 p,float wet,vec4 grad,vec4 path,vec2 vein){
  vec2 q=p.xz;
  float margin=4.6*(path.g-.5);
@@ -98,10 +125,15 @@ vec3 reflectionOnRoad(vec3 rgb,vec3 p,float wet,vec4 grad,vec4 path,vec2 vein){
  vec4 fleck=roadNoise(q,103.,grad);
  float gutter=1.-smoothstep(.072,.234,abs(margin-.175));
  float level=.52*cell.r+.27*chip.r+.096*grit.b+.114*fleck.g+.081*gutter-.091*side;
- float pool=smoothstep(.932-.549*wetness,1.077-.476*wetness,level);
+ float held=heldWater(q,margin,grad,grit.b);
+ float keeps=mix(smoothstep(.505,.565,held+.18*gutter),.55,side);
+ float pool=smoothstep(.932-.549*wetness,1.077-.476*wetness,level)*mix(.12,1.,keeps);
+ pool=max(pool,(1.-side)*smoothstep(.57,.588,held+.04*gutter)*smoothstep(.3,.8,wetness));
  float wetfilm=smoothstep(.196,.726,level);
  vec2 slope=.122*(cell.gb-.5)+.19*(chip.gb-.5)+.59*(grit.rg-.5)+.48*(fleck.br-.5);
- float rough=mix(.96,.27,pool);
+ // Under standing water the stones no longer bend the picture.
+ slope*=1.-.72*smoothstep(.6,1.,pool)*(1.-side);
+ float rough=mix(mix(1.75,.96,keeps),.2,pool);
  float ring=0.;
  float pixel=length(abs(grad.xy)+abs(grad.zw));
  float nearWeight=1.-smoothstep(.019,.087,pixel);
@@ -138,17 +170,36 @@ vec3 reflectionOnRoad(vec3 rgb,vec3 p,float wet,vec4 grad,vec4 path,vec2 vein){
  vec3 pores=roadNoise(q,178.,grad).rgb;
  float speck=clamp(.19*fleck.g+.57*pores.b+.24*grit.b,.0,1.);
  float sparkle=smoothstep(.591,.83,speck)*nearWeight;
- float chipEdge=smoothstep(.307,.51,abs(grit.b-.51)+.38*(chip.b-.5));
  float gritLight=clamp(.31+.94*speck,.23,1.26);
+ // A sparkling stone shows its lamp almost white; a dull road spreads the
+ // colour of the signs over metres, never stone by stone.
+ float lume=dot(refl,vec3(.3,.5,.2));
+ refl=mix(mix(vec3(lume),refl,.62),refl,keeps);
+ vec3 glint=mix(refl,vec3(lume)*vec3(1.,.97,.92),.7);
+ patches=mix(.34+.2*(fleck.r-.5),patches,keeps);
+ gritLight=mix(.8+.3*(speck-.4),gritLight,.35+.65*keeps*(1.-pool));
  float breakage=(.305+.706*smoothstep(.023,.274,energy)+.384*smoothstep(.33,.887,energy))*gritLight;
- vec3 light=refl*F*(patches*breakage+sparkle*1.783)+sky*(.002+.015*grazing);
- light+=sparkle*(.052+.136*grazing)*vec3(.76,.88,1.)*streak;
+ vec3 light=F*(refl*patches*breakage+glint*sparkle*mix(.5,1.2,keeps))+sky*(.002+.015*grazing);
  light*=1.+min(.0,ring)*.72;
  light+=max(.0,ring)*(.175+refl*1.37+sparkle*.091);
- float grain=(1.-.58*pool)*(.42*(fleck.r-.5)+.47*(grit.b-.5)+.16*chipEdge+.392*(pores.r-.5));
- float dark=mix(.489-.243*pool,.741-.23*pool,side)+grain;
- light+=smoothstep(.379,.921,energy)*refl*nearWeight*(.089+.173*sparkle);
- return mix(rgb,rgb*dark+light,damp);
+ // The stones are in the picture of the road already: water only darkens them.
+ float grain=.16*(1.-.58*pool)*(.5*(grit.b-.5)+.3*(pores.r-.5));
+ float dark=mix(.489+.3*(1.-keeps)-.243*pool,.741-.23*pool,side)+grain;
+ light+=smoothstep(.379,.921,energy)*nearWeight*(.089*refl*keeps+.12*glint*sparkle);
+ // Where the water has sunk in, the road is a grey, rough surface again: it
+ // takes the light of the whole street and gives it back in every direction.
+ float dull=(1.-keeps)*(1.-pool)*(1.-side);
+ vec3 around=textureLod(streetMirror,mix(rUV,vec2(.5),.25),6.).rgb;
+ around=mix(vec3(dot(around,vec3(.3,.5,.2))),around,.45);
+ light+=dull*around*(.42+1.2*rgb)*(.72+.5*(speck-.35)+.25*(fleck.r-.5));
+ vec2 taxi=underTaxi(q);
+ light*=1.-.93*taxi.x;
+ dark*=1.-.72*taxi.x;
+ // Each wet grain in the beam sends a spark to the eye, the film between
+ // them almost nothing: that is why a wet road stays black before the lamps.
+ light+=taxi.y*(1.-smoothstep(.05,.7,day))*vec3(1.,.83,.58)
+   *(.034+.11*speck+.5*sparkle+.16*max(.0,ring)+.05*patches*breakage);
+ return mix(rgb,rgb*dark+light,max(damp,.9*taxi.x));
 }`;
 export const copyWithSwash =
   canopyShade +
@@ -159,6 +210,7 @@ uniform sampler2D opaque,zbuf,froth,noiseMap,shore,travel;
 uniform vec2 res;
 uniform mat4 clipToGround;
 uniform float beach,amp,sea,inspect,spume,cloud,day,rain;
+uniform sampler2D snowMap;
 uniform vec3 sky;
 ${asphalt}
 void main(){
@@ -182,6 +234,23 @@ void main(){
     // Opaque fittings carry 254, one code outside the sunlight band.
     if(d<.999999&&abs(surface.y-streetY)<.049&&abs(255.*rgba.a-254.)>.391)
        rgba.rgb=reflectionOnRoad(rgba.rgb,surface,streetWet,grad,path,vein);
+ }
+ // The same rings on whatever else lies flat under the sky: a bonnet, a
+ // terrace, the top of a sign. The survey from above tells what is open.
+ if(rain>.0&&inspect<.5&&d<.999999){
+    vec3 X=dFdx(surface),Y=dFdy(surface),n=cross(X,Y);
+    float flat_=smoothstep(.72,.93,abs(n.y)*inversesqrt(max(1e-12,dot(n,n))));
+    float pixel=length(abs(X.xz)+abs(Y.xz)),range=distance(cameraPosition,surface);
+    float near_=(1.-smoothstep(.019,.06,pixel))*(1.-smoothstep(18.,28.,range));
+    bool road=streetWet>.0&&abs(surface.y-streetY)<.049;
+    if(!road&&flat_*near_>.01&&surface.y>sea+.06
+       &&abs(roofAt(snowMap,plateUV(vec2(surface.x,-surface.z)))-surface.y)<.05){
+       vec3 big=impact(surface.xz*3.1,pixel*3.1,1.9,1.,min(1.,rain*1.3));
+       vec3 fine=impact(surface.zx*5.3+7.,pixel*5.3,2.2,.8,min(1.,rain*1.2));
+       float ring=(big.z+fine.z)*flat_*near_;
+       rgba.rgb*=1.+.9*clamp(ring,-.8,1.6);
+       rgba.rgb+=max(0.,ring)*(sky*.03+.3*rgba.rgb);
+    }
  }
  if((rain>0. || canopyPower>0. || (beach>.5 && amp>.0)) && inspect<.5 && d<.999999){
     float h=surface.y-sea;

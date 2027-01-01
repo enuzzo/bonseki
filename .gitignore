@@ -18,6 +18,8 @@
 !/src/**/*.jsx
 !/src/**/*.css
 !/src/visit/ingresso.html
+!/src/air/bench.html
+!/src/air/plumes/*.webp
 !/src/app/houses.png
 !/src/app/plants.png
 !/src/buildings/rooms/*.webp
@@ -27,6 +29,8 @@
 !/src/land/scans/granite.bin
 !/src/land/scans/macigno.bin
 !/src/land/scans/macigno-*.webp
+!/src/people/*.bin
+!/src/people/*.webp
 !/src/props/*.bin
 !/src/props/*.webp
 !/src/land/scans/granite-*.webp
@@ -41,6 +45,7 @@
 !/tools/*.mjs
 !/tools/*.js
 !/tools/boulders.py
+!/tools/people.py
 !/tools/props.py
 !/tools/rock.py
 !/tools/rooms.py
@@ -48,6 +53,9 @@
 !/tools/scrub.py
 !/tools/skies.py
 !/tools/strata.py
+!/tools/steam.py
+!/tools/steam_light.py
+!/tools/steam_sim.py
 !/tools/surfaces.py
 !/tools/takes.py
 !/tools/twins.py
@@ -70,6 +78,7 @@
 !/public/
 /public/*
 !/public/Vita-Ignota-LICENSE.txt
+!/public/people-LICENSES.txt
 !/public/stone.glb
 !/public/luoghi/
 /public/luoghi/*
@@ -86,6 +95,7 @@
 !/docs/index.html
 !/docs/licenze.txt
 !/docs/Vita-Ignota-LICENSE.txt
+!/docs/people-LICENSES.txt
 !/docs/assets/
 !/docs/luoghi/
 !/docs/ultra/

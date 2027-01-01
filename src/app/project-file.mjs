@@ -7,6 +7,8 @@ import { archLimit, fromLine } from "../streets/railway.mjs";
 import { quayLimit } from "../streets/quay.mjs";
 import { kindOf } from "../props/props.mjs";
 import { hues } from "../props/things.mjs";
+import { vehicles } from "../streets/vehicles.mjs";
+import { carried, figures } from "../people/people.mjs";
 import { films } from "../render/film.mjs";
 import { schoolLimit, species } from "../life/schools.mjs";
 import { distance } from "../streets/ways.mjs";
@@ -120,11 +122,17 @@ function house(v, p, template = false) {
     check(h.corner !== undefined && v.corner === h.corner, "casa · angolo");
   if (Object.hasOwn(v, "shop"))
     check(v.shop === (h.shop ?? 0), "casa · negozio");
+  if (Object.hasOwn(v, "guests"))
+    check(
+      JSON.stringify(v.guests) === JSON.stringify(h.guests),
+      "casa · clienti",
+    );
   for (const k of Object.keys(h)) {
     if (template && ["x", "z", "id"].includes(k)) {
       delete h[k];
       continue;
     }
+    if (k === "guests") continue;
     check(v[k] === h[k], "casa · " + k);
   }
   if (!template) {
@@ -496,6 +504,23 @@ export function readState(src) {
   out.things = list(src.things ?? [], room(300), "oggetti").map((f) =>
     thing(f, p),
   );
+  out.parked = list(src.parked ?? [], 24, "veicoli").map((v) => {
+    check(Array.isArray(v) && vehicles.includes(v[0]), "veicolo");
+    const [x, z, turn] = tuple(v.slice(1), 3, -1e3, 1e3, "veicolo");
+    check(p.margin(x, z) >= 0, "veicolo");
+    return [v[0], x, z, turn];
+  });
+  out.people = list(src.people ?? [], 8, "persone").map((v) => {
+    check(Array.isArray(v) && v.length === 6, "persona");
+    const [who, x, z, turn, wet, dry] = v;
+    check(
+      figures.includes(who) && carried.includes(wet) && carried.includes(dry),
+      "persona",
+    );
+    tuple([x, z, turn], 3, -1e3, 1e3, "persona");
+    check(p.margin(x, z) >= 0, "persona");
+    return [who, x, z, turn, wet, dry];
+  });
   let length = 0;
   out.paths = unique(
     list(src.paths ?? [], room(96), "percorsi").map((way) => {

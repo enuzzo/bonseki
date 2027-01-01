@@ -23,6 +23,12 @@ SCANS = "wood_textured_concrete wood_planks_grey sakura_bark".split()
 WALLS = "white_stucco_02 japanese_wooden_wall corrugated_iron_02".split()
 BOARDS = ["japanese_cedar_planks"]
 GROUND = ["concrete_pavement_02"]
+# Floors of the shops and the shutter of a closed one, with how much of their own colour they keep.
+FLOORS = {"old_wooden_floor_03": 1, "terrazzo_tiles": 1, "rounded_square_tiled_wall": 0.25, "painted_metal_shutter": 1}
+# The ground of a street, after the floors: paint worn down to the stones, cracks and trenches, rust, a coarser asphalt.
+STREET = "strada"
+RUST = ["rusty_metal_sheet"]
+COARSE = ["asphalt_pit_lane"]
 # A Ligurian village: painted plaster under the sun, mortared stone, a slate roof, red tiles.
 VILLAGE = {"red_plaster_weathered": 0.3, "castle_wall_slates": 0.9, "grey_roof_tiles_02": 1, "roof_09": 0.8}
 # Its fronts: plaster that comes off, stones that come through, and two whole walls, ten metres wide, of one picture each.
@@ -94,9 +100,14 @@ def sheet(path):
 
 
 def scanned(folder, name, hue=1):
-    if not (folder / f"{name}-diffuse.jpg").exists():
-        folder = folder / "scansioni"
-    c = Image.open(folder / f"{name}-diffuse.jpg").convert("RGB").resize((SIDE, SIDE), Image.LANCZOS)
+    places = [folder, folder / "scansioni"]
+    found = next((p for p in places if (p / f"{name}-diffuse.jpg").exists()), None)
+    if found:
+        colour, height = found / f"{name}-diffuse.jpg", found / f"{name}-displacement.jpg"
+    else:
+        found = folder / "libreria/scelte" / name
+        colour, height = found / f"{name}_diff_2k.jpg", found / f"{name}_disp_2k.jpg"
+    c = Image.open(colour).convert("RGB").resize((SIDE, SIDE), Image.LANCZOS)
     lit = np.log((np.asarray(c, float) / 255) ** 2.2 + 0.004)
     # Only the broadest shade goes: streaks and stains are what a scan is for.
     lit -= soften(lit, SIDE / 5)
@@ -104,7 +115,7 @@ def scanned(folder, name, hue=1):
     lit = grey[..., None] + hue * (lit - grey[..., None])
     ratio = np.exp(np.clip(lit, -1.6, 0.69))
     ratio /= ratio.mean((0, 1))
-    h = Image.open(folder / f"{name}-displacement.jpg").convert("F").resize((SIDE, SIDE), Image.LANCZOS)
+    h = Image.open(height).convert("F").resize((SIDE, SIDE), Image.LANCZOS)
     h = np.asarray(h, float)[..., None]
     h = (h - soften(h, SIDE / 14))[..., 0]
     relief = 0.5 + 0.5 * np.tanh(h / (3 * h.std()))
@@ -180,6 +191,38 @@ def rained(path):
     return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (127.5 * (1 - wet)).round().astype("u1")
 
 
+def paint(path):
+    """Worn road paint: every point is either paint or road. The colour keeps the
+    dirt of the paint alone; where the others hold relief, this holds the coat."""
+    im = Image.open(path).convert("RGB").resize((round(SIDE / (1 - BAND)),) * 2, Image.LANCZOS)
+    c = (np.asarray(im, float) / 255) ** 2.2
+    grey = c @ [0.3, 0.55, 0.15]
+    low, high = np.percentile(grey, 2), np.percentile(grey, 80)
+    t = np.clip((grey - low) / (high - low), 0, 1)
+    coat = np.clip((t - 0.38) / 0.16, 0, 1)
+    # Joining two edges by mixing would leave grey paint: each point takes one side.
+    def knit(a, pick):
+        n = a.shape[1]
+        band = int(n * BAND)
+        k = np.linspace(0, 1, band)[None]
+        left = k + 0.35 * (pick[:, :band] - 0.5) > 0.5
+        a = a.copy()
+        m = left[..., None] if a.ndim == 3 else left
+        a[:, :band] = np.where(m, a[:, :band], a[:, n - band :])
+        return a[:, : n - band]
+
+    noise = np.random.default_rng(3).random(grey.shape)
+    noise = soften(noise[..., None], 6)[..., 0]
+    noise = 0.5 + (noise - noise.mean()) / (5 * noise.std())
+    clean = np.where(coat > 0.9, grey, high)
+    dirt = np.clip(clean / np.median(clean), 0.6, 1.15)
+    for _ in range(2):
+        dirt, coat, noise = (knit(a, noise).T for a in (dirt, coat, noise))
+    print(f"{path.stem}: {100 * (1 - coat.mean()):.0f}% worn through")
+    ratio = np.repeat(dirt[..., None], 3, 2)
+    return (np.clip(ratio / 2, 0, 1) ** (1 / 2.2) * 255).round().astype("u1"), (coat * 255).round().astype("u1")
+
+
 def bands(mortar, least):
     """Middles of the runs of mortar along a line."""
     on = np.concatenate([[False], mortar, [False]])
@@ -236,7 +279,9 @@ def tiles(path, across=4, down=14):
 def main(folder, out="src/render/surfaces"):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    pairs = [sheet(Path(folder) / f"{n}.png") for n in NAMES]
+    # The asphalt of 2027 takes the place of the first one, whose stones were those of granite.
+    names = [f"{STREET}/asfalto-vecchio" if n == "asfalto" else n for n in NAMES]
+    pairs = [sheet(Path(folder) / f"{n}.png") for n in names]
     pairs += [scanned(Path(folder), n) for n in SCANS]
     pairs.append(stains(Path(folder) / "colature.png"))
     pairs.append(rained(Path(folder) / "pioggia.png"))
@@ -244,17 +289,22 @@ def main(folder, out="src/render/surfaces"):
     pairs.append(tiles(Path(folder) / "piastrelle.png"))
     pairs += [scanned(Path(folder), n, 0.4) for n in BOARDS]
     pairs += [scanned(Path(folder), n) for n in GROUND]
+    pairs += [scanned(Path(folder), n, hue) for n, hue in FLOORS.items()]
+    street = Path(folder) / STREET
+    pairs += [paint(street / "vernice.png"), sheet(street / "crepe.png")]
+    pairs += [scanned(Path(folder), n) for n in RUST]
+    pairs += [scanned(Path(folder), n, 0.5) for n in COARSE]
     pairs += [scanned(Path(folder), n, hue) for n, hue in VILLAGE.items()]
     pairs += [scanned(Path(folder), n, 0.5) for n in TORN]
     pairs += [front(Path(folder) / f"{n}.png", holes) for n, holes in FRONTS.items()]
-    # Two columns, read downwards: a WebP ends at 16383 pixels.
-    if len(pairs) % 2:
+    # Three columns, read downwards: a WebP ends at 16383 pixels.
+    while len(pairs) % 3:
         pairs.append([np.full_like(p, 128) for p in pairs[0]])
-    half = len(pairs) // 2
+    rows = len(pairs) // 3
     with tempfile.TemporaryDirectory() as tmp:
         for name, i, q in (("colour", 0, 82), ("relief", 1, 80)):
             png = Path(tmp) / f"{name}.png"
-            column = [np.concatenate([p[i] for p in part]) for part in (pairs[:half], pairs[half:])]
+            column = [np.concatenate([p[i] for p in part]) for part in (pairs[:rows], pairs[rows : 2 * rows], pairs[2 * rows :])]
             Image.fromarray(np.concatenate(column, 1)).save(png)
             subprocess.run(
                 ["cwebp", "-quiet", "-q", str(q), "-m", "5", str(png), "-o", str(out / f"{name}.webp")], check=True

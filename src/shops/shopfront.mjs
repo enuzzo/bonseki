@@ -17,7 +17,8 @@ import {
   iron,
   brass,
   label,
-  drinks,
+  vending,
+  machineFor,
   crate,
   board,
   condenser,
@@ -34,7 +35,13 @@ import {
   banner,
   emblem,
   fascia,
+  gasMeter,
+  hasBoards,
+  meters,
   noren,
+  passage,
+  closing,
+  shutter,
 } from "./shop-props.mjs";
 
 import { kitchen } from "./serving.mjs";
@@ -56,7 +63,7 @@ function signwork(g, h, k, t, meal) {
   const trim = traditional ? k.oak : iron;
   const span = meal && traditional ? w * 0.6 : w - 0.885;
   const arcade = t > 6,
-    painted = v % 2 === 0;
+    painted = hasBoards(h);
   if (!traditional) {
     if (arcade) {
       g.box(0, top - 0.234, 0.138, w, 0.644, 0.263, metal, trim);
@@ -88,7 +95,7 @@ function signwork(g, h, k, t, meal) {
     if (t === 3 || t === 5 || v % 4 === 1)
       awning(
         g,
-        t === 3 ? "blue" : v % 2 ? "green" : "red",
+        t === 3 ? "blue" : v % 3 === 1 ? "red" : "green",
         0,
         top - 0.6,
         0.02,
@@ -96,6 +103,7 @@ function signwork(g, h, k, t, meal) {
       );
     else g.box(0, top - 0.593, 0.25, w, 0.074, 0.416, metal, iron);
   } else {
+    const sake = v % 2 === 0;
     noren(g, t, 2.29, 0.14, min(1.15, (w * 0.6) / 2.4));
     for (const s of [-1, 1]) {
       const x = s * (a - 0.517),
@@ -110,9 +118,15 @@ function signwork(g, h, k, t, meal) {
           y,
           0.269,
           0.22,
-          t === 0 ? 0xff3923 : 0xffc46a,
+          t === 0 && !(sake && s > 0) ? 0xff3923 : 0xffc46a,
           // Lanterns that say what is sold hang only where it is sold.
-          t ? "chochin_round" : s > 0 ? "chochin_old" : "chochin_red",
+          t
+            ? "chochin_round"
+            : s < 0
+              ? "chochin_red"
+              : sake
+                ? "chochin_white"
+                : "chochin_old",
           s > 0 ? 0.8 : 0.3,
         );
     }
@@ -140,7 +154,9 @@ function signwork(g, h, k, t, meal) {
   const y = (elevated ? 3.185 + 0.058 * (v % 7) : 2.43) + height / 2;
   const hung =
     !prizes &&
-    (elevated ? blade(g, t, v % 3 === 0, px, y, height) : disc(g, t, px, y));
+    (elevated
+      ? blade(g, t, v % 7 > 2 ? 1 : 0, px, y, height)
+      : disc(g, t, px, y));
   if (!hung) {
     for (const q of [-1, 1])
       g.box(
@@ -340,6 +356,8 @@ export function storefront(g, h, k, site) {
         label(g, j * L, 1.117, -0.158, L - 0.045, 2.167, 0, exposedGlass);
         if (j !== 0) g.box(j * L, 0.162, -0.147, L, 0.277, 0.073, metal, iron);
       }
+      if ((t === 1 || t === 6) && v % 4 === 0)
+        closing(g, L, 2.3, -0.1, L - 0.05);
       for (const s of [-1, 1])
         g.box(s * L * 0.5, 1.124, -0.132, 0.068, 2.243, 0.094, metal, iron);
       g.box(L * 0.5 - 0.085, 0.991, -0.026, 0.028, 0.602, 0.062, metal, brass);
@@ -363,9 +381,9 @@ export function storefront(g, h, k, site) {
             1,
             g.random(),
           );
-        else drinks(g, -s * (a - 0.552), foot, 0.365, true);
+        else vending(g, machineFor(t, v), foot, -s, a - 0.08);
       } else if (t === 6 || (t === 1 && v % 4 === 2)) {
-        drinks(g, -s * (a - 0.568), foot, 0.369, t === 3 || v % 3 === 1);
+        vending(g, machineFor(t, v), foot, -s, a - 0.08);
       } else if (v % 2 || t === 4) {
         g.object("door_pots_a", -s * (x - 0.12), foot, 0.42, 0, 1, g.random());
       } else if (t === 2) {
@@ -392,8 +410,18 @@ export function storefront(g, h, k, site) {
       if (h.corner)
         g.at(s * a, foot, -0.595 * h.d, PI * 0.5 * s, () => {
           if (t === 3 || v % 3 === 1) cycle(g, 0, 0, 0.404, 0.048);
-          else if (v % 3 === 0) drinks(g, 0, 0, 0.369, t === 1);
-          else g.object("door_pots_a", 0, 0, 0.3, 0, 1.1, g.random());
+          else if (v % 3 === 0) {
+            vending(g, machineFor(t, v, true), 0);
+            g.object(
+              t % 2 ? "bin_orange" : "bin_double",
+              0.82,
+              0,
+              0.26,
+              0.1 * (g.random() - 0.5),
+              0.93,
+              g.random(),
+            );
+          } else g.object("door_pots_a", 0, 0, 0.3, 0, 1.1, g.random());
         });
     }
   });
@@ -401,15 +429,36 @@ export function storefront(g, h, k, site) {
     const s = -(h.corner || -1);
     g.at(s * (a - 0.075), 0, b, (s * PI) / 2, () => dairy(g, h.dairy, s));
   }
+  for (const s of [-1, 1])
+    if (s !== h.corner)
+      g.isolated(0, () =>
+        g.at(s * (a - 0.075), 0, b, (s * PI) / 2, () =>
+          passage(
+            g,
+            h,
+            s,
+            !site.dock && foot > -0.41 && foot < -0.1 ? foot : null,
+            level - 0.29,
+            h.dairy && s === -(h.corner || -1) ? 2.1 : 0,
+          ),
+        ),
+      );
   rooftop(g, h, k, level);
   if (h.corner) {
     const s = h.corner;
     g.at(a * s, 0, 0, (s * PI) / 2, () => {
       const z = 0.43 * s * h.d;
       g.box(z, level * 0.479, -0.036, 0.084, level * 0.918, 0.073, metal, iron);
-      g.object("electric_meters", z, 1.74, 0, 0, 0.9);
-      g.object("gas_meter", z - s * 0.72, 0.95, 0);
+      g.isolated(0, () => {
+        meters(g, z, 1.74, 0.9, level - 0.29);
+        gasMeter(g, z - s * 0.72, 0.95);
+      });
       condenser(g, s * h.d * 0.246, 1.588, 0, 0.78, true);
+      // Behind the open corner of a deep shop: the door of its store, shut.
+      if (h.style !== 1 && h.d > 6.9 && (t === 3 || v % 3))
+        g.isolated(0, () =>
+          shutter(g, s * (3.97 - h.d / 2), 0.02, 1.5, 2.02, v),
+        );
       g.box(
         s * h.d * 0.346,
         1.368,

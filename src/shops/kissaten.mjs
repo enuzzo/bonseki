@@ -194,7 +194,7 @@ export function boiler(g) {
         );
       }
       demitasse(g, side, 0.9725, 0.516, brass, true);
-      g.vapour(side, 1.046, 0.516, 0.064, 0.224);
+      g.smoke(side, 1.046, 0.516, "coffee");
     }
     for (let i = 0; i < 5; i++)
       demitasse(g, 0.213 - i * 0.158, 1.5485, 0.382, brass, false, true);

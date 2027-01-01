@@ -46,7 +46,7 @@ only where a lane or a stair reaches them: cottages scattered on the hill were r
 front of a door has an iron rail (`rail` of a wall in `quays`). The hill is rough, scrub, straw and bare earth, with a few terraces only (`fields.share`). Photographs that set the colours are in `$PAYLOAD_DIR/traguardi/riomaggiore-colori/`.
 
 - Fronts (`src/buildings/riviera.mjs`) were refused once as "3D sketches": what made them real is photographs of Via Colombo
-  (`traguardi/riomaggiore-facciate/`), two pictures of whole walls over the paint (surface layers 26 and 27, `fronted`; where the
+  (`traguardi/riomaggiore-facciate/`), two pictures of whole walls over the paint (surface layers 34 and 35, `fronted`; where the
   paint is gone their alpha says so), and three sets by Codex: `balconies`, `blooms`, `joinery`. `wear` says how poor a house is,
   `plinth` gives it a foot of grey render. Nothing that hangs may reach the house next door: `riviera-test` checks it.
 - Everything there must hold up from a metre away, flowers first (enuzzo, 2027-01-01). Lanes are laid with `rough: 2` of a quay:
@@ -86,7 +86,8 @@ is traced ray by ray inside its box (`src/buildings/pool.js`) and is drawn in ev
 beside the basin is cut away in `cladding.mjs` (`reach`). The hill wears scrub made of photographed branches
 (`src/plants/scrub.mjs`, `tools/scrub.py`; pictures in `$PAYLOAD_DIR/macchia/`), wherever the rock is a scanned one.
 
-A place opens on its most decorated point, at its best (enuzzo, 2026-12-31). Photographs studied for a place are archived
+A place opens on its most decorated point, at its best (enuzzo, 2026-12-31). The alleys of Tokyo are the exception: they
+open on the whole plate by night, and people find the rest by coming near (enuzzo, 2027-01-01). Photographs studied for a place are archived
 with their credits in its folder in the payload, never only on one Mac.
 
 ## Two specialists
@@ -123,18 +124,30 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   map, then `tools/rooms_layers.py`. Pictures and prompts are in `$PAYLOAD_DIR/stanze/`. Homes differ on purpose
   (enuzzo, 2026-12-31): rich and poor, tidy and not, each with its own lamps, some lit by day when it rains.
 - Good textures everywhere are a dogma (enuzzo, 2026-12-31): no surface that a camera can come near stays a plain colour.
-- Surfaces are photographs too: `tools/surfaces.py` makes the twenty layers of `src/render/surfaces/` from the pictures
+- Surfaces are photographs too: `tools/surfaces.py` makes the thirty-six layers of `src/render/surfaces/` from the pictures
   and scans in `$PAYLOAD_DIR/materia/`. They carry only what departs from the average, so the colour still comes from the
-  place. All live in one array: a new layer costs memory, never a texture unit. Thirty-one scans already chosen for Tokyo,
+  place. All live in one array: a new layer costs memory, never a texture unit. Twenty-seven scans already chosen for Tokyo,
   the desert, the river village and Liguria wait in `materia/libreria/`.
+- A street is asphalt, never stone (enuzzo, 2027-01-01, after ours read as granite): fine quiet chips drowned in dark
+  mortar, and no cloudy patches from noise. What varies is its history: cracks, tar joints, trenches closed with fresher
+  asphalt (`material.js`). Road paint stays white to the last and wears through in small hard holes, never to grey; wet, it
+  stays pale while the signs reflect in the black between the stripes. Stripes and gaps of a Japanese crossing are 45 cm.
+  Photographs and what they teach: `$PAYLOAD_DIR/reference/asfalto/`, pictures and prompts in `materia/strada/`.
+- A wet street is not one mirror (enuzzo, 2027-01-01): metres of it drink the rain and stay a dull grey, others hold it and
+  reflect with a clear edge (`heldWater` in `src/water/swash.js`). A single stone never takes the red of a sign: it glints
+  almost white.
+- Over the alleys the roofs are low slopes of patched sheet iron, after Golden Gai (`src/buildings/tin-roof.mjs`, chosen by
+  enuzzo 2027-01-01); only the few terraces with plants and tables stay flat.
 - A wall is set with `g.wall`: it knows its foot and its top, so rain runs from the coping and damp climbs from the street.
   Every shop is dressed for its trade in `src/shops/dress.mjs` (enuzzo, 2026-12-31: "each one is special"): boards, iron,
-  stucco or glazed tiles outside, cedar inside wherever people sit and eat.
+  stucco or glazed tiles outside, cedar inside wherever people sit and eat, and a floor of its own (`under`).
 - Behind the model stands a photographed horizon, out of focus (`src/render/backdrop.js`; pictures in `$PAYLOAD_DIR/cieli/`,
   made by `tools/skies.py`). A sky with a sun in it is turned until that sun stands where ours does. Glass and water mirror it through a uniform array, because their shaders have no free
   texture unit: count the samplers before adding one, the limit is 16.
 - The picture has a light meter: a brighter lamp darkens the rest a little. Browser checks that compare zones allow for it.
 - A place can keep two sets of light, for day and for night: `other` in its state (`src/app/daybreak.mjs`).
+- Under a leaden sky a town is lit at noon (enuzzo, 2027-01-01: otherwise it looks abandoned). Lamps, signs, windows and
+  lanterns read `lampHour`, the day as a lamp sees it, never `day`: clouds darken it wherever there is asphalt.
 - Each place is shot on its own film: `film` in its state, looks in `src/render/film.mjs`.
 - A place can be small. Fifty metres of one quiet street, done completely, are worth more than a district. The first such
   goal is parked in `$PAYLOAD_DIR/traguardi/strada-neve/`: a street at night in the snow, for when the primitives are ready.
@@ -150,7 +163,8 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   limits and photographs of the real thing, a list of what gets an object rejected, two passes, stop. Whoever leads opens
   every preview beside the photographs and sends back what fails. Sources and briefs are archived in the payload.
 - `tools/props.py` turns a set (GLB and atlas) into `src/props/`; `src/props/props.mjs` places it, `props.js` draws it.
-  Sets load after the scene is on screen. A `tone.json` beside a set calms the colour of single objects without touching
+  Sets load after the scene is on screen. What lands goes up to the graphics card at once (`prepare` in
+  `oceanLab.js`): a picture first seen in the middle of a turn cost 150 ms. A `tone.json` beside a set calms the colour of single objects without touching
   the atlas. Next step: textures that stay compressed on the graphics card (KTX2), nearest things first.
 - Buildings and streets set objects down through the builder (`src/buildings/joinery.mjs`): `g.object` for a thing,
   `g.span` for a cable, `g.bay` for a length that repeats along a line, such as a railing or a hedge.
@@ -160,10 +174,39 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   `src/shops/wall-things.mjs`; every character of a sign is read before it goes in.
 - Three signs of a dairy hide in the gaps between the shops of the alleys: the studio's emblem worn like a family crest, an
   Easter egg of enuzzo's (2027-01-01). `dairy` in a house says which one hangs on its side wall. Keep them hard to find.
+- Seven vending machines, no two alike (`machineFor` in `src/shops/wall-things.mjs`): each trade has its own, and the one
+  out of order stands before the radio repairer, who never finds the time.
+- Vehicles stand where a place lists them in `parked` (`src/streets/vehicles.mjs`): a taxi and a soup delivery motorbike,
+  chosen by enuzzo (2027-01-01), the taxi after the green ones of Tokyo. Their sets are made with
+  `tools/props.py <folder> <name> metal`, which keeps the bare metal apart, and carry `mirror` in `props.js`: paint, chrome
+  and glass reflect one photograph of the street taken where they stand (`src/props/showroom.js`), so the two of a kind
+  must stand close together. Under a taxi the road stays dry, and its lamps light the rain in front (`src/water/swash.js`).
+  The set `lanes` (2027-01-01) holds what stands in the inner alleys: a green moped, one under its rain cover, a sack truck
+  with beer. A set has one mirror, taken where its first thing stands. Before placing one, look along the alley: a machine
+  and a menu board hide a whole moped.
+- People stand where a place lists them in `people` (`src/people/people.mjs`): one woman and one man in kimono, chosen by
+  enuzzo (2027-01-01), few on purpose, so that one discovers them by coming near. Each row says which umbrella they hold in
+  the rain and which in the dry. `tools/people.py` packs a rigged GLB with its clip; the graphics card moves it on layer 1,
+  and a still twin on layer 0 gives shadow and stops the rain. A face by night needs a real lamp: in the inner alleys it is
+  nearly black. Their licences ask for credit: `public/people-LICENSES.txt`. The sources are outside git.
+- Whoever sits belongs to the house (enuzzo, 2027-01-01): `guests: [[seat, who]]` in a shop with a counter. `kitchen`
+  (`src/shops/serving.mjs`) seats them through the builder (`g.guest`), and the one who eats needs a bowl in front. What they
+  hold (chopsticks, noodles, phone, cup) is packed with them as joints of its own. A black suit is a hole at night: charcoal
+  at least. Cropped hair needs no locks, the picture of the head has it.
 - An object called `name_a` wears `name_far_a`, when the set has one, beyond `NEAR` metres from the camera. Ask for the
   light version in the brief of whatever repeats a hundred times.
 - A cherry of the canal has the foot of an old tree (`src/plants/cherry-bole.mjs`) and stands in a bed of clipped azaleas
   (`src/streets/canal-bed.mjs`), as along the Meguro: no trunk comes straight out of paving.
+- Small things that live reward who comes near (enuzzo, 2027-01-01): five games that play themselves on the cabinets
+  (`src/shops/arcade-games.mjs`), steam over the broth, a lightning sign that stutters now and then (`src/props/flicker.mjs`).
+  The solid scene is painted only when something changes: what moves without pause goes on layer 1, like the steam; what
+  changes seldom asks for a repaint.
+- Steam and smoke come from one tool (enuzzo, 2027-01-01: "more than realistic", and tunable for every occasion):
+  `g.smoke(x, y, z, "broth", { height: 2 })`, with recipes and ranges in `src/air/smoke.mjs`. What moves is a real fluid,
+  solved once in Blender and lit from five sides (`tools/steam.py`), so the lamps of the place light it. Tune it by eye at
+  `/src/air/bench.html` on the development server. Photographs and what they teach: `$PAYLOAD_DIR/vapore/`.
+- A paper lantern is a volume, not a disc: brightest where the paper faces the eye, with its bamboo dark against the light
+  (`paperLamp` in `props.js`).
 - `src/render/lamps.js` holds the small lamps (spots, lanterns, fires), each with a place in space, forty at most.
 
 ## Goals for later
@@ -173,7 +216,9 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   quality and its composition have already been proved by someone. No hurry: few things, done well.
 - A street lamp in falling snow is kept for later (enuzzo, 2027-01-01, "bellissima"): `traguardi/neve-ginzan/` in the payload, next to
   `strada-neve/`. The candidates for the third place, with their mood pictures, are in `traguardi/terzo-luogo/`.
-- Weather leaves traces (enuzzo, 2026-12-31). Today rain and snow fall and nothing answers. Rain should gather on roofs and
+- Weather leaves traces (enuzzo, 2026-12-31). Rain now bounces on whatever is open to the sky and drips from every edge
+  (`src/weather/splashes.js`, around the camera; the survey from above tells what is open). The rest of the chain is missing:
+  rain should gather on roofs and
   run off the eaves and down the gutters, make rivulets and puddles in the street, ring the water it falls on, and leave
   things wet for a while; snow should settle, slide and melt into drips. One chain of cause and effect, not separate
   effects.

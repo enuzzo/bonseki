@@ -29,6 +29,8 @@ import { swimmers } from "../life/waterlife";
 import { annualFall } from "../plants/petals";
 import { snowfall } from "../weather/snowfall";
 import { precipitation, rainPower } from "../weather/rainfall";
+import { splashes } from "../weather/splashes.js";
+import { crowd } from "../people/people.js";
 import { snowSurvey } from "../weather/winter";
 import { houseTool } from "../app/house-tool";
 import { settlement } from "../buildings/village";
@@ -472,6 +474,8 @@ export function oceanLab(
     streetY: -100,
     pavingPass: 0,
     streetMirror: null,
+    parkedAt: [0, 1].map(() => new T.Vector4()),
+    parkedCount: 0,
     streetProject: new T.Matrix4(),
     streetWet: 0,
     spillMap: spillTex,
@@ -547,6 +551,8 @@ export function oceanLab(
     coast: 0,
     seed: 1,
     day: 1,
+    // The hour as a lamp sees it: under a leaden sky a street lights up at noon.
+    lampHour: 1,
     base: 0,
     d0: null,
     d1: null,
@@ -691,6 +697,7 @@ export function oceanLab(
     sentPebble;
   const depths = depthChart();
   const shower = precipitation(scene, un);
+  const spatter = splashes(scene, un);
   scene.add(flurry);
   for (const mesh of [top, ...sides.children, copy, ring]) mesh.layers.set(1);
   let blocked = pathObstacles(initial),
@@ -1334,14 +1341,27 @@ export function oceanLab(
   // Something has landed after the place was on screen.
   const redraw = () => {
     dirty = true;
+    // What has just arrived stops the rain and the snow like everything else.
+    resurvey = true;
     pace.settle(performance.now());
   };
   const thicket = foliage(scene, un, dress, redraw, "scrub");
   const maquis = foliage(scene, un, dress, redraw, "maquis");
   const ivy = foliage(scene, un, dress, redraw, "ivy");
   const hulls = dryHulls(scene);
-  const belongings = showProps(scene, un, dress, redraw);
+  // Pictures and programs of what has just arrived, wherever the camera looks.
+  const scout = new T.PerspectiveCamera();
+  scout.layers.enableAll();
+  function prepare(pictures, meshes) {
+    for (const t of pictures) r.initTexture(t);
+    const old = r.getRenderTarget();
+    r.setRenderTarget(target);
+    for (const m of meshes) r.compile(m, scout, scene);
+    r.setRenderTarget(old);
+  }
+  const belongings = showProps(scene, un, dress, redraw, prepare);
   const train = littleTrain(scene, un, belongings.kit, redraw);
+  const people = crowd(scene, un, dress, belongings.matter, redraw);
   const boundsOf = (g) => {
     if (!g.boundingBox) g.computeBoundingBox();
     return [...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray()];
@@ -1471,9 +1491,17 @@ export function oceanLab(
       thicket.set(lush ? null : plants) + maquis.set(lush ? plants : null),
     );
     canvas.dataset.ivy = String(ivy.set(strands));
-    canvas.dataset.props = String(belongings.set(things));
+    canvas.dataset.props = String(belongings.set(things, s.houses));
     hulls.set(things, s.level);
     train.set(s.railway);
+    // The road stays dry under a taxi, and its lamps light the rain in front.
+    const taxis = (s.parked ?? []).filter(([which]) => which === "taxi");
+    un.parkedCount.value = Math.min(taxis.length, un.parkedAt.value.length);
+    un.parkedAt.value.forEach((v, i) => {
+      const [, x, z, turn] = taxis[i] ?? [0, 0, 0, 0];
+      v.set(x, z, Math.cos(turn), Math.sin(turn));
+    });
+    canvas.dataset.people = String(people.set(s.people, footing));
     canvas.dataset.lamps = String(setLamps(un, lamps));
     canvas.dataset.rock = String((cliff?.mesh?.index.length ?? 0) / 3);
     grove++;
@@ -1514,6 +1542,7 @@ export function oceanLab(
         : null,
     );
     seated.update(village.plots);
+    canvas.dataset.guests = String(people.seat(village.plots));
     solids = tops;
     canvas.dataset.piers = String(ways.piers?.length ?? 0);
     resurvey = true;
@@ -1712,6 +1741,8 @@ export function oceanLab(
     un.lanterns.value = (s.lanterns ?? 85) / 85;
     if (prior.litRooms !== s.litRooms || prior.lanterns !== s.lanterns)
       dirty = true;
+    if (prior.people !== s.people && !pending)
+      canvas.dataset.people = String(people.set(s.people, footing));
     if (prior.edges !== s.edges) edges();
     if (prior.slice !== s.slice) {
       un.base.value = lowest - (s.slice ?? 1.6);
@@ -1874,6 +1905,10 @@ export function oceanLab(
     un.sea.value = s.level;
     un.cloud.value = cloud;
     un.day.value = day;
+    un.lampHour.value =
+      un.showTrack.value > 1.5
+        ? day * (1 - 0.66 * T.MathUtils.smoothstep(cloud, 0.45, 0.85))
+        : day;
     un.river.value = Number(s.type === 4);
     un.lake.value = Number(s.type === 3);
 
@@ -2607,6 +2642,13 @@ export function oceanLab(
         un.drift.value.y % ground.length,
       );
     }
+    if (
+      !reveal &&
+      props.visible &&
+      un.lampHour.value < 0.84 &&
+      belongings.stutter(un.time.value, camera)
+    )
+      dirty = true;
     dolly(Math.max(0, dt));
     if (glide.step(dt)) dirty = true;
     if (walk.step(Math.max(0, Math.min(dt, 0.1)))) dirty = true;
@@ -2649,6 +2691,8 @@ export function oceanLab(
     // of the surface fragment shader. Save one of the 16 texture units.
     un.hydroField.value = s.type === 4 ? un.flow.value : un.travel.value;
     shower.draw(r, raining, Math.max(0, dt), s, pond.waves);
+    spatter(raining && props.visible, camera, ctl.target);
+    people.live(un.time.value, raining, props.visible && !reveal);
     r.shadowMap.needsUpdate = shadows;
     school.advance(Math.max(0, dt), s, grove, sculpting());
     if (closeUp) {
@@ -2747,6 +2791,24 @@ export function oceanLab(
     // The light that fills the block of air catches up while nothing moves.
     if (!reveal && secondLight.stale() && secondLight.refresh(false, s.level))
       dirty = true;
+    if (
+      !reveal &&
+      props.visible &&
+      belongings.mirror(
+        r,
+        [
+          un.day.value.toFixed(2),
+          un.rain.value.toFixed(2),
+          un.litRooms.value.toFixed(2),
+          un.lanterns.value.toFixed(2),
+          s.sunTurn,
+          s.sunLift,
+          grove,
+        ].join(),
+        ms,
+      )
+    )
+      dirty = true;
     if (dirty) {
       const relit = r.shadowMap.needsUpdate;
       camera.layers.set(0);
@@ -2775,9 +2837,10 @@ export function oceanLab(
           un.day.value,
           un.litRooms.value,
         );
-      const glow = !reveal && un.showTrack.value > 1.5 && un.day.value < 0.57;
+      const glow =
+        !reveal && un.showTrack.value > 1.5 && un.lampHour.value < 0.57;
       un.halation.value = glow
-        ? (1 - un.day.value / 0.57) * (0.58 + 0.42 * un.rain.value)
+        ? (1 - un.lampHour.value / 0.57) * (0.58 + 0.42 * un.rain.value)
         : 0;
       un.nightFilm.value = diffuseNeon(
         r,

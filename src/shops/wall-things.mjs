@@ -1,5 +1,6 @@
 // What stands along the walls of a street of shops, modelled one by one: the
 // functions keep the measures the builders of the houses count on.
+import { MAT } from "../buildings/joinery.mjs";
 const { PI, floor } = Math;
 const pick = (g, list) => list[floor(g.random() * list.length)];
 
@@ -21,22 +22,80 @@ export function condenser(g, x, y, z, w = 0.89, wall = false) {
   );
 }
 
-// A drinks machine: its window is a lamp for the pavement in front.
-export function drinks(g, x, y, z, blue) {
-  g.pad(x, y, z, 0.98, 0.7, 0.95);
-  g.at(x, y, z, 0, () => {
-    g.object(
-      blue ? "vending_white" : "vending_red",
-      0,
-      0,
-      0,
-      0,
-      0.93,
-      g.random(),
+// Gas comes up from the ground and goes into the wall. y is the middle.
+export function gasMeter(g, x, y) {
+  const { metal } = MAT;
+  g.object("gas_meter", x, y, 0, 0, 1, g.random());
+  g.rod(
+    [x - 0.052, y - 0.74, 0.024],
+    [x - 0.052, 0, 0.024],
+    0.034,
+    metal,
+    0x85827b,
+    8,
+  );
+  for (const u of [-0.079, 0.077])
+    g.rod(
+      [x + u, y + 0.742, 0.022],
+      [x + u, y + 0.79, -0.014],
+      0.034,
+      metal,
+      0xb3a98c,
+      8,
     );
-    g.source(0, 1.26, 0.78, 0xe4f1ff, 1.17, 2.14);
-    g.source(0, 0.18, 0.86, 0xd8ecff, 0.48, 1.6);
+}
+// The board of the electric meters; its conduit climbs to the eave, at `top`.
+export function meters(g, x, y, scale, top) {
+  g.object("electric_meters", x, y, 0, 0, scale, g.random());
+  const u = x + 0.45 * scale,
+    z = 0.069 * scale;
+  g.rod(
+    [u, y + 0.405 * scale, z],
+    [u, top, z],
+    0.034 * scale,
+    MAT.metal,
+    0x8b8f90,
+    8,
+  );
+}
+
+// Vending machines, seven true ones: half their width, how far their middle
+// stands from the wall, and what their window sheds on the pavement.
+const machines = {
+  vending_white: [0.49, 0.365, 0xe4f1ff],
+  vending_red: [0.49, 0.365, 0xe4f1ff],
+  vending_beer: [0.535, 0.345, 0xfff0ea],
+  vending_blue: [0.465, 0.36, 0xdcecff],
+  vending_tea: [0.48, 0.36, 0xeaffea],
+  vending_tobacco: [0.42, 0.215, 0xfff1dc],
+  vending_old: [0.35, 0.31, 0xffdc9c],
+};
+// Each trade has its own, on the street and round the corner. The repairer of
+// radios has never found the time for the one that stands out of order.
+const onStreet = {
+    1: ["vending_red", "vending_old"],
+    3: ["vending_tobacco", "vending_red"],
+    6: ["vending_tea", "vending_beer", "vending_blue"],
+  },
+  atCorner = { 1: "vending_white", 4: "vending_blue", 7: "vending_tea" };
+export function machineFor(t, v, corner) {
+  if (corner) return atCorner[t] ?? "vending_white";
+  const own = onStreet[t];
+  return own[(own.length === 3 ? v : v >> (t === 1 ? 2 : 1)) % own.length];
+}
+// A machine with its back to the wall at z = 0. `edge` is how far from x = 0 its
+// outer side may reach, towards `s`; without it the machine stands at x = 0.
+export function vending(g, name, y, s = 1, edge = null) {
+  const [half, z, light] = machines[name],
+    x = edge == null ? 0 : s * (edge - half);
+  g.pad(x, y, z, 2 * half, 2 * z - 0.03, 0.95);
+  g.at(x, y, z, 0, () => {
+    g.object(name, 0, 0, 0, 0, 0.93, g.random());
+    if (name === "vending_old") return g.source(0, 1.44, 0.6, light, 0.42, 1.3);
+    g.source(0, 1.26, z + 0.41, light, 1.17, 2.14);
+    g.source(0, 0.18, z + 0.49, light, 0.48, 1.6);
   });
+  return x;
 }
 
 export function crate(g, x, y, z, colour) {
@@ -98,8 +157,8 @@ const blades = [
   ],
 ];
 // Hung from the wall at (x, y), as tall as it is asked to be within reason.
-export function blade(g, trade, second, x, y, height) {
-  const kind = blades[trade]?.[Number(second)];
+export function blade(g, trade, word, x, y, height) {
+  const kind = blades[trade]?.[word];
   if (!kind) return false;
   const [name, glow] = kind,
     scale = Math.min(1.35, height / 1.3);
@@ -144,6 +203,10 @@ const fronts = [
   [["photo", 0x58c08a], "camera", "lens"],
   [["mart", 0x36c4c0], "shokuhin", "fish"],
 ];
+// Of two shops of one trade, one has the lit box and one the boards: the same
+// on the front, round the corner and on the roof. Timber fronts are always lit.
+export const hasBoards = ({ variant: v, style }) =>
+  style !== 1 && ((v >> 1) ^ v) % 2 === 1;
 export const FASCIA = 3.4,
   ICON = 0.62;
 export function fascia(g, trade, painted, x, y, z, scale = 1) {
@@ -222,7 +285,76 @@ export function awning(g, colour, x, y, z, w) {
   for (const i of [0, n]) g.object("awning_end", ...at(i), 0, 1, 0.5);
 }
 
+// A rolling shutter pulled down for the night, in its guides, under the box it
+// rolls into. y is the pavement, x the middle.
+const painted = [0x8fa0a8, 0xb9ad90, 0x6f8f83, 0x9a8f8a];
+export function shutter(g, x, y, w, h, variant) {
+  const { metal, slats } = MAT,
+    colour = painted[variant % painted.length],
+    shift = variant * 0.37;
+  g.box(x, y + h / 2, 0.02, w, h, 0.03, slats, colour, 1, ([u, v]) => [
+    u + shift,
+    v + shift,
+  ]);
+  for (const s of [-1, 1])
+    g.box(
+      x + s * (w / 2 + 0.02),
+      y + h / 2,
+      0.035,
+      0.06,
+      h,
+      0.07,
+      metal,
+      0x6d6f6e,
+    );
+  g.box(x, y + h + 0.12, 0.09, w + 0.14, 0.26, 0.2, metal, colour);
+  g.box(x, y + 0.04, 0.045, w, 0.075, 0.035, metal, 0x85898a);
+  // The handle and the lock that holds it to the ground.
+  g.box(x, y + 0.42, 0.045, 0.14, 0.03, 0.022, metal, 0x3c3e40);
+  g.box(x, y + 0.1, 0.07, 0.07, 0.05, 0.03, metal, 0x9a8750);
+}
+// The same, half lowered over a window: the shop closes soon.
+export function closing(g, x, y, z, w) {
+  const n = Math.max(1, Math.round(w)),
+    at = (i) => [x + w * (i / n - 0.5), y, z];
+  for (let i = 0; i < n; i++) g.bay("shutter", at(i), at(i + 1), 1);
+}
+
 // A dyed cloth stretched from the eave to a bamboo pole on the pavement.
 export function banner(g, x, y, z) {
   g.object("banner_long", x, y + 2.18, z, 0, 1, g.random());
+}
+
+// The walls along a passage carry what nobody puts on a front. Two houses share
+// it, so one wall keeps the deep machines and the one across only the meters.
+// u runs along the wall from the front, out from the wall towards the passage;
+// `from` leaves the first metres to a sign that hangs there already.
+export function passage(g, h, side, floor, top, from = 0) {
+  const at = (name, u, y, out = 0, scale = 1, turn = 0) =>
+      g.object(name, side * u, y, out, turn, scale, g.random()),
+    stand = (name, u, out, scale = 1, turn = 0) => {
+      g.pad(side * u, floor, out, 0.55, 0.3, 0.7);
+      at(name, u, floor, out, scale, turn);
+    },
+    v = h.variant,
+    room = h.d - 0.9;
+  const fits = (u) => from + u < room;
+  if (side < 0) {
+    meters(g, side * (from + 0.95), 1.62, v % 2 ? 0.95 : 0.85, top);
+    if (fits(2)) gasMeter(g, side * (from + 1.95), 0.9);
+    if (fits(3.1)) at("meter_box", from + 2.55, 1.35);
+    if (fits(4.2)) gasMeter(g, side * (from + 3.6), 0.84);
+    return;
+  }
+  const old = v % 3 === 0;
+  if (fits(1.2)) at("condenser_wall", from + 1.05, old ? 1.72 : 1.9);
+  if (floor === null) return;
+  if (fits(1.2) && v % 2)
+    stand(old ? "condenser_a" : "condenser_b", from + 1.1, 0.36, 1, 0.03);
+  if (fits(2.2)) gasMeter(g, side * (from + 1.98), 0.9);
+  if (fits(3)) {
+    if (v % 4 < 2) stand("crates_stack", from + 2.75, 0.34, 1, 0.14);
+    else stand("condenser_b", from + 2.8, 0.36, 1, -0.05);
+  }
+  if (fits(4.3)) at("condenser_wall", from + 3.95, 1.66, 0, 0.95);
 }

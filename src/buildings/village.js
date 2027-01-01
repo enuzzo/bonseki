@@ -4,7 +4,8 @@ import { festival, kanbanRows } from "../shops/mise.mjs";
 import { kanban } from "../shops/kanban";
 import { pantry } from "../shops/pantry";
 import { kitchenLight } from "../shops/kitchen-light";
-import { cookingSteam } from "../shops/cooking-steam";
+import { airborne } from "../air/plumes";
+import { arcadeScreens } from "../shops/arcade-screens";
 import { litPlane } from "../render/lit-plane";
 import { lampLit } from "../render/lamps.js";
 import { snowSheet, blanketMaterial } from "../weather/roof-snow.mjs";
@@ -48,7 +49,7 @@ varying vec4 toLampA,toLampB;
 uniform sampler2D patina, footing, roomPools, groundWays;
 uniform float graniteNearby;
 uniform vec3 heavens, keySun;
-uniform float seaside,beam,daylight, overcast, seaLine,litRooms,rootShade,lanterns;
+uniform float seaside,beam,daylight,lampHour, overcast, seaLine,litRooms,rootShade,lanterns;
 uniform float ageing,wetWeather;
 // Inverse square away from the core. Cut off above the porch fascia and
 // use the actual surface normal, including the underside of the eaves.
@@ -92,7 +93,7 @@ float board(vec2 p,float seed,out float silver,out vec3 fibre){
 vec3 paperView(vec3 n,vec2 uv,float seed,vec3 incident,vec3 spill) {
  vec3 horiz=normalize(vec3(n.z,0.,-n.x)+vec3(.00001));
  float sill=smoothstep(.0,.018,min(uv.x,1.-uv.x))*smoothstep(.0,.016,min(uv.y,1.-uv.y));
- float warm=1.-smoothstep(.05,.81,daylight);
+ float warm=1.-smoothstep(.05,.81,lampHour);
  // Exterior illumination and transmission from the room are separate.
  // The position and size of the soft source vary between rooms.
  vec2 paperP=vec2(dot(houseP,horiz),houseP.y);
@@ -127,7 +128,9 @@ if(ceiling)kind=14.;
 if(stepped)kind=10.;
 if(wetCap||outdoorCase)kind=7.;
 bool walled=kind>75.5&&kind<80.5;
-bool village=kind>80.5&&kind<84.5;
+// What lies on the floor of a shop, or closes it.
+bool laid=kind>80.5&&kind<84.5;
+bool village=kind>85.5&&kind<89.5;
 vec2 p=faceUV.xy;
 // The grain runs in the plane of the wall. One oblique cut for all of them
 // drew it into diagonal streaks on every wall that faces sideways.
@@ -313,7 +316,7 @@ else if(kind==18.){
   shine=.042;
 }
 value*=.74+.26*smoothstep(-.1,.42,houseP.y-seaLine);
-if(rootShade>0.){
+if(rootShade>0.&&kind!=33.&&kind!=65.){
  float gap=houseP.y-seaLine-texture2D(footing,nodeUV(houseP.xz)).r;
  float toe=1.-smoothstep(.012,.173,gap+.028*pat.g);
  float diffuse=1.-smoothstep(.07,.55,gap);
@@ -332,6 +335,8 @@ else if(kind==1.||kind==14.||kind==19.||kind==30.||kind==40.){
 else if(kind==2.||kind==17.||kind==20.||kind==43.||kind==48.){wears=2;worn=kind==2.?.6:.85;}
 else if(kind==3.||kind==8.||kind==11.||kind==42.||kind==44.)wears=3;
 else if(kind==65.)wears=4;
+else if(kind==85.){wears=26;cut=faceUV.xy+key*vec2(1.3,0.);}
+else if(kind==33.){wears=24;cut=faceUV.xy+key*vec2(3.17,7.31);}
 else if(kind==10.||kind==26.||kind==32.)wears=5;
 else if(kind==7.||kind==34.)wears=7;
 else if(kind==72.){wears=5;worn=.8;}
@@ -342,10 +347,21 @@ else if(kind==74.){
 }
 else if(kind==75.){wears=10;cut=faceUV.xy+key*vec2(0.,7.31);}
 else if(walled){wears=int(kind)-62;cut=vec2(faceUV.x,-faceUV.y*(kind==79.?.969:1.));}
-else if(village){wears=int(kind)-61;cut=vec2(faceUV.x,-faceUV.y);}
+else if(laid){wears=int(kind)-61;cut=vec2(faceUV.x,-faceUV.y);}
+else if(village){wears=int(kind)-58;cut=vec2(faceUV.x,-faceUV.y);}
 vec2 lean=vec2(0.);
+// The tar around a manhole or under a pier is that of the street.
+if(kind==65.)diffuseColor.rgb=vec3(.074,.0735,.0725);
 if(wears>=0){
   vec4 seen=skinOf(cut,wears,darkPat.x+.5,lean);
+  if(kind==33.){
+    // Paint stays white to the last; where a stone has come through there is road.
+    // Each stripe has its own age, and its rim is frayed by the same stones.
+    float coat=mix(1.,skinRead(cut,24.,darkPat.x+.5,dFdx(cut),dFdy(cut)).a,skinned*(.55+.45*fract(key*7.3)));
+    vec4 under=skinFlat(houseP.xz,dFdx(houseP.xz),dFdy(houseP.xz),4,darkPat.x+.5);
+    diffuseColor.rgb=mix(vec3(.066)*under.rgb,diffuseColor.rgb*seen.rgb,coat);
+    seen.rgb=vec3(1.);value=1.;
+  }
   // The flame colours red clay; a pale or a green glaze only gets darker.
   if(kind==79.)seen.rgb=mix(vec3(dot(seen.rgb,vec3(.3,.55,.15))),seen.rgb,
     smoothstep(1.4,3.,diffuseColor.r/max(.01,diffuseColor.b)));
@@ -382,7 +398,7 @@ if(village){
   // Slow differences from wall to wall: sun, salt, a repair.
   vec2 broad=texture2D(patina,cut*.0035+key*.37).rg-.5;
   shine=.5*(1.+.8*wetWeather);
-  if(kind==81.){
+  if(kind==86.){
     // The hundreds of the key say how poor the house is, the rest how tall.
     float poor=floor(key/100.)/3.,low=1.-smoothstep(.3,3.4,faceUV.y);
     vec4 past=rained(faceUV.x,faceUV.y,max(1.,mod(key,100.)),false);
@@ -390,12 +406,12 @@ if(village){
     // What years of sun and salt, a mason and a roller have left: the picture of
     // a whole wall, sound or poor.
     float bad=smoothstep(.55,.72,.85*poor+.7*broad.x);
-    vec4 old=mix(fronted(faceUV.xy,26.),fronted(faceUV.xy+vec2(3.7,0.),27.),bad);
+    vec4 old=mix(fronted(faceUV.xy,34.),fronted(faceUV.xy+vec2(3.7,0.),35.),bad);
     vec3 ground=diffuseColor.rgb;
     diffuseColor.rgb*=mix(vec3(1.),old.rgb*2.,.85+.15*poor);
     // Here and there, low and where it stays damp, the plaster lifts in scales.
     vec2 lift;
-    vec4 torn=skinOf(cut,24,broad.y+.5,lift);
+    vec4 torn=skinOf(cut,32,broad.y+.5,lift);
     float scale=smoothstep(.12,.2,broad.y+.16*pat.g+.22*low+.34*poor-.33);
     diffuseColor.rgb=mix(diffuseColor.rgb,ground*torn.rgb,.85*scale);
     lean=mix(lean,lift,scale);
@@ -410,11 +426,11 @@ if(village){
     float rim=smoothstep(.22,.46,brink)*(1.-bare);
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(ground,vec3(.62,.57,.49),.72),.6*rim);
     vec2 rock;
-    vec4 rubble=skinOf(cut,25,broad.x+.5,rock);
+    vec4 rubble=skinOf(cut,33,broad.x+.5,rock);
     diffuseColor.rgb=mix(diffuseColor.rgb,old.rgb*mix(vec3(1.),rubble.rgb,.5),bare);
     lean=mix(lean,rock,bare)-.01*vec2(dFdx(bare),dFdy(bare));
     shine*=1.-.4*bare;
-  }else if(kind==82.){
+  }else if(kind==87.){
     diffuseColor.rgb*=1.+.5*broad.x;
     if(facet.y<max(facet.x,facet.z)){
       // A sea wall is never of one piece: stones of several years, mended with
@@ -427,7 +443,7 @@ if(village){
       float thrown=slow.b+.4*mid.r+.6*crumb-.14,thin=max(.03,1.2*fwidth(thrown));
       float coat=smoothstep(-thin,thin,thrown);
       vec2 trowel;
-      vec4 mortar=skinOf(cut,24,broad.y+.5,trowel);
+      vec4 mortar=skinOf(cut,32,broad.y+.5,trowel);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.395,.33)*mortar.rgb*(1.+.8*mid.g),.8*coat);
       lean=mix(lean,trowel,coat)-.006*vec2(dFdx(coat),dFdy(coat));
       // Runs of soot and rust under the coping; damp and weed near the water.
@@ -444,7 +460,7 @@ if(village){
     float spot=smoothstep(.2,.36,texture2D(patina,cut*.05+key).b-.5+.5*broad.x);
     diffuseColor.rgb*=1.+.4*broad.y;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.4,.3),.35*spot);
-    shine=kind==83.?1.1:.6;
+    shine=kind==88.?1.1:.6;
     shine*=1.+2.*wetWeather;
   }
 }
@@ -458,12 +474,23 @@ if(wetCap&&seaside>1.5){
   // Where the skin of the cement is gone the gravel shows.
   float gone=smoothstep(.1,.17,small.b+.5*wide.b+.5*fine.r);
   vec2 grit;
-  vec4 gravel=skinOf(on,24,.5,grit);
+  vec4 gravel=skinOf(on,32,.5,grit);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.8,.76,.7)*gravel.rgb,gone);
   lean=mix(lean,grit,gone);
   float weed=1.-smoothstep(.2,1.1,up+1.1*small.r+.8*wide.b);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.5,.3),.85*weed);
   shine*=1.+1.5*weed;
+}
+if(laid){
+  // Feet polish the middle of a floor and leave the dust along the walls.
+  shine=(kind==82.?4.2:kind==83.?3.:kind==84.?2.2:1.3)*(.75+.5*darkPat.g+.3*pat.r);
+  diffuseColor.rgb*=.93+.2*darkPat.r+.16*pat.g;
+}
+if(kind==85.){
+  // Runs of rust hang from the ridge; rain leaves the whole sheet shining.
+  vec4 past=rained(faceUV.x+key*3.,faceUV.y,3.,false);
+  diffuseColor.rgb*=mix(vec3(1.),pow(past.rgb,vec3(1.3)),.55);
+  shine=mix(2.2,.7,smoothstep(.1,.5,length(past.rgb-1.)))*(1.+1.4*wetWeather);
 }
 if(quay){
   // What rain, tide and algae have written on the wall of a canal.
@@ -484,7 +511,7 @@ const storefront = `
  // The view reflected on asphalt starts below grade. Clip the
  // underside and the piers before they can hide the lamps on the deck.
  if(pavingPass>.5 && (kind==65. || (kind>=32.&&kind<=34.) || houseP.y<mirrorLevel+.015))discard;
- float ignition=litRooms*(.035+.965*(1.-smoothstep(.015,.87,daylight)));
+ float ignition=litRooms*(.035+.965*(1.-smoothstep(.015,.87,lampHour)));
  vec3 pool=localFlux*localFlux*6.5025*ignition;
  // Convert the distance from each edge to screen pixels. Tiny bevels
  // die out once the entire face projects to fewer than four pixels.
@@ -665,7 +692,11 @@ const storefront = `
     float sheen=max(.001,dot(normalize(n+micro*(.072+.035*slick)),halfRay));
     float highlight=pow(sheen,polished?48.:29.)*fuzz;
     outgoingLight+=surface*pool;
-    outgoingLight*=crack;
+    // Paint and tar lie level with the road: its own lamplight, no carved relief.
+    if(kind==33.||kind==65.){
+      vec4 reach=texture2D(roomPools,plateUV(houseP.xz))*ignition;
+      outgoingLight+=max(n.y,0.)*(.26*(diffuseColor.rgb*.76+.023)*vec3(1.,.47,.169)*reach.r+(.039+diffuseColor.rgb*.865)*reach.gba);
+    }else outgoingLight*=crack;
     vec3 source=pool/(vec3(1.)+.83*pool);
     float glint=(polished?.248:.053)+.106*slick;
     outgoingLight+=source*(highlight*glint+rim*rim*(.015+.054*slick)+lip*(.057+glint*.52));
@@ -699,12 +730,7 @@ const storefront = `
     }
     // A level bridge deck shares the projection and wet-film breakup of
     // the street at its abutment. Keep the curb and rail out of that pass.
-    if(kind==65.){
-      float chip=mix(1.,.98+.68*micro.g+.43*pat.r,1.-smoothstep(.049,.188,w));
-      vec3 wash=texture2D(roomPools,plateUV(houseP.xz)).gba*ignition;
-      outgoingLight=(outgoingLight+.053*wash+vec3(.004,.006,.012)*ignition)
-           *chip*(1.-.44*wetWeather);
-    }
+    if(kind==65.)outgoingLight*=1.-.48*wetWeather;
     if(kind>=32.&&kind<=34.){
       // A tiny lip of metal, polished granite or worn traffic paint
       // breaks the image on the road. No puddle grows on the fitting.
@@ -720,9 +746,7 @@ const storefront = `
         outgoingLight+=wash*mix(.017,.051,up)*(.637+.44*chipped);
         outgoingLight+=wetWeather*(.17+.59*up)*(lamp+cool)*(.036+.06*grain+.43*highlight+.26*rim*rim);
       }else if(kind==33.){
-        float missing=smoothstep(.25,.36,micro.g+.22*pat.r);
-        outgoingLight*=mix(.89,1.21*chipped,resolvedGrain)*(1.-resolvedGrain*missing*.76);
-        outgoingLight+=up*(.057+.141*chipped)*lamp;
+        outgoingLight*=1.-.12*wetWeather;
       }else{
         outgoingLight*=.74+.46*chipped;
         outgoingLight+=wash*.054*up*chipped;
@@ -912,6 +936,7 @@ export function facade(un, commercial = false, dryCourt = false) {
       rootShade: un.occlude ?? { value: 0 },
       heavens: un.sky,
       daylight: un.day,
+      lampHour: un.lampHour ?? un.day,
       keySun: un.sun,
       beam: un.beam,
       overcast: un.cloud,
@@ -964,7 +989,7 @@ export function facade(un, commercial = false, dryCourt = false) {
           `
       vec3 n=normalize((vec4(normal,0.)*viewMatrix).xyz);
       vec3 spill=vec3(0.);
-      float lampPower=lanterns*litRooms*(.025+1.-smoothstep(.01,.87,daylight));
+      float lampPower=lanterns*litRooms*(.025+1.-smoothstep(.01,.87,lampHour));
       if(toLampA.w>.01&&lampPower>0.){
         spill=lampPower*(lanternFalloff(toLampA,n,vec3(1.,.305,.098))+
               lanternFalloff(toLampB,n,vec3(1.,.541,.182)));
@@ -999,31 +1024,31 @@ export function facade(un, commercial = false, dryCourt = false) {
             outgoingLight*=vec3(1.,.77,.44)*(.48+.48*rim+.42*arc);
             outgoingLight+=lampPower*vec3(.54,.42,.24)*(roll*glassEdge+.42*arc);
           }
-        }else outgoingLight+=diffuseColor.rgb*(1.97-1.86*daylight)*litRooms;
+        }else outgoingLight+=diffuseColor.rgb*(1.97-1.86*lampHour)*litRooms;
       }else if(kind==16.){
-        float bounce=1.-smoothstep(.036,.915,daylight);
+        float bounce=1.-smoothstep(.036,.915,lampHour);
         #ifdef SHOP_LIGHTS
         outgoingLight+=diffuseColor.rgb*vec3(1.,.51,.196)*.116*bounce*litRooms*(.74+.26*key);
         #else
         outgoingLight+=diffuseColor.rgb*vec3(1.,.51,.196)*.72*bounce*litRooms*(.74+.26*key);
         #endif
-      }else if(daylight<.83&&(kind==1.||kind==14.||kind==19.||kind==20.||kind==0.||kind==17.||kind==2.)){
-        float warm=1.-smoothstep(.043,.83,daylight);
+      }else if(lampHour<.83&&(laid||kind==1.||kind==14.||kind==19.||kind==20.||kind==0.||kind==17.||kind==2.)){
+        float warm=1.-smoothstep(.043,.83,lampHour);
         float spillGround=texture2D(roomPools,plateUV(houseP.xz)).r;
         float up=smoothstep(.04,.97,n.y);
         float wash=spillGround*(.064+.498*up);
-        float shelter=kind==1.||kind==14.||kind==19.?.037:.012;
+        float shelter=laid||kind==1.||kind==14.||kind==19.?.037:.012;
         outgoingLight+=diffuseColor.rgb*vec3(1.,.451,.146)*warm*litRooms*(shelter+wash);
       }
       // Timber under a slab: lit by the rooms below it and by small lamps let
       // into the boards.
       // A strip of light under each nosing washes the riser and the tread below.
       if(stepped){
-        float dusk=litRooms*(1.-.94*smoothstep(.45,1.,daylight));
+        float dusk=litRooms*(1.-.94*smoothstep(.45,1.,lampHour));
         outgoingLight+=diffuseColor.rgb*vec3(1.,.6,.29)*dusk*(1.+2.6*daylight)*(.05+.95*exp(-max(0.,-faceUV.y)*7.5));
       }
       if(ceiling||kind==70.){
-        float evening=litRooms*(1.-smoothstep(.1,.93,daylight));
+        float evening=litRooms*(1.-smoothstep(.1,.93,lampHour));
         if(kind==70.)outgoingLight=diffuseColor.rgb*(.12+2.6*evening);
         else{
           vec2 grid=(fract(faceUV.xy/vec2(1.45,1.3))-.5)*vec2(1.45,1.3);
@@ -1114,7 +1139,7 @@ export function facade(un, commercial = false, dryCourt = false) {
         sh.fragmentShader.replace(
           "#include <opaque_fragment>",
           storefront +
-            "\n#include <opaque_fragment>\n if(wetWeather>.0&&kind!=65.&&gl_FragColor.a>.999)gl_FragColor.a=254./255.;",
+            "\n#include <opaque_fragment>\n if(wetWeather>.0&&kind!=65.&&kind!=33.&&gl_FragColor.a>.999)gl_FragColor.a=254./255.;",
         );
     }
   };
@@ -1165,6 +1190,7 @@ export function windows(un) {
     uniforms: {
       heavens: un.sky,
       daylight: un.day,
+      lampHour: un.lampHour ?? un.day,
       keySun: un.sun,
       beam: un.beam,
       overcast: un.cloud,
@@ -1271,7 +1297,8 @@ export function settlement(scene, un, canvas, view, furnish) {
   const root = new T.Group();
   scene.add(root);
   const surveyLights = beacons(root, un);
-  const cook = cookingSteam(root, un);
+  const rise = airborne(root, un),
+    play = arcadeScreens(root, un);
   let illuminated;
   const skin = (mesh) =>
     mesh.flux ? (illuminated ??= facade(un, true)) : surface;
@@ -1461,6 +1488,8 @@ export function settlement(scene, un, canvas, view, furnish) {
         h,
         key,
         steam: mesh ? mesh.steam : obj.userData.steam,
+        games: mesh ? mesh.games : obj.userData.games,
+        guests: mesh ? mesh.guests : obj.userData.guests,
         fixtures: mesh ? mesh.fixtures : obj.userData.fixtures,
         objects: mesh ? mesh.objects : obj.userData.objects,
         pads: mesh ? mesh.pads : obj.userData.pads,
@@ -1492,7 +1521,8 @@ export function settlement(scene, un, canvas, view, furnish) {
       illuminated.dispose();
       illuminated = null;
     }
-    cook(plots);
+    rise(plots);
+    play(plots);
     canvas.dataset.houses = String(entries.filter(({ h }) => !h.stair).length);
     canvas.dataset.stairs = String(entries.filter(({ h }) => h.stair).length);
     canvas.dataset.bricks = String(count);

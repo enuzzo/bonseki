@@ -26,6 +26,19 @@ export const shopNames = [
   "Konbini",
   "Sala giochi",
 ];
+// Who may sit at the bar of an eating house, see src/people/people.mjs.
+export const regulars = ["salaryman", "reader", "elder"];
+const atBar = (list) =>
+  (Array.isArray(list) ? list : []).filter(
+    (v, i, all) =>
+      Array.isArray(v) &&
+      v.length === 2 &&
+      Number.isInteger(v[0]) &&
+      v[0] >= 0 &&
+      v[0] < 7 &&
+      regulars.includes(v[1]) &&
+      all.findIndex((w) => w?.[0] === v[0]) === i,
+  );
 export const finishes = ["Naturale", "Calce", "Cotto", "Ardesia", "Salvia"];
 export const dimensions = [
   [6, 6.5],
@@ -80,6 +93,10 @@ export function home(c, x = c.x, z = c.z, id = c.id) {
       ? { paint: min(0xffffff, floor(c.paint)) }
       : {}),
     ...(style === 7 && [1, 2, 3, 4].includes(c.trim) ? { trim: c.trim } : {}),
+    // Who sits where: [seat, who], counted from the left of who looks in.
+    ...(c.shop && (c.style === 1 || c.style === 2) && atBar(c.guests).length
+      ? { guests: atBar(c.guests).map(([seat, who]) => [seat, who]) }
+      : {}),
     finish: clamp(round(finite(c.finish, 0)), 0, finishes.length - 1),
     w: side(c.w),
     d: side(c.d),

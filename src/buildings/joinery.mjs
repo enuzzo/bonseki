@@ -1,3 +1,4 @@
+import { smoke as rising } from "../air/smoke.mjs";
 import { Color } from "three";
 import { packed } from "./rooms.mjs";
 
@@ -86,11 +87,18 @@ export const MAT = {
   corrugated: 78,
   tiled: 79,
   cedar: 80,
+  // Floors of a shop, laid by `floor`, and the slats of a closed one.
+  floorboards: 81,
+  terrazzo: 82,
+  mosaic: 83,
+  slats: 84,
+  // Sheet iron of a roof, painted once and rusting since.
+  tin: 85,
   // A village on the Ligurian coast: plaster, mortared stone, two roofs.
-  riviera: 81,
-  masonry: 82,
-  slates: 83,
-  pantile: 84,
+  riviera: 86,
+  masonry: 87,
+  slates: 88,
+  pantile: 89,
 };
 const { cos, sin, hypot, PI } = Math;
 const cross = (a, b) => [
@@ -140,9 +148,25 @@ export function joinery(seed = 1, detail = false) {
     ]);
   }
   const sources = [],
-    steam = [];
-  function vapour(x, y, z, width, height) {
-    steam.push([...put([x, y, z]), width, height]);
+    steam = [],
+    games = [],
+    guests = [];
+  // Steam or smoke from a mouth: a recipe of src/air/smoke.mjs, and what is
+  // different here.
+  function smoke(x, y, z, recipe, changes) {
+    steam.push([...put([x, y, z]), rising(recipe, changes)]);
+  }
+  // A game on the tube of a cabinet: its middle, which way is right, and which one.
+  function game(x, y, z, kind) {
+    const [a, b, d] = put([x, y, z]),
+      [e, , f] = put([x + 1, y, z]);
+    games.push([a, b, d, e - a, f - d, kind]);
+  }
+  // Somebody of src/people/ who sits here, the face towards `turn`.
+  function guest(x, y, z, turn, who) {
+    const [a, b, d] = put([x, y, z]),
+      [e, , f] = put([x + Math.sin(turn), y, z + Math.cos(turn)]);
+    guests.push([a, b, d, Math.atan2(e - a, f - d), who]);
   }
   // Optional opaque surface under a lamp, in the same frame and metres
   // as the fitting. Only the CPU bake needs the intercept, never pack it
@@ -624,6 +648,8 @@ export function joinery(seed = 1, detail = false) {
     return {
       ...(pads.length ? { pads } : {}),
       ...(steam.length ? { steam } : {}),
+      ...(games.length ? { games } : {}),
+      ...(guests.length ? { guests } : {}),
       ...(objects.length ? { objects } : {}),
       ...(sources.length ? { ...irradiance(), fixtures: sources } : {}),
       pitches,
@@ -636,7 +662,9 @@ export function joinery(seed = 1, detail = false) {
     };
   }
   return {
-    vapour,
+    smoke,
+    guest,
+    game,
     source,
     panelLight,
     ledge,

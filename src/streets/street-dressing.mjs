@@ -17,6 +17,8 @@ const black = 0x201e26,
 const feet = (p, w) => [p.x + w * p.dz, p.z - w * p.dx];
 const point = (p, w, h) => [p.x + w * p.dz, p.floor + h, p.z - w * p.dx];
 const bearing = (p) => atan2(p.dx, p.dz);
+// The turn of a thing that stands at the side w and faces the street.
+const inward = (p, w) => atan2(-Math.sign(w) * p.dz, Math.sign(w) * p.dx);
 const dry = (p) => p.free && !p.wet && !p.lifted && p.hi - p.lo < 0.027;
 function dropwire(g, a, b, width, bow, steps = 9) {
   const span = (t) => [
@@ -40,36 +42,6 @@ function grate(g, w) {
     g.box(w, 0.005, 0.058 * j, 0.28, 0.009, 0.026, MAT.castIron, 0x655f59);
   g.box(w, 0.005, 0, 0.017, 0.01, 0.508, MAT.castIron, zinc);
 }
-function pole(g, x, y, z, h, plain = false) {
-  g.rod(
-    [x, y - 0.087, z],
-    [x, y + h, z],
-    plain ? 0.074 : 0.137,
-    metal,
-    iron,
-    8,
-    0.761,
-  );
-  g.rod(
-    [x, y - 0.025, z],
-    [x, y + 0.238, z],
-    plain ? 0.14 : 0.251,
-    concrete,
-    0x868179,
-    8,
-    0.81,
-  );
-  for (let k = 0; k < 3; k++)
-    g.rod(
-      [x, y + 0.261 + 0.153 * k, z],
-      [x, y + 0.348 + 0.153 * k, z],
-      plain ? 0.087 : 0.147,
-      metal,
-      k === 1 ? black : 0xe9a61c,
-      8,
-    );
-  g.box(x, y + h - 0.035, z, 0.159, 0.061, 0.16, metal, zinc);
-}
 // A utility pole of src/props/poles, and what the builder adds to it: the light
 // of its lamp, and a sign in the alleys. w is how far it stands from the middle.
 const SPAN = 6.18, // where the telephone cables are clamped
@@ -83,8 +55,14 @@ function utility(g, p, w, kind, chance, signboard) {
   const [x, z] = feet(p, w),
     t = Math.sign(w);
   // Its front looks at the street.
-  g.object(kind, x, p.floor, z, atan2(-t * p.dz, t * p.dx), 1, chance);
+  g.object(kind, x, p.floor, z, inward(p, t), 1, chance);
   g.at(x, p.floor, z, bearing(p), () => {
+    // The meter is read by who walks along the street, and a red box with an
+    // extinguisher stands at the foot of one pole in three.
+    if (kind !== "pole_transformer")
+      g.object("meter_box", 0, 1.56, 0.145, 0, 1, chance);
+    if (chance % 0.3 > 0.2)
+      g.object("fire_box", 0.02 * t, 0, -0.34, -t * (PI / 2), 1, chance);
     const lamp = lampOf[kind];
     if (lamp) g.source(-t * lamp.out, lamp.up, 0, lamp.hue, lamp.power, 5.7);
     if (!signboard) return;
@@ -95,6 +73,17 @@ function utility(g, p, w, kind, chance, signboard) {
     panel(g, -0.42 * t, 2.871, 0, 0.488, 0.729, 62, true, true);
     g.panelLight(-0.42 * t, 2.871, 0, 0x74d9ff, 0.67, 1.62, 0.488, 0.729, true);
   });
+}
+// The lamp of the shopping street: two glass globes on a wine-red post.
+const globes = [
+  [3.25, 0.87],
+  [3.8, 1.46],
+];
+function streetLamp(g, p, w, chance) {
+  const [x, z] = feet(p, w);
+  g.object("street_lamp_globes", x, p.floor, z, inward(p, w), 1, chance);
+  for (const [up, out] of globes)
+    g.source(...point(p, w - Math.sign(w) * out, up), 0xffe3b4, 4.6, 4.9);
 }
 // From pole to pole: the bundle of the telephones, and higher up, from one arm
 // to the next, the three wires of the current.
@@ -111,7 +100,8 @@ function lines(g, a, b, arms) {
 }
 function lanternString(g, p, r, n, red, arch) {
   const h = arch ? 3.548 : 3.446;
-  for (const s of [-1, 1]) pole(g, ...point(p, s * r, 0), h, true);
+  for (const s of [-1, 1])
+    g.object("pole_steel", ...point(p, s * r, 0), bearing(p), h / 4.6);
   // Three equal lamps put equal kinks in the line at their collars.
   // Connecting load points with straight segments keeps every pendant
   // on the cable instead of sampling an unseen smooth curve between rods.
@@ -553,11 +543,12 @@ function quay(g, state, q, r, bed, valid, clear, foot, road, views) {
   }
 }
 
+// Stripes of a Japanese crossing: 45 cm of paint, 45 of road, two millimetres thick.
 function zebra(g, half) {
-  const count = Math.floor((2 * (half - 0.131)) / 0.541);
+  const count = Math.floor((2 * half - 0.2 + 0.45) / 0.9);
   for (let j = 0; j < count; j++) {
-    const x = (j - (count - 1) * 0.5) * 0.541;
-    g.box(x, 0.003, 0, 0.316, 0.008, 1.485, MAT.marking, 0xd3cdbc);
+    const x = (j - (count - 1) * 0.5) * 0.9;
+    g.box(x, 0.003, 0, 0.45, 0.004, 2.4, MAT.marking, 0xd2d4d1);
   }
 }
 // Round the convex footpath, leaving both streets open. Derive a
@@ -822,6 +813,14 @@ export function streetDetails(g, state, bed, plots, foot, mask, views = []) {
       }
       prev = { p, kind };
     }
+    // Across from the poles and halfway between them, where there is width.
+    if (r > 1.43)
+      for (let i = 0; i < count - 1; i += 2) {
+        const p = sample(3.358 + ((L - 6.716) * (i + 0.5)) / (count - 1));
+        if (!valid(p, poleLine, 0.924) || !spaceFor(p, -side)) continue;
+        streetLamp(g, p, -poleLine * side, (i % 10) / 10);
+        post(p, -side);
+      }
     for (let i = 1; i < road.cuts.length; i++) {
       const a = road.cuts[i - 1].at,
         b = road.cuts[i].at;

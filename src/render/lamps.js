@@ -33,7 +33,7 @@ export function lampLit(material, un) {
     amend.call(material, shader, renderer);
     for (const k of ["lampAt", "lampHue", "lampCount"])
       shader.uniforms[k] = un[k];
-    shader.uniforms.lampDay = un.day;
+    shader.uniforms.lampDay = un.lampHour ?? un.day;
     shader.uniforms.lampRooms = un.litRooms;
     shader.fragmentShader =
       `uniform vec4 lampAt[${most}]; uniform vec3 lampHue[${most}]; uniform int lampCount; uniform float lampDay,lampRooms;\n` +

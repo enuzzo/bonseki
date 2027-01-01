@@ -3,6 +3,7 @@ import { MAT, joinery } from "../../src/buildings/joinery.mjs";
 import { dress } from "../../src/shops/dress.mjs";
 import { readState } from "../../src/app/project-file.mjs";
 import { neonQuarter, varyShops } from "../../src/places/yokocho.mjs";
+import { model } from "../../src/visit/tratti.mjs";
 import { home } from "../../src/streets/lot.mjs";
 
 // A wall knows how far each point stands above its foot and how tall it is.
@@ -30,7 +31,36 @@ for (let shop = 1; shop <= 8; shop++)
       if (style === 1) assert.equal(coat.finish, MAT.charred);
       assert.notEqual(coat.lining, MAT.tiled);
       if ([1, 3, 5].includes(shop)) assert.equal(coat.lining, MAT.cedar);
+      assert(
+        [MAT.floorboards, MAT.terrazzo, MAT.mosaic].includes(coat.under[0]),
+      );
     }
+
+// In the alleys every shop has one floor, just above its threshold and within
+// its walls, and some are closing: shutters down at the side, two half lowered.
+{
+  const under = new Set([MAT.floorboards, MAT.terrazzo, MAT.mosaic]);
+  let down = 0,
+    half = 0;
+  for (const { h, mesh } of model(readState(neonQuarter())).district) {
+    if (!h.shop) continue;
+    const { vertices: v, objects } = mesh,
+      floors = new Set();
+    let shut = false;
+    for (let i = 0; i < v.length; i += 13) {
+      if (v[i + 11] === MAT.slats) shut = true;
+      if (!under.has(v[i + 11])) continue;
+      floors.add(v[i + 11]);
+      near(v[i + 1], 0.006);
+      assert(Math.abs(v[i]) < h.w / 2 && Math.abs(v[i + 2]) < h.d / 2);
+    }
+    assert.deepEqual([...floors], [dress(h).under[0]]);
+    down += shut;
+    half += objects.some(([name]) => name === "shutter");
+  }
+  assert(down >= 4, `${down} shutters down`);
+  assert.equal(half, 2);
+}
 
 // The dairy hangs its three signs in the alleys, they survive a saved project
 // and a change of trades, and a house without a shop has none.

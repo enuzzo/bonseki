@@ -25,6 +25,7 @@ export const origin = "https://enuzzo.github.io/bonseki/";
 export const base = new URL(origin).pathname;
 export const staticFiles = [
   "Vita-Ignota-LICENSE.txt",
+  "people-LICENSES.txt",
   "ultra/LICENSE",
   "ultra/THIRD_PARTY_NOTICES.md",
   ...places.map(({ id }) => "luoghi/" + id + ".jpg"),

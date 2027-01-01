@@ -21,7 +21,13 @@ import {
 import { issue } from "../../src/shops/records.mjs";
 import { screen } from "../../src/shops/game-cabinets.mjs";
 import { kindOf, unpackSet } from "../../src/props/props.mjs";
-import { drinks, lantern, stool, panel } from "../../src/shops/shop-props.mjs";
+import {
+  vending,
+  machineFor,
+  lantern,
+  stool,
+  panel,
+} from "../../src/shops/shop-props.mjs";
 import {
   neonQuarter,
   storefronts,
@@ -470,35 +476,47 @@ for (const seed of [
 assert.equal(signature.size, 66);
 // What stands at the wall of a shop is modelled: every name is in a set, nothing
 // grows through the wall behind it, and a machine lights the pavement in front.
-for (const blue of [false, true]) {
-  const g = joinery(55, true);
-  drinks(g, 0, 0, 0.365, blue);
-  const m = g.finish();
-  assert.deepEqual(
-    m.objects.map(([name]) => name),
-    [blue ? "vending_white" : "vending_red"],
-  );
-  assert.ok(m.fixtures?.length > 0, "a machine without light");
-}
 {
-  const bin = readFileSync(
-      new URL("../../src/props/roadside.bin", import.meta.url),
-    ),
-    shapes = unpackSet(
-      bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length),
-    ),
-    back = (name, scale) => {
-      let far = 0;
+  const read = (set) => {
+      const b = readFileSync(
+        new URL(`../../src/props/${set}.bin`, import.meta.url),
+      );
+      return unpackSet(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+    },
+    roadside = read("roadside"),
+    shapes = { ...roadside, ...read("vending") },
+    reach = (name, axis, scale) => {
+      let low = 0,
+        high = 0;
       const { position } = shapes[name];
-      for (let i = 2; i < position.length; i += 3)
-        far = Math.min(far, position[i]);
-      return far * scale;
+      for (let i = axis; i < position.length; i += 3) {
+        low = Math.min(low, position[i]);
+        high = Math.max(high, position[i]);
+      }
+      return [low * scale, high * scale];
     };
   for (const name of Object.keys(shapes)) assert.ok(kindOf.has(name), name);
-  for (const name of ["vending_white", "vending_red"])
-    assert.ok(0.365 + back(name, 0.93) > -0.02, `${name} stands in the wall`);
+  const seen = new Set();
+  for (const t of [1, 3, 6])
+    for (let v = 0; v < 12; v++) seen.add(machineFor(t, v));
+  for (let t = 0; t < 8; t++) seen.add(machineFor(t, 0, true));
+  assert.equal(seen.size, 7, "every machine is used somewhere");
+  for (const name of seen) {
+    const g = joinery(55, true),
+      x = vending(g, name, 0, -1, 2),
+      m = g.finish();
+    assert.deepEqual(
+      m.objects.map(([n]) => n),
+      [name],
+    );
+    assert.ok(m.fixtures?.length > 0, name + " gives no light");
+    const z = m.objects[0][3];
+    assert.ok(z + reach(name, 2, 0.93)[0] > -0.02, name + " is in the wall");
+    assert.ok(z + reach(name, 2, 0.93)[0] < 0.08, name + " leaves the wall");
+    assert.ok(x + reach(name, 0, 0.93)[0] > -2.03, name + " is too wide");
+  }
   for (const name of ["condenser_wall", "gas_meter", "electric_meters"])
-    assert.ok(back(name, 1) > -0.03, `${name} goes into the wall`);
+    assert.ok(reach(name, 2, 1)[0] > -0.03, `${name} goes into the wall`);
 }
 for (const index of [0, 5, 17, 60]) {
   const list = Array.from({ length: 24 }, (_, j) => issue(index, j));
@@ -1038,7 +1056,7 @@ function checkMesh(h, m) {
   if (h.shop === 5 || h.shop === 3 || h.shop === 1) assert(m.steam?.length > 0);
   else assert(!m.steam);
   for (const jet of m.steam ?? []) {
-    const [x, y, z, w, H] = jet;
+    const [x, y, z, { mouth: w, height: H }] = jet;
     assert(
       Math.abs(x) < h.w / 2 &&
         Math.abs(z) < h.d / 2 &&
