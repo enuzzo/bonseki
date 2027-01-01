@@ -219,7 +219,7 @@ export function showProps(scene, un, dress, repaint) {
                 *rooms*paperLit*(1.-smoothstep(.05,.84,naturalLight))*(1.-smoothstep(cells-1.5,cells,h));
             }
             // The glass and the paper of a lamp, lit from inside.
-            ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(${glow})*smoothstep(.965,.99,fine.b)*rooms*(1.-smoothstep(.05,.84,naturalLight))*1.5;
+            ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(${glow})*smoothstep(.965,.99,fine.b)*min(paperLit,1.)*rooms*(1.-smoothstep(.05,.84,naturalLight))*1.5;
           }`,
           );
     };

@@ -16,8 +16,10 @@ await inspectSet(
       paper: [617, 390, 29, 55],
       floor: [488, 522, 110, 13],
       rail: [656, 593, 143, 59],
-      unlit: [459, 159, 41, 40],
+      // The plaster beside the windows: no lamp of its own.
+      unlit: [300, 159, 41, 40],
       upstairs: [639, 159, 41, 40],
+      beside: [459, 159, 41, 40],
       roof: [550, 35, 124, 39],
     },
   },
@@ -51,7 +53,7 @@ await inspectSet(
     assert(full.upstairs > full.unlit + 38);
     assert(Math.abs(zero.roof - full.roof) < 1);
     assert(full.upstairs > dark.upstairs + 38);
-    assert(Math.abs(dark.upstairs - dark.unlit) < 12);
+    assert(Math.abs(dark.upstairs - dark.beside) < 12);
     assert.equal(full.gen, dark.gen);
     await master.fill("85");
     await bulbs.fill("37");
