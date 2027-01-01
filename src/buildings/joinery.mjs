@@ -140,9 +140,16 @@ export function joinery(seed = 1, detail = false) {
     ]);
   }
   const sources = [],
-    steam = [];
+    steam = [],
+    games = [];
   function vapour(x, y, z, width, height) {
     steam.push([...put([x, y, z]), width, height]);
+  }
+  // A game on the tube of a cabinet: its middle, which way is right, and which one.
+  function game(x, y, z, kind) {
+    const [a, b, d] = put([x, y, z]),
+      [e, , f] = put([x + 1, y, z]);
+    games.push([a, b, d, e - a, f - d, kind]);
   }
   // Optional opaque surface under a lamp, in the same frame and metres
   // as the fitting. Only the CPU bake needs the intercept, never pack it
@@ -624,6 +631,7 @@ export function joinery(seed = 1, detail = false) {
     return {
       ...(pads.length ? { pads } : {}),
       ...(steam.length ? { steam } : {}),
+      ...(games.length ? { games } : {}),
       ...(objects.length ? { objects } : {}),
       ...(sources.length ? { ...irradiance(), fixtures: sources } : {}),
       pitches,
@@ -637,6 +645,7 @@ export function joinery(seed = 1, detail = false) {
   }
   return {
     vapour,
+    game,
     source,
     panelLight,
     ledge,

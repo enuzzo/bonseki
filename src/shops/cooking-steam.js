@@ -80,10 +80,12 @@ export function cookingSteam(root, un) {
         float density=exp(-dot(st,st)/(width*width));
         float wisp=textureLod(noiseMap,(1.98*flow+fold.rg*2.7+vec2(st.y*13.,.6*birth))/256.,0.).r;
         mass+=density*(.36+1.35*wisp+.91*fold.b)
-          *smoothstep(.0,.117,h)*(1.-smoothstep(.22,1.,h));
+          *smoothstep(.0,.117,h)*(1.-smoothstep(.34,1.,h));
       }
-      float alpha=(1.-exp(-mass*ds*1.34/box.x))*farFade;
-      vec3 hue=mix(vec3(.76,.508,.29)*litRooms,vec3(.764,.765,.813),day);
+      float alpha=(1.-exp(-mass*ds*3.2/box.x))*farFade;
+      // By night the lamps over the counter shine through it: paler than the
+      // amber wall behind, or nobody would see it.
+      vec3 hue=mix(vec3(1.,.87,.7)*litRooms,vec3(.764,.765,.813),day);
       gl_FragColor=vec4(hue,alpha);
     }`,
   });

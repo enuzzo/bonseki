@@ -41,7 +41,8 @@ is traced ray by ray inside its box (`src/buildings/pool.js`) and is drawn in ev
 beside the basin is cut away in `cladding.mjs` (`reach`). The hill wears scrub made of photographed branches
 (`src/plants/scrub.mjs`, `tools/scrub.py`; pictures in `$PAYLOAD_DIR/macchia/`), wherever the rock is a scanned one.
 
-A place opens on its most decorated point, at its best (enuzzo, 2026-12-31). Photographs studied for a place are archived
+A place opens on its most decorated point, at its best (enuzzo, 2026-12-31). The alleys of Tokyo are the exception: they
+open on the whole plate by night, and people find the rest by coming near (enuzzo, 2027-01-01). Photographs studied for a place are archived
 with their credits in its folder in the payload, never only on one Mac.
 
 ## Two specialists
@@ -118,6 +119,12 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   light version in the brief of whatever repeats a hundred times.
 - A cherry of the canal has the foot of an old tree (`src/plants/cherry-bole.mjs`) and stands in a bed of clipped azaleas
   (`src/streets/canal-bed.mjs`), as along the Meguro: no trunk comes straight out of paving.
+- Small things that live reward who comes near (enuzzo, 2027-01-01): five games that play themselves on the cabinets
+  (`src/shops/arcade-games.mjs`), steam over the broth, a lightning sign that stutters now and then (`src/props/flicker.mjs`).
+  The solid scene is painted only when something changes: what moves without pause goes on layer 1, like the steam; what
+  changes seldom asks for a repaint.
+- A paper lantern is a volume, not a disc: brightest where the paper faces the eye, with its bamboo dark against the light
+  (`paperLamp` in `props.js`).
 - `src/render/lamps.js` holds the small lamps (spots, lanterns, fires), each with a place in space, forty at most.
 
 ## Goals for later

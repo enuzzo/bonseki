@@ -5,6 +5,7 @@ import { kanban } from "../shops/kanban";
 import { pantry } from "../shops/pantry";
 import { kitchenLight } from "../shops/kitchen-light";
 import { cookingSteam } from "../shops/cooking-steam";
+import { arcadeScreens } from "../shops/arcade-screens";
 import { litPlane } from "../render/lit-plane";
 import { lampLit } from "../render/lamps.js";
 import { snowSheet, blanketMaterial } from "../weather/roof-snow.mjs";
@@ -1189,7 +1190,8 @@ export function settlement(scene, un, canvas, view, furnish) {
   const root = new T.Group();
   scene.add(root);
   const surveyLights = beacons(root, un);
-  const cook = cookingSteam(root, un);
+  const cook = cookingSteam(root, un),
+    play = arcadeScreens(root, un);
   let illuminated;
   const skin = (mesh) =>
     mesh.flux ? (illuminated ??= facade(un, true)) : surface;
@@ -1379,6 +1381,7 @@ export function settlement(scene, un, canvas, view, furnish) {
         h,
         key,
         steam: mesh ? mesh.steam : obj.userData.steam,
+        games: mesh ? mesh.games : obj.userData.games,
         fixtures: mesh ? mesh.fixtures : obj.userData.fixtures,
         objects: mesh ? mesh.objects : obj.userData.objects,
         pads: mesh ? mesh.pads : obj.userData.pads,
@@ -1411,6 +1414,7 @@ export function settlement(scene, un, canvas, view, furnish) {
       illuminated = null;
     }
     cook(plots);
+    play(plots);
     canvas.dataset.houses = String(entries.filter(({ h }) => !h.stair).length);
     canvas.dataset.stairs = String(entries.filter(({ h }) => h.stair).length);
     canvas.dataset.bricks = String(count);

@@ -4,6 +4,7 @@ import * as T from "three";
 import { winter, seasons } from "../weather/winter";
 import { plateGLSL } from "../land/plate.mjs";
 import { thing, unpackSet, twinOf, NEAR, STRIDE } from "./props.mjs";
+import { tube } from "./flicker.mjs";
 import azaleasColour from "./azaleas-colour.webp";
 import azaleasRelief from "./azaleas-relief.webp";
 import bridgesColour from "./bridges-colour.webp";
@@ -49,8 +50,16 @@ const files = {
     shapes: new URL("./lanterns.bin", import.meta.url),
     colour: lanternsColour,
     relief: lanternsRelief,
-    // The bulb hangs in the middle, 0.36 m under the hook.
-    lamps: ".5+.8*exp(-pow((propUp+.36)/.2,2.))",
+    // Of a flat-sided one the bulb hangs in the middle, 0.36 m under the hook.
+    lamps: "paperLamp(.5+.8*exp(-pow((propUp+.36)/.2,2.)),normalize(vNormal))",
+    // Where the bamboo runs round the others: first row of the atlas, rows, turns.
+    winds: {
+      chochin_red: [8.5, 599, 45],
+      chochin_white: [8.5, 649, 45],
+      chochin_round: [8.5, 594, 36],
+      chochin_old: [8.5, 589, 45],
+      chochin_red_small: [682.5, 364, 30],
+    },
   },
   poles: {
     shapes: new URL("./poles.bin", import.meta.url),
@@ -96,7 +105,10 @@ const files = {
     shapes: new URL("./fascias.bin", import.meta.url),
     colour: fasciasColour,
     relief: fasciasRelief,
-    lamps: "1.1",
+    // A tube that goes out darkens the pane, never the box around it: a tint
+    // under this mark is how bright the tube is, and the paint keeps its own.
+    lamps: "1.1*spark",
+    tired: 0.85,
     glow: "1.,.95,.86",
   },
   signs: {
@@ -126,6 +138,30 @@ const files = {
   },
 };
 
+// A lantern of paper wound on bamboo. Its bulb is seen best where the paper faces
+// the eye; towards the rim the light crosses it aslant and turns deeper, which is
+// what makes a ball of it and not a disc. Every turn of the bamboo is a dark line
+// against the light; every third one carries the shape and is seen from farther.
+const paperGLSL = `varying vec3 wound;
+vec3 paperLamp(float flat_,vec3 N){
+  if(wound.z<.5)return vec3(flat_);
+  float turns=(vMapUv.y*2048.-wound.x)/wound.y*wound.z,v=turns/wound.z;
+  float facing=abs(dot(N,normalize(vViewPosition)));
+  float px=fwidth(turns);
+  float fine=.5-abs(fract(turns)-.5),wide=3.*(.5-abs(fract(turns/3.)-.5));
+  float hoop=(1.-smoothstep(.07,.2+px,fine))*(1.-smoothstep(.45,1.1,px));
+  float main_=(1.-smoothstep(.12,.3+px,wide))*(1.-smoothstep(1.3,3.2,px));
+  // Between two turns the paper sinks, and its lower half looks at the bulb.
+  float sag=1.+.16*sin(6.2832*fract(turns))*(1.-smoothstep(.3,.9,px));
+  float bulb=exp(-pow((v-.54)/.27,2.));
+  float body=(.12+1.13*pow(facing,1.7))*(.42+.78*bulb);
+  return body*sag*(1.-.45*hoop)*(1.-.34*main_)*mix(vec3(1.,.66,.42),vec3(1.05,1.03,1.),smoothstep(.25,.95,facing)*(.4+.6*bulb));
+}
+`;
+
+// The flash of lightning over the shop of the man who repairs radios.
+const STUTTERS = "fascia_icon_bolt";
+
 async function picture(url, space) {
   const t = await new T.TextureLoader().loadAsync(url);
   t.colorSpace = space;
@@ -138,11 +174,19 @@ export function showProps(scene, un, dress, repaint) {
   const known = {};
   let meshes = [],
     pairs = [],
+    tired = [],
     eye = null,
     current = null;
 
   function material(name) {
-    const { leaves, lamps, glow = "1.,.8,.55", cut = leaves } = files[name],
+    const {
+        leaves,
+        lamps,
+        winds,
+        tired: mark,
+        glow = "1.,.8,.55",
+        cut = leaves,
+      } = files[name],
       relief = { value: null };
     const m = new T.MeshStandardMaterial({
       map: new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1),
@@ -159,10 +203,10 @@ export function showProps(scene, un, dress, repaint) {
       s.uniforms.naturalLight = un.day;
       s.uniforms.rooms = un.litRooms;
       s.vertexShader =
-        "varying vec3 propP; varying float propUp;\n" +
+        `varying vec3 propP; varying float propUp;${winds ? " attribute vec3 winds; varying vec3 wound;" : ""}\n` +
         s.vertexShader.replace(
           "#include <begin_vertex>",
-          "#include <begin_vertex>\npropUp=position.y; propP=(instanceMatrix*vec4(position,1.)).xyz;",
+          `#include <begin_vertex>\n${winds ? "wound=winds;" : ""}propUp=position.y; propP=(instanceMatrix*vec4(position,1.)).xyz;`,
         );
       s.fragmentShader =
         winter +
@@ -180,9 +224,14 @@ export function showProps(scene, un, dress, repaint) {
         }\n` +
         s.fragmentShader
           .replace(
+            "#include <clipping_planes_pars_fragment>",
+            `#include <clipping_planes_pars_fragment>\n${winds ? paperGLSL : ""}`,
+          )
+          .replace(
             "#include <roughnessmap_fragment>",
             `vec3 fine=texture2D(relief,vMapUv).rgb;
           float roughnessFactor=mix(fine.b,.3,.6*rain);
+          ${mark ? `float spark=vColor.g<${mark}?vColor.g:1.; diffuseColor.rgb/=spark;` : ""}
           vec3 upright=inverseTransformDirection(normalize(vNormal)*(gl_FrontFacing?1.:-1.),viewMatrix);
           diffuseColor.rgb*=1.-.3*rain;
           if(snow>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.95),snow*smoothstep(.35,.75,upright.y));`,
@@ -266,6 +315,17 @@ export function showProps(scene, un, dress, repaint) {
       g.setAttribute("uv", new T.BufferAttribute(a.uv, 2, true));
       if (a.tint)
         g.setAttribute("color", new T.BufferAttribute(a.tint, 4, true));
+      if (f.winds)
+        // One value for the whole shape, whatever the number of copies.
+        g.setAttribute(
+          "winds",
+          new T.InstancedBufferAttribute(
+            new Float32Array(f.winds[k] ?? 3),
+            3,
+            false,
+            1e6,
+          ),
+        );
       g.setIndex(new T.BufferAttribute(a.index, 1));
       forms[k] = g;
     }
@@ -279,6 +339,7 @@ export function showProps(scene, un, dress, repaint) {
     }
     meshes = [];
     pairs = [];
+    tired = [];
     eye = null;
     const by = new Map();
     for (let i = 0; i < (current?.length ?? 0); i += STRIDE) {
@@ -336,6 +397,18 @@ export function showProps(scene, un, dress, repaint) {
         meshes.push(mesh);
       };
       show(mesh);
+      if (name === STUTTERS)
+        for (let i = 0; i < rows.length; i++)
+          tired.push({
+            mesh,
+            i,
+            seed: 1 + i,
+            level: 1,
+            hue: mesh.instanceColor.array.slice(3 * i, 3 * i + 3),
+            at: new T.Vector3().setFromMatrixPosition(
+              o.matrix.fromArray(mesh.instanceMatrix.array, 16 * i),
+            ),
+          });
       const twin = kit.forms[twinOf(name)];
       if (!twin) continue;
       const light = new T.InstancedMesh(twin, kit.m, rows.length);
@@ -386,8 +459,25 @@ export function showProps(scene, un, dress, repaint) {
     }
   }
 
+  // True when a sign near the camera has changed and the scene must be painted
+  // again: a few frames, a few times a minute.
+  function stutter(time, camera) {
+    let changed = false;
+    for (const s of tired) {
+      const level =
+        s.at.distanceTo(camera.position) < 40 ? tube(time, s.seed) : 1;
+      if (level === s.level) continue;
+      s.level = level;
+      for (let k = 0; k < 3; k++)
+        s.mesh.instanceColor.array[3 * s.i + k] = s.hue[k] * level;
+      s.mesh.instanceColor.needsUpdate = changed = true;
+    }
+    return changed;
+  }
+
   return {
     select,
+    stutter,
     set(list) {
       current = list ?? null;
       const wanted = new Set();

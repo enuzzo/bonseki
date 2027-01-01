@@ -186,7 +186,8 @@ export function stockpots(g) {
           7,
           1.31,
         );
-        g.vapour(x, y - 0.025, z, 0.315, 0.532);
+        // The broth never stops: its steam climbs past the lanterns to the eaves.
+        g.vapour(x, y - 0.025, z, 0.42, 1.12);
       } else {
         turned(
           g,

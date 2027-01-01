@@ -8,7 +8,7 @@ const black = 0x1b1b25,
 
 // Tilted, slightly convex glass across an actual recessed picture tube.
 // Geometry and normals agree at panel boundaries, including on the sides.
-export function screen(g, x, id) {
+export function screen(g, x, id, game) {
   g.isolated(1, () =>
     g.at(x, 1.381, 0.164, 0, () => {
       g.box(0, 0, 0, 0.648, 0.592, 0.089, metal, black);
@@ -25,6 +25,8 @@ export function screen(g, x, id) {
             6,
           );
       }
+      // What is played on it is drawn by arcade-screens.js.
+      g.game(0, 0, 0, game);
       const n = 8;
       function point(i, j) {
         const u = (2 * i) / n - 1,

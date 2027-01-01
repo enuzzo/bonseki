@@ -2544,6 +2544,13 @@ export function oceanLab(
         un.drift.value.y % ground.length,
       );
     }
+    if (
+      !reveal &&
+      props.visible &&
+      un.day.value < 0.84 &&
+      belongings.stutter(un.time.value, camera)
+    )
+      dirty = true;
     dolly(Math.max(0, dt));
     if (glide.step(dt)) dirty = true;
     if (walk.step(Math.max(0, Math.min(dt, 0.1)))) dirty = true;
