@@ -4,6 +4,7 @@ import { sakuraStreet } from "./sakura.mjs";
 import { forra } from "./forra.mjs";
 import { cliffHouse } from "./scogliera.mjs";
 import { riomaggiore } from "./riomaggiore.mjs";
+import { kotikatu } from "./kotikatu.mjs";
 import { home } from "../streets/lot.mjs";
 import { plantMark } from "../plants/garden.mjs";
 import { readFrame, readState } from "../app/project-file.mjs";
@@ -197,6 +198,14 @@ export const places = [
     [-3, 7.5, -4],
     [-3, 9, 0],
     riomaggiore(),
+  ),
+  place(
+    "kotikatu",
+    "Kotikatu",
+    [7.6, 3.9, 25],
+    [0.2, 3.85, -2],
+    [1, 2.4, 1],
+    kotikatu(),
   ),
   place(
     "corallo",

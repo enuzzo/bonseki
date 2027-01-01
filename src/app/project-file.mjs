@@ -11,6 +11,7 @@ import { vehicles } from "../streets/vehicles.mjs";
 import { carried, figures } from "../people/people.mjs";
 import { films } from "../render/film.mjs";
 import { schoolLimit, species } from "../life/schools.mjs";
+import { snowpack } from "../weather/snowpack.mjs";
 import { distance } from "../streets/ways.mjs";
 import { stand, closest, macroStart } from "../render/optics.mjs";
 export const maxBytes = 6 * 1024 * 1024;
@@ -71,7 +72,7 @@ const rules = {
   film: [0, films.length - 1, true],
   edges: [0, 2, true],
   theme: [-1, 9, true],
-  stage: [0, 5, true],
+  stage: [0, 6, true],
   rock: [0, rocks.length - 1, true],
   cut: [0, 1, true],
   boardSeed: [0, 99999, true],
@@ -482,6 +483,9 @@ export function readState(src) {
       }
     : null;
   check(!out.breakwater || out.breakwater.at.length > 1, "scogliera");
+  out.snowpack = src.snowpack
+    ? snowpack(src.snowpack, p, { number, list, tuple })
+    : null;
   let swimming = 0;
   out.schools = list(src.schools ?? [], 12, "banchi di pesci").map((f) => {
     check(Array.isArray(f) && f.length === 7 && f[0] in species, "pesci");

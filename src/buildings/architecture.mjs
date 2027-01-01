@@ -7,6 +7,7 @@ import { mansion } from "./mansion.mjs";
 import { skyscraper } from "./skyscraper.mjs";
 import { coastHouse } from "./coast-house.mjs";
 import { riviera, surroundings } from "./riviera.mjs";
+import { talo } from "./talo.mjs";
 import { grade } from "./grades.mjs";
 import { tileSheet } from "./kawara.mjs";
 import { joinery, MAT } from "./joinery.mjs";
@@ -1463,6 +1464,10 @@ export function buildHome(h, site, gate = false) {
   }
   if (h.style === 7) {
     riviera(g, h, site);
+    return g.finish();
+  }
+  if (h.style === 8) {
+    talo(g, h);
     return g.finish();
   }
   substructure(g, h, site, k, gate);

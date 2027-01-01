@@ -14,6 +14,7 @@ export const styles = [
   "Grattacielo",
   "Costa",
   "Riviera",
+  "Talo",
 ];
 export const shopNames = [
   "Abitazione",
@@ -49,6 +50,7 @@ export const dimensions = [
   [20, 20],
   [14, 14],
   [5.5, 8],
+  [8, 7.5],
 ];
 // Shortest and longest side of a lot.
 export const lots = (style) =>
@@ -89,7 +91,7 @@ export function home(c, x = c.x, z = c.z, id = c.id) {
     ...(style === 7 && [1, 2, 3].includes(c.roof) ? { roof: c.roof } : {}),
     // The real colour of a real house, and what is painted around its windows:
     // 1 nothing, 2 frames, 3 bands too, 4 the corners as well.
-    ...(style === 7 && c.paint > 0
+    ...((style === 7 || style === 8) && c.paint > 0
       ? { paint: min(0xffffff, floor(c.paint)) }
       : {}),
     ...(style === 7 && [1, 2, 3, 4].includes(c.trim) ? { trim: c.trim } : {}),
@@ -265,6 +267,9 @@ export function estimate(h, at, water, stage) {
     const base = ceil(max(door + 0.16, highest + 0.5) * 100) / 100;
     return { lo, hi, base, piles: false };
   }
+  // A wooden house stands on a high foot, above the snow of a winter.
+  if (h.style === 8)
+    return { lo, hi, base: ceil((hi + 0.72) * 100) / 100, piles: false };
   const base = ceil(max(hi + 0.23, highest + 0.92) * 100) / 100;
   const piles =
     hi < highest + 0.12 ||
@@ -301,7 +306,7 @@ export function foundation(h, at, water, stage) {
   const dock = entry + base <= levelAt(0, f.b + 0.38) + 0.11;
   const treads = [];
   // A house on the brink is entered from behind.
-  if (!dock && h.style !== 6) {
+  if (!dock && h.style !== 6 && h.style !== 8) {
     const landingY = read(0, f.b + 0.75);
     if (landingY > -0.758) {
       const n = clamp(round(-landingY / 0.17) - 1, 1, 3);

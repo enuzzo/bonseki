@@ -51,6 +51,20 @@ export const USES = {
     "bambini",
     "monolocale",
   ),
+  // A wooden house in the north: books, old kitchens, nothing tropical.
+  talo: at(
+    "salotto",
+    "salotto-modesto",
+    "biblioteca",
+    "cucina-vecchia",
+    "pranzo-semplice",
+    "pranzo",
+    "camera-modesta",
+    "camera",
+    "bambini",
+    "biblioteca",
+    "cucina-vecchia",
+  ),
   flat: at(
     "monolocale",
     "monolocale",

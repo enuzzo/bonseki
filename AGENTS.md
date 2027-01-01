@@ -80,6 +80,20 @@ front of a door has an iron rail (`rail` of a wall in `quays`). The hill is roug
   it. `tests/unit/doorsteps-test.mjs` measures the real models, so nothing stands in a pot or a shutter. Long things want level ground: the
   street climbs 20 cm a metre.
 
+Kotikatu (`src/places/kotikatu.mjs`, 2027-01-01) is the street at night in the snow that enuzzo has dreamt of "all my life": one lamp, little
+light, soft snow, peace. He chose a Finnish neighbourhood: three wooden houses of the years after the war (`src/buildings/talo.mjs`), 30 x 40 m, so that a
+car can come out of the dark and go back into it. The lamp is the stage and darkness is part of the picture; orange stays rare; one slow event at a time.
+His words are in `traguardi/strada-neve/TRAGUARDO.md`, the photographs in `studio-20270101/` beside it. The car, then the man who lights a cigarette, come next.
+
+- Lying snow is a height field of 2.5 cm (`src/weather/snowpack.mjs`, drawn by `snowpack.js`): `snowpack` in a place lists how deep it is,
+  lanes the plough has opened, paths, trails of boots. It makes banks, lumps, hollows round whatever stands in it and wheel tracks worn to wet asphalt.
+  `tests/unit/snowpack-test.mjs` checks that every door can be reached and nothing stands on the lane. Roofs wear `roof-blanket.js`.
+- After dark the strongest lamp with a reach over 14 m borrows the shadow map of the sun (`lampShadow` in `src/render/lamps.js`): one key
+  lamp a place, with its hood, true shadows and lit flakes. The others throw none.
+- A camera can never look upwards, so an opening keeps its eye at least as high as its target.
+- While snow or rain falls the picture keeps its full rate for three minutes without a touch (`due` in `src/app/governor.mjs`): watching is the point.
+- Objects are three sets by Codex: `winterhouse`, `winterlane`, `wintertrees` (`frost`: snow on a branch does not turn yellow against the sun).
+
 The house at Big Sur is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones
 studied in the payload; enuzzo asked for it (2026-12-31) because the glass octagon of Partington Point looked like a hut. The water
 is traced ray by ray inside its box (`src/buildings/pool.js`) and is drawn in every frame, on layer 1; the rock under and
@@ -124,7 +138,7 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   map, then `tools/rooms_layers.py`. Pictures and prompts are in `$PAYLOAD_DIR/stanze/`. Homes differ on purpose
   (enuzzo, 2026-12-31): rich and poor, tidy and not, each with its own lamps, some lit by day when it rains.
 - Good textures everywhere are a dogma (enuzzo, 2026-12-31): no surface that a camera can come near stays a plain colour.
-- Surfaces are photographs too: `tools/surfaces.py` makes the thirty-six layers of `src/render/surfaces/` from the pictures
+- Surfaces are photographs too: `tools/surfaces.py` makes the forty-two layers of `src/render/surfaces/` from the pictures
   and scans in `$PAYLOAD_DIR/materia/`. They carry only what departs from the average, so the colour still comes from the
   place. All live in one array: a new layer costs memory, never a texture unit. Twenty-seven scans already chosen for Tokyo,
   the desert, the river village and Liguria wait in `materia/libreria/`.
@@ -150,7 +164,7 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   lanterns read `lampHour`, the day as a lamp sees it, never `day`: clouds darken it wherever there is asphalt.
 - Each place is shot on its own film: `film` in its state, looks in `src/render/film.mjs`.
 - A place can be small. Fifty metres of one quiet street, done completely, are worth more than a district. The first such
-  goal is parked in `$PAYLOAD_DIR/traguardi/strada-neve/`: a street at night in the snow, for when the primitives are ready.
+  goal was the street in the snow: see Kotikatu above.
 
 ## Real things, placed by rules
 

@@ -88,6 +88,8 @@ export const initial = {
   fields: null,
   // Blocks heaped in the sea, see src/land/breakwater.mjs.
   breakwater: null,
+  // Snow with its thickness, see src/weather/snowpack.mjs.
+  snowpack: null,
   schools: [],
   // Where boats are pulled out of the water, see src/streets/slipway.mjs.
   slipway: null,

@@ -8,7 +8,8 @@ import { airborne } from "../air/plumes";
 import { arcadeScreens } from "../shops/arcade-screens";
 import { litPlane } from "../render/lit-plane";
 import { lampLit } from "../render/lamps.js";
-import { snowSheet, blanketMaterial } from "../weather/roof-snow.mjs";
+import { snowSheet } from "../weather/roof-snow.mjs";
+import { blanketMaterial } from "../weather/roof-blanket.js";
 import { winter, seasons } from "../weather/winter";
 import { thinOut } from "../render/farDetail.js";
 import * as T from "three";
@@ -348,6 +349,7 @@ else if(kind==74.){
 else if(kind==75.){wears=10;cut=faceUV.xy+key*vec2(0.,7.31);}
 else if(walled){wears=int(kind)-62;cut=vec2(faceUV.x,-faceUV.y*(kind==79.?.969:1.));}
 else if(laid){wears=int(kind)-61;cut=vec2(faceUV.x,-faceUV.y);}
+else if(kind==90.){wears=39;cut=vec2(faceUV.x,-faceUV.y);}
 else if(village){wears=int(kind)-58;cut=vec2(faceUV.x,-faceUV.y);}
 vec2 lean=vec2(0.);
 // The tar around a manhole or under a pier is that of the street.
@@ -485,6 +487,14 @@ if(laid){
   // Feet polish the middle of a floor and leave the dust along the walls.
   shine=(kind==82.?4.2:kind==83.?3.:kind==84.?2.2:1.3)*(.75+.5*darkPat.g+.3*pat.r);
   diffuseColor.rgb*=.93+.2*darkPat.r+.16*pat.g;
+}
+if(kind==90.){
+  // Old paint: paler where the weather beats, thin along the edges of the boards.
+  vec2 slow=texture2D(patina,cut*.021+key).rg-.5;
+  diffuseColor.rgb*=1.+.35*slow.x+.25*pat.r;
+  float low=1.-smoothstep(20.,20.9,faceUV.y+.5*slow.y);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.72+vec3(.03),.6*low);
+  shine=.8;
 }
 if(kind==85.){
   // Runs of rust hang from the ridge; rain leaves the whole sheet shining.
@@ -1334,6 +1344,7 @@ export function settlement(scene, un, canvas, view, furnish) {
   }
   const plots = new Map();
   const blanket = blanketMaterial(un);
+  throughWater(lampLit(litPlane(blanket, un.solarDepth), un), un);
   function drape(obj, active) {
     if (active && !obj.drift && obj.pitches?.length) {
       obj.drift = new T.Mesh(snowSheet(obj.pitches), blanket);

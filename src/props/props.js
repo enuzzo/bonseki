@@ -29,6 +29,12 @@ import bloomsColour from "./blooms-colour.webp";
 import bloomsRelief from "./blooms-relief.webp";
 import joineryColour from "./joinery-colour.webp";
 import joineryRelief from "./joinery-relief.webp";
+import winterhouseColour from "./winterhouse-colour.webp";
+import winterhouseRelief from "./winterhouse-relief.webp";
+import winterlaneColour from "./winterlane-colour.webp";
+import winterlaneRelief from "./winterlane-relief.webp";
+import wintertreesColour from "./wintertrees-colour.webp";
+import wintertreesRelief from "./wintertrees-relief.webp";
 import trainColour from "./train-colour.webp";
 import trainRelief from "./train-relief.webp";
 import bouldersColour from "./boulders-colour.webp";
@@ -291,6 +297,31 @@ const files = {
     // The bulb of the street lantern.
     lamps: "1.1",
   },
+  winterhouse: {
+    shapes: new URL("./winterhouse.bin", import.meta.url),
+    colour: winterhouseColour,
+    relief: winterhouseRelief,
+    near: 30,
+    lamps: "1.2",
+    glow: "1.,.8,.5",
+  },
+  winterlane: {
+    shapes: new URL("./winterlane.bin", import.meta.url),
+    colour: winterlaneColour,
+    relief: winterlaneRelief,
+    near: 30,
+    // The bowl of the street lamp, and the candle in its lantern.
+    lamps: "6.",
+    glow: "1.,.56,.2",
+  },
+  wintertrees: {
+    shapes: new URL("./wintertrees.bin", import.meta.url),
+    colour: wintertreesColour,
+    relief: wintertreesRelief,
+    leaves: true,
+    frost: true,
+    near: 45,
+  },
   train: {
     shapes: new URL("./train.bin", import.meta.url),
     colour: trainColour,
@@ -346,6 +377,7 @@ export function showProps(scene, un, dress, repaint, prepare) {
   function material(name, f = files[name]) {
     const {
         leaves,
+        frost,
         lamps,
         winds,
         tired: mark,
@@ -450,9 +482,9 @@ export function showProps(scene, un, dress, repaint, prepare) {
           ${
             leaves
               ? `#if NUM_DIR_LIGHTS > 0
-            // Leaves let the sun through.
+            // Leaves let the sun through, and give it their colour. Snow does not.
             float rear=max(0.,dot(-normalize(vViewPosition),directionalLights[0].direction));
-            reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vec3(1.,.95,.5)*(.04+.22*rear*rear*rear);
+            reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*${frost ? "vec3(.9,.96,1.)*(.03+.1*rear*rear*rear)" : "vec3(1.,.95,.5)*(.04+.22*rear*rear*rear)"};
           #endif
           // A card stands for a hundred small leaves, each turned its own way:
           // together they are no mirror for the sky.

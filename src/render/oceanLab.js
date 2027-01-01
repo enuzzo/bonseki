@@ -19,7 +19,7 @@ import { lilyLeaf, waterFlower } from "../plants/watergarden.mjs";
 import { ribbonRosette } from "../reef/eelgrass.mjs";
 import { crushed } from "../land/striation";
 import { litPlane } from "./lit-plane";
-import { lampLit, lampUniforms, setLamps } from "./lamps.js";
+import { lampLit, lampShadow, lampUniforms, setLamps } from "./lamps.js";
 import { rockFace } from "./rock-face.js";
 import { foliage } from "../plants/scrub.js";
 import { showProps } from "../props/props.js";
@@ -32,6 +32,7 @@ import { precipitation, rainPower } from "../weather/rainfall";
 import { splashes } from "../weather/splashes.js";
 import { crowd } from "../people/people.js";
 import { snowSurvey } from "../weather/winter";
+import { snowpack } from "../weather/snowpack.js";
 import { houseTool } from "../app/house-tool";
 import { settlement } from "../buildings/village";
 import { interiors } from "../buildings/rooms.js";
@@ -337,7 +338,8 @@ export function oceanLab(
   function frameSun() {
     const reach = sunReach(ground),
       k = max(1, reach / 45);
-    const { camera: view, mapSize } = sun.shadow;
+    const { mapSize } = sun.shadow,
+      view = sunView;
     view.left = view.bottom = -(view.right = view.top = reach);
     view.far = 170 * k;
     view.updateProjectionMatrix();
@@ -351,7 +353,18 @@ export function oceanLab(
     camera.far = far * away;
     camera.updateProjectionMatrix();
     setLensRange(un.lensRange.value, camera);
-    drops.setDrawRange(0, Math.round(flakes * min(4, ground.share)));
+    airborne();
+  }
+  // A street under deep snow is small, and its flakes are seen near a lamp only.
+  function airborne(deep = false) {
+    drops.setDrawRange(
+      0,
+      Math.round(
+        deep
+          ? min(flock, 3.4 * flock * ground.share)
+          : flakes * min(4, ground.share),
+      ),
+    );
   }
   // Another plate under the same scene. The next rebuild gives it its relief.
   function lay(p) {
@@ -656,6 +669,20 @@ export function oceanLab(
   sun.shadow.normalBias = 0.025;
   sun.shadow.bias = -0.000098;
   sun.shadow.radius = 1.26;
+  const sunView = sun.shadow.camera,
+    fromLamp = lampShadow(sun, un),
+    daySun = { at: new T.Vector3(), power: 0 };
+  // Whoever casts the shadows now: the sun, or after dark a lamp of the street.
+  function castLight(s) {
+    const lamp = fromLamp(un.lampHour.value < 0.5 && s.litRooms > 0);
+    if (!lamp) {
+      sun.position.copy(daySun.at);
+      sun.target.position.set(0, sunAim(ground), 0);
+      sun.target.updateMatrixWorld();
+    }
+    sun.intensity = lamp ? 0 : daySun.power;
+    un.keyLight.value.setFromColor(sun.color).multiplyScalar(sun.intensity);
+  }
   un.solarDepth = solarDepth(sun);
   // What fills the air: sun and sky as radiance, density and its height.
   un.solarMatrix = { value: sun.shadow.matrix };
@@ -682,9 +709,11 @@ export function oceanLab(
   ring.renderOrder = 10;
   scene.add(ring);
   const drops = new T.BufferGeometry(),
-    // Enough flakes for the air above four standard plates.
+    // Enough flakes for the air above four standard plates, and for a small one
+    // where they are seen in the light of a lamp.
     flakes = 2300,
-    pts = new Float32Array(4 * 3 * flakes);
+    flock = 64000,
+    pts = new Float32Array(3 * flock);
   for (let i = 0; i < pts.length; i++)
     pts[i] = i % 3 === 1 ? Math.random() * 24 : Math.random() * 2 - 1;
   drops.setAttribute("position", new T.BufferAttribute(pts, 3));
@@ -1338,6 +1367,7 @@ export function oceanLab(
   const face = rockFace(scene, un, bed, dress, () => {
     dirty = true;
   });
+  const pack = snowpack(scene, un, dress);
   // Something has landed after the place was on screen.
   const redraw = () => {
     dirty = true;
@@ -1484,8 +1514,11 @@ export function oceanLab(
     ivy: strands,
     props: things,
     lamps,
+    pack: snow,
   }) {
     face.set(cliff);
+    canvas.dataset.snowpack = String(pack.set(snow));
+    airborne(!!snow);
     const lush = rockOf(s)?.lush;
     canvas.dataset.scrub = String(
       thicket.set(lush ? null : plants) + maquis.set(lush ? plants : null),
@@ -1503,6 +1536,7 @@ export function oceanLab(
     });
     canvas.dataset.people = String(people.set(s.people, footing));
     canvas.dataset.lamps = String(setLamps(un, lamps));
+    castLight(s);
     canvas.dataset.rock = String((cliff?.mesh?.index.length ?? 0) / 3);
     grove++;
     if (exposure || basinMap) {
@@ -1936,9 +1970,8 @@ export function oceanLab(
     sun.position
       .copy(un.sun.value)
       .multiplyScalar(74 * max(1, sunReach(ground) / 45));
-    sun.target.position.y = sunAim(ground);
     sun.position.y += sunAim(ground);
-    sun.target.updateMatrixWorld();
+    daySun.at.copy(sun.position);
     // Clouds and night have no hard key: the ratio returns to an even light.
     const clear = day * (1 - cloud);
     sun.intensity = rig.sun * T.MathUtils.lerp(1, look.key, clear);
@@ -1966,7 +1999,8 @@ export function oceanLab(
       .lerp(new T.Color(0x99bdfc), 1 - day);
     un.light.value.lerp(new T.Color(sunset ? 0xffa252 : 0xffced1), golden);
     sun.color.copy(un.light.value);
-    un.keyLight.value.setFromColor(sun.color).multiplyScalar(sun.intensity);
+    daySun.power = sun.intensity;
+    castLight(s);
     un.fillLight.value
       .setFromColor(sky.color)
       .multiplyScalar(sky.intensity / PI);
@@ -2578,7 +2612,11 @@ export function oceanLab(
   );
   function draw(ms) {
     if (!canvas.dataset.ready) pace.settle(ms);
-    if (document.hidden || !pace.due(ms, requestedPhoto, document.hasFocus()))
+    const falling = !reveal && (s.weather === 5 || un.rain.value > 0);
+    if (
+      document.hidden ||
+      !pace.due(ms, requestedPhoto, document.hasFocus(), falling)
+    )
       return;
     const nowTier = requestedPhoto ? 0 : pace.tier;
     if (nowTier !== tier) {

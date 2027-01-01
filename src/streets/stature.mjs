@@ -12,10 +12,12 @@ export const storeys = (style) =>
         ? [3, 3]
         : style === 7
           ? [2, 7]
-          : [1, 4];
+          : style === 8
+            ? [1, 1]
+            : [1, 4];
 export const tallest = (style) => storeys(style)[1];
 export function dimensionsOf(h) {
-  const level = [2.76, 2.81, 3.16, 4, 2.84, 3.5, 3.1, 2.95][h.style];
+  const level = [2.76, 2.81, 3.16, 4, 2.84, 3.5, 3.1, 2.95, 3.3][h.style];
   const attic =
     h.style === 0
       ? min(4.5, h.w * 0.52)
@@ -31,7 +33,9 @@ export function dimensionsOf(h) {
                 ? 1.1
                 : h.style === 7
                   ? 3.2
-                  : 0.36;
+                  : h.style === 8
+                    ? h.w / 2 + 1.5
+                    : 0.36;
   const walls = h.floors * level;
   return { level, attic, walls, peak: attic + walls };
 }

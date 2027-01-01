@@ -1,4 +1,5 @@
 import { crevices } from "../plants/crevices.mjs";
+import { layPack } from "../weather/snowpack.mjs";
 import { plate } from "./plate.mjs";
 import { floatingSites } from "../plants/watergarden.mjs";
 import { plantRibbons } from "../reef/eelgrass.mjs";
@@ -664,9 +665,11 @@ export function populate({
       ...(thresholds ? { thresholds } : {}),
     };
   });
+  const pack = layPack(s, surfaceAt);
   return {
     pads,
     bank,
+    pack: pack && { mesh: pack.mesh, field: pack.field, size: pack.size },
     ways,
     flowers,
     packets,
@@ -729,6 +732,7 @@ export function populationBuffers({
   glow,
   spill,
   cliff: rock,
+  pack,
 }) {
   const list = [
     ...bankBuffers(bank),
@@ -747,6 +751,11 @@ export function populationBuffers({
       ...Object.values(rock.mesh).flatMap((a) => a.buffer ?? []),
       rock.sink.buffer,
       rock.tops.buffer,
+    );
+  if (pack)
+    list.push(
+      pack.field.buffer,
+      ...Object.values(pack.mesh).map((a) => a.buffer),
     );
   if (clasts) list.push(clasts.buffer);
   const court = ways?.courtyard?.mesh;

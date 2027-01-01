@@ -99,6 +99,8 @@ export const MAT = {
   masonry: 87,
   slates: 88,
   pantile: 89,
+  // Painted boards of a wooden house in the north.
+  siding: 90,
 };
 const { cos, sin, hypot, PI } = Math;
 const cross = (a, b) => [

@@ -32,6 +32,8 @@ const reach = {
   railway: 13.1,
   train: 7.4,
   trees: 11.9,
+  winterlane: 7.6,
+  wintertrees: 11.2,
 };
 const read = (path) => {
   const b = readFileSync(new URL(path, import.meta.url));

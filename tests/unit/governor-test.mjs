@@ -180,3 +180,16 @@ for (const told of [true, false]) {
   for (let i = 0; i < 60; i++) c.due((ms += 60));
   assert.ok(c.tier >= 3);
 }
+// Nobody touches anything while the snow comes down: three minutes at full
+// speed, then half of it, never less.
+{
+  const still = previewClock(0, 0),
+    limitAt = (until, falling) => {
+      for (let ms = until - 40; ms <= until; ms += 16)
+        still.due(ms, false, true, falling);
+      return still.limit;
+    };
+  assert.equal(limitAt(100000, true), 0);
+  assert.equal(limitAt(200000, true), 30);
+  assert.equal(limitAt(210000, false), 15);
+}

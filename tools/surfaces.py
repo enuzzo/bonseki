@@ -43,6 +43,8 @@ FRONTS = {
     ],
     "facciata-b": None,
 }
+# A street in winter: snow as it fell, broken snow, asphalt with snow in its pores, and painted boards of a wooden house.
+WINTER = {"snow_02": 0.2, "snow_01": 0.2, "asphalt_snow": 0.5, "weathered_plank_siding": 0.15}
 SIDE = 1024
 BAND = 0.2  # how much of the picture is spent on closing it
 
@@ -297,6 +299,7 @@ def main(folder, out="src/render/surfaces"):
     pairs += [scanned(Path(folder), n, hue) for n, hue in VILLAGE.items()]
     pairs += [scanned(Path(folder), n, 0.5) for n in TORN]
     pairs += [front(Path(folder) / f"{n}.png", holes) for n, holes in FRONTS.items()]
+    pairs += [scanned(Path(folder), n, hue) for n, hue in WINTER.items()]
     # Three columns, read downwards: a WebP ends at 16383 pixels.
     while len(pairs) % 3:
         pairs.append([np.full_like(p, 128) for p in pairs[0]])
