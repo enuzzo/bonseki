@@ -1503,6 +1503,7 @@ export function oceanLab(
         : null,
     );
     seated.update(village.plots);
+    canvas.dataset.guests = String(people.seat(village.plots));
     solids = tops;
     canvas.dataset.piers = String(ways.piers?.length ?? 0);
     resurvey = true;

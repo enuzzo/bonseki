@@ -1399,6 +1399,7 @@ export function settlement(scene, un, canvas, view, furnish) {
         key,
         steam: mesh ? mesh.steam : obj.userData.steam,
         games: mesh ? mesh.games : obj.userData.games,
+        guests: mesh ? mesh.guests : obj.userData.guests,
         fixtures: mesh ? mesh.fixtures : obj.userData.fixtures,
         objects: mesh ? mesh.objects : obj.userData.objects,
         pads: mesh ? mesh.pads : obj.userData.pads,

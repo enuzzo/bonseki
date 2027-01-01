@@ -111,11 +111,17 @@ function house(v, p, template = false) {
     check(h.corner !== undefined && v.corner === h.corner, "casa · angolo");
   if (Object.hasOwn(v, "shop"))
     check(v.shop === (h.shop ?? 0), "casa · negozio");
+  if (Object.hasOwn(v, "guests"))
+    check(
+      JSON.stringify(v.guests) === JSON.stringify(h.guests),
+      "casa · clienti",
+    );
   for (const k of Object.keys(h)) {
     if (template && ["x", "z", "id"].includes(k)) {
       delete h[k];
       continue;
     }
+    if (k === "guests") continue;
     check(v[k] === h[k], "casa · " + k);
   }
   if (!template) {

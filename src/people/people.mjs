@@ -2,6 +2,7 @@
 // [who, x, z, turn, umbrella in the rain, umbrella in the dry], with the face
 // towards +z when the turn is 0. "none" means that in that weather they have
 // stayed at home: nobody stands there with a closed fist and nothing in it.
+// Who sits at a bar belongs to the house: `guests` in src/streets/lot.mjs.
 import { kinds } from "./umbrellas.mjs";
 
 export const figures = ["woman", "man"];
@@ -89,7 +90,7 @@ const WEAVE = [
   [9, 1],
   [6, 0.45],
 ];
-export function woven({ place, normal, count }) {
+export function woven({ place, normal, count, index, solid }) {
   const out = new Float32Array(3 * count);
   for (let i = 0; i < count; i++) {
     const side = Math.abs(normal[4 * i]) > Math.abs(normal[4 * i + 2]),
@@ -99,6 +100,8 @@ export function woven({ place, normal, count }) {
       3 * i,
     );
   }
+  // A lock of hair is no cloth, and below nothing says that it has two sides.
+  for (let i = solid; i < index.length; i++) out[3 * index[i] + 2] = -1;
   return out;
 }
 

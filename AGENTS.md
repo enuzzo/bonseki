@@ -137,6 +137,10 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   the rain and which in the dry. `tools/people.py` packs a rigged GLB with its clip; the graphics card moves it on layer 1,
   and a still twin on layer 0 gives shadow and stops the rain. A face by night needs a real lamp: in the inner alleys it is
   nearly black. Their licences ask for credit: `public/people-LICENSES.txt`. The sources are outside git.
+- Whoever sits belongs to the house (enuzzo, 2027-01-01): `guests: [[seat, who]]` in a shop with a counter. `kitchen`
+  (`src/shops/serving.mjs`) seats them through the builder (`g.guest`), and the one who eats needs a bowl in front. What they
+  hold (chopsticks, noodles, phone, cup) is packed with them as joints of its own. A black suit is a hole at night: charcoal
+  at least. Cropped hair needs no locks, the picture of the head has it.
 - An object called `name_a` wears `name_far_a`, when the set has one, beyond `NEAR` metres from the camera. Ask for the
   light version in the brief of whatever repeats a hundred times.
 - A cherry of the canal has the foot of an old tree (`src/plants/cherry-bole.mjs`) and stands in a bed of clipped azaleas

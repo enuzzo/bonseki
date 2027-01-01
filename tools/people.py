@@ -6,8 +6,9 @@ The GLB holds one rigged body, its clothes and one clip that closes on itself.
 Writes src/people/<name>.bin (shape, weights and motion) and two pictures, the
 colour (alpha cuts the hair) and the relief (normal in red and green, roughness
 in blue). The motion is what each joint does to the resting shape, a turn and a
-step, fifteen times a second: the graphics card does the rest. The last joint is
-the umbrella's, for a hand that holds one: the JSON says where in the hand.
+step, fifteen times a second: the graphics card does the rest. What a figure
+holds (meshes marked `held`, such as chopsticks or a phone) gets joints of its
+own. When the JSON says where in the hand, the last joint is an umbrella's.
 Cloth has no picture of its own weave here: the fourth byte of a normal says
 which cloth it is (0 none, 1 linen, 2 silk) and the shader lays a real one on it.
 
@@ -103,7 +104,9 @@ def srgb(c):
 colour = Image.new("RGBA", (SHEET, SHEET), (90, 80, 76, 255))
 relief = Image.new("RGB", (SHEET, SHEET), (128, 128, 200))
 half, plain = SHEET // 2, []
-seats, quarter = {}, {"head": (0, 0), "opacity": (half, 0), "cloth": (0, half), "hands": (half, half)}
+seats, quarter = {}, {"head": (0, 0), "opacity": (half, 0), "cloth": (0, half), "hands": (half, half), "body": (0, half)}
+# Who wears the clothes painted on the body shows all of it: it takes the lower half.
+dressed = any(m["name"] in CLOTH or m["name"].startswith("mat") for m in gltf["materials"])
 
 
 def seat(material, uv):
@@ -124,10 +127,14 @@ def seat(material, uv):
         return seats[title]
     key = gltf["textures"][texture["index"]]["source"]
     if key not in seats:
-        part = next((k for k in ("head", "opacity") if k in title), "hands" if "body" in title else "cloth")
+        part = next((k for k in ("head", "opacity") if k in title), "cloth")
+        if "body" in title:
+            part = "hands" if dressed else "body"
         x, y = quarter[part]
         crop = (0.0, 0.0, 1.0, 1.0)
-        tall = half
+        wide, tall = half, half
+        if part == "body":
+            wide, tall = SHEET, half - 64
         if part == "hands":
             # Of the body only hands and wrists are seen, in a strip of their own.
             low, high = float(uv[:, 1].min()) - 0.004, float(uv[:, 1].max()) + 0.004
@@ -135,33 +142,52 @@ def seat(material, uv):
             tall = min(half - 128, round(half * (high - low) * 1.6))
         skin = picture(texture, "RGBA")
         box = tuple(c * s for c, s in zip(crop, skin.size * 2))
-        skin = skin.resize((half, tall), Image.LANCZOS, box)
+        skin = skin.resize((wide, tall), Image.LANCZOS, box)
         if part != "opacity":
             skin.putalpha(255)
         colour.paste(skin, (x, y))
         if "normalTexture" in m:
-            n = picture(m["normalTexture"], "RGB").resize((half, tall), Image.LANCZOS, box)
+            n = picture(m["normalTexture"], "RGB").resize((wide, tall), Image.LANCZOS, box)
         else:
-            n = Image.new("RGB", (half, tall), (128, 128, 255))
+            n = Image.new("RGB", (wide, tall), (128, 128, 255))
         r, g, _ = n.split()
         relief.paste(Image.merge("RGB", (r, g, Image.new("L", n.size, rough))), (x, y))
-        seats[key] = (x / SHEET, y / SHEET, half / SHEET, tall / SHEET / (crop[3] - crop[1]))
+        seats[key] = (x / SHEET, y / SHEET, wide / SHEET, tall / SHEET / (crop[3] - crop[1]))
         seats[key] = (seats[key][0], seats[key][1] - crop[1] * seats[key][3], *seats[key][2:])
     return seats[key]
 
 
 rows = {k: [] for k in "PNUJW"}
 faces, count = {"solid": [], "hair": []}, 0
-for mesh in gltf["meshes"]:
-    for p in mesh["primitives"]:
+nodes, things = gltf["nodes"], []
+for n, node in enumerate(nodes):
+    # The furniture of the set stays behind: the place has its own.
+    if "mesh" not in node or not ("skin" in node or node.get("extras", {}).get("held")):
+        continue
+    for p in gltf["meshes"][node["mesh"]]["primitives"]:
         at = p["attributes"]
-        P, N, J, W = (read(at[k]) for k in ("POSITION", "NORMAL", "JOINTS_0", "WEIGHTS_0"))
+        P, N = read(at["POSITION"]), read(at["NORMAL"])
+        if "skin" in node:
+            J, W = read(at["JOINTS_0"]).astype(int), read(at["WEIGHTS_0"])
+        else:
+            # Held: one joint, numbered after those of the skeleton.
+            J, W = np.zeros((len(P), 4), int), np.tile(np.float32([1, 0, 0, 0]), (len(P), 1))
+            J[:, 0] = 1000 + len(things)
+            things.append(n)
         U = read(at["TEXCOORD_0"]) if "TEXCOORD_0" in at else np.zeros((len(P), 2))
         title = gltf["materials"][p["material"]]["name"]
+        if "opacity" in title and name == "elder":
+            # His hair is cropped: the picture of the head already shows it.
+            continue
         if title.startswith("mat"):
             # The maker of the yukata counts the rows of the cloth from the bottom:
             # read from the top, the red sash falls on bare black.
             U = np.column_stack([U[:, 0], 1 - U[:, 1]])
+        if "opacity" in title and "grip" not in held:
+            # Locks are flat cards: lit as one round head of hair, not one by one.
+            away = P - P.mean(0) + [0, 0.02, 0]
+            N = 0.75 * away / np.linalg.norm(away, axis=1, keepdims=True) + 0.25 * N
+            N = N / np.linalg.norm(N, axis=1, keepdims=True)
         x, y, w, h = seat(p["material"], U)
         rows["P"].append(P)
         rows["U"].append(np.stack([x + U[:, 0] * w, y + U[:, 1] * h], 1))
@@ -171,10 +197,11 @@ for mesh in gltf["meshes"]:
         faces["hair" if "opacity" in title else "solid"].append(read(p["indices"]).ravel() + count)
         count += len(P)
 P, N, U, J, W = (np.concatenate(rows[k]) for k in "PNUJW")
-assert count < 65536 and abs(P).max() < 3.27 and U.min() >= 0 and U.max() <= 1, (count, U.min(), U.max())
+assert count < 65536 and abs(P).max() < 3.27 and U.min() > -0.01 and U.max() < 1.01, (count, U.min(), U.max())
+U = U.clip(0, 1)
 W8 = np.floor(W * 255).astype(int)
 W8[np.arange(count), W.argmax(1)] += 255 - W8.sum(1)
-solid, hair = (np.concatenate(faces[k]) for k in ("solid", "hair"))
+solid, hair = (np.concatenate(faces[k] or [np.zeros(0, int)]) for k in ("solid", "hair"))
 
 
 # The motion: the matrices of the joints, all the way down the tree.
@@ -187,7 +214,6 @@ def turn(q):
 seconds = held["seconds"]
 frames = round(seconds * RATE)
 time = np.arange(frames) / RATE
-nodes = gltf["nodes"]
 above = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
 ways = {}
 for c in clip["channels"]:
@@ -215,18 +241,24 @@ def world(i):
 
 (skin,) = {json.dumps(s["joints"]): s for s in gltf["skins"]}.values()
 rest = read(skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+# Things that move as one, like the strands of a mouthful, share a joint.
+for k, n in enumerate(things):
+    twin = next(i for i, m in enumerate(things) if abs(world(m) - world(n)).max() < 1e-5)
+    J[J == 1000 + k] = 1000 + twin
 used = np.unique(J[W8 > 0])
-motion = [world(skin["joints"][j]) @ rest[j] for j in used]
+motion = [world(things[j - 1000]) if j >= 1000 else world(skin["joints"][j]) @ rest[j] for j in used]
 # The umbrella: its own axis is y, its origin the crown, and it runs through the fist.
-hand = world(next(i for i, n in enumerate(nodes) if n.get("name") == "Bip01_L_Hand" or n.get("name") == "Bip01 L Hand"))
-grip = (hand @ np.float64([*held["grip"], 1]))[:, :3]
-up = hand[:, :3, :3] @ np.float64(held["shaft"])
-up /= np.linalg.norm(up, axis=1, keepdims=True)
-over = np.tile(np.eye(4), (frames, 1, 1))
-q = np.stack([up[:, 2], 0 * up[:, 0], -up[:, 0], 1 + up[:, 1]], 1)
-over[:, :3, :3] = turn(q)
-over[:, :3, 3] = grip + 0.7 * up
-motion = np.stack([*motion, over], 1)
+if "grip" in held:
+    hand = world(next(i for i, n in enumerate(nodes) if n.get("name") == "Bip01_L_Hand" or n.get("name") == "Bip01 L Hand"))
+    grip = (hand @ np.float64([*held["grip"], 1]))[:, :3]
+    up = hand[:, :3, :3] @ np.float64(held["shaft"])
+    up /= np.linalg.norm(up, axis=1, keepdims=True)
+    over = np.tile(np.eye(4), (frames, 1, 1))
+    q = np.stack([up[:, 2], 0 * up[:, 0], -up[:, 0], 1 + up[:, 1]], 1)
+    over[:, :3, :3] = turn(q)
+    over[:, :3, 3] = grip + 0.7 * up
+    motion.append(over)
+motion = np.stack(motion, 1)
 R, T = motion[..., :3, :3], motion[..., :3, 3]
 scale = np.linalg.norm(R, axis=-2)
 assert abs(scale - 1).max() < 0.02, abs(scale - 1).max()
@@ -250,7 +282,7 @@ for k in range(1, frames):
     Q[k] *= np.where((Q[k] * Q[k - 1]).sum(-1, keepdims=True) < 0, -1, 1)
 near = np.searchsorted(used, J).clip(0, len(used) - 1)
 span = float(np.ceil(abs(T).max() * 10) / 10)
-about = {"count": count, "solid": len(solid), "hair": len(hair), "joints": len(used) + 1, "frames": frames, "rate": RATE, "span": span, "height": round(float(P[:, 1].max()), 3)}
+about = {"count": count, "solid": len(solid), "hair": len(hair), "joints": motion.shape[1], "frames": frames, "rate": RATE, "span": span, "height": round(float(P[:, 1].max()), 3), **({} if "grip" in held else {"seated": True})}
 head = json.dumps(about, separators=(",", ":")).encode()
 head += b" " * (-(len(head) + 4) % 4)
 parts = [

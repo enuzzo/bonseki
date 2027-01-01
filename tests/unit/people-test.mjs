@@ -3,7 +3,10 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { neonQuarter } from "../../src/places/yokocho.mjs";
-import { frame } from "../../src/streets/lot.mjs";
+import { frame, home, regulars } from "../../src/streets/lot.mjs";
+import { kitchen } from "../../src/shops/serving.mjs";
+import { placesAtBar } from "../../src/shops/orders.mjs";
+import { joinery } from "../../src/buildings/joinery.mjs";
 import {
   carried,
   figures,
@@ -60,6 +63,48 @@ for (const who of figures) {
     assert(near > 60, `${who} holds nothing at ${k}`);
   }
 }
+// Who sits at a bar stays on the stool, keeps the feet off the floor or flat on
+// it, and holds something all the time.
+for (const who of regulars) {
+  const file = fs.readFileSync(
+      new URL(`../../src/people/${who}.bin`, import.meta.url),
+    ),
+    f = unpackFigure(
+      file.buffer.slice(file.byteOffset, file.byteOffset + file.length),
+    );
+  assert(f.seated, who);
+  assert(f.index.every((i) => i < f.count));
+  assert(f.joint.every((j) => j < f.joints));
+  assert(f.motion.every(Number.isFinite));
+  const shape = (k) => posed(f, k, f.place, f.joint, f.weight),
+    first = shape(0),
+    lowest = (a) => Math.min(...a.filter((_, i) => i % 3 === 1)),
+    // What weighs on the seat, 66 cm high: the same points all along.
+    seat = [...Array(f.count).keys()].filter(
+      (i) =>
+        Math.abs(first[3 * i + 1] - 0.72) < 0.06 &&
+        Math.hypot(first[3 * i], first[3 * i + 2]) < 0.2,
+    );
+  assert(seat.length > 30, `${who} does not touch the stool`);
+  for (const k of [60, 130, 240, 330]) {
+    const now = shape(k),
+      moved = [0, 1, 2].map(
+        (c) =>
+          seat.reduce((t, i) => t + now[3 * i + c] - first[3 * i + c], 0) /
+          seat.length,
+      );
+    assert(lowest(now) > -0.02 && lowest(now) < 0.05, `${who} ${lowest(now)}`);
+    assert(Math.hypot(...moved) < 0.03, `${who} slides off the stool`);
+  }
+  let jump = 0;
+  const last = shape(f.frames - 1);
+  for (let i = 0; i < f.count; i++)
+    // Noodles are let out of sight: only skin and cloth count here.
+    if (f.weight[4 * i] < 255 || f.joint[4 * i] < f.joints - 3)
+      for (let c = 0; c < 3; c++)
+        jump = Math.max(jump, Math.abs(first[3 * i + c] - last[3 * i + c]));
+  assert(jump < 0.03, `${who} starts again with a jump of ${jump}`);
+}
 for (const kind of Object.keys(kinds)) {
   const { cover, parts } = umbrella(kind);
   for (const g of [cover, ...parts]) {
@@ -82,6 +127,49 @@ for (const row of place.people) {
   for (const h of place.houses)
     assert(!frame(h).covers(x, z, 0.3), `${who} stands in house ${h.id}`);
 }
+// Guests of the houses: each on a stool of its own, turned to the counter, and
+// whoever eats noodles has a bowl.
+const bars = place.houses.filter((h) => h.guests);
+assert(bars.length >= 2);
+for (const h of bars) {
+  const g = joinery(1, true);
+  kitchen(g, h, { oak: 0x553311, pine: 0x775533 }, h.shop === 5 ? 4 : 0);
+  const { guests } = g.finish(),
+    { seats } = placesAtBar(h);
+  assert.equal(guests.length, h.guests.length);
+  for (const [x, y, z, turn, who] of guests) {
+    const [n] = h.guests.find(([, w]) => w === who);
+    assert(Math.abs(x - seats[n].x) < 1e-6 && seats[n].stool && y === 0);
+    assert(Math.cos(turn) < -0.999 && z < 0);
+  }
+}
+const noodles = joinery(1, true),
+  ramen = bars.find((h) => h.shop === 5);
+kitchen(
+  noodles,
+  { ...ramen, guests: [[1, "salaryman"]] },
+  { oak: 1, pine: 1 },
+  4,
+);
+assert(!noodles.finish().guests, "noodles without a bowl");
+assert.equal(
+  home({ ...ramen, guests: [[9, "elder"], [1, "cat"], "x"] }).guests,
+  undefined,
+);
+const saved = (guests) =>
+  decodeProject(
+    encodeProject(
+      "vicoli",
+      {
+        ...initial,
+        ...place,
+        houses: place.houses.map((h) => (h === ramen ? { ...h, guests } : h)),
+      },
+      null,
+    ),
+  ).state.houses.find((h) => h.id === ramen.id).guests;
+assert.deepEqual(saved(ramen.guests), ramen.guests);
+assert.throws(() => saved([[2, "cat"]]), /clienti/);
 const again = (people) =>
   decodeProject(encodeProject("vicoli", { ...initial, ...place, people }, null))
     .state.people;

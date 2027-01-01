@@ -13,6 +13,12 @@ import womanColour from "./woman-colour.webp";
 import womanRelief from "./woman-relief.webp";
 import manColour from "./man-colour.webp";
 import manRelief from "./man-relief.webp";
+import salarymanColour from "./salaryman-colour.webp";
+import salarymanRelief from "./salaryman-relief.webp";
+import readerColour from "./reader-colour.webp";
+import readerRelief from "./reader-relief.webp";
+import elderColour from "./elder-colour.webp";
+import elderRelief from "./elder-relief.webp";
 import overColour from "./umbrellas-colour.webp";
 import overRelief from "./umbrellas-relief.webp";
 import weave from "./weave.webp";
@@ -20,6 +26,17 @@ import weave from "./weave.webp";
 const files = {
   woman: [new URL("./woman.bin", import.meta.url), womanColour, womanRelief],
   man: [new URL("./man.bin", import.meta.url), manColour, manRelief],
+  salaryman: [
+    new URL("./salaryman.bin", import.meta.url),
+    salarymanColour,
+    salarymanRelief,
+  ],
+  reader: [
+    new URL("./reader.bin", import.meta.url),
+    readerColour,
+    readerRelief,
+  ],
+  elder: [new URL("./elder.bin", import.meta.url), elderColour, elderRelief],
 };
 
 const moving = `
@@ -74,6 +91,7 @@ export function crowd(scene, un, dress, matter, redraw) {
     shared = { weave: { value: null } };
   let drawn = [],
     rows = [],
+    seated = [],
     wet = null,
     ask = 0;
 
@@ -160,6 +178,13 @@ export function crowd(scene, un, dress, matter, redraw) {
     if (!carried) {
       m.alphaTest = 0.3;
       m.alphaToCoverage = true;
+      // What a lock leaves half covered keeps the opacity of what is behind it:
+      // otherwise the air would paint the horizon there, a bright dotted line.
+      m.blending = T.CustomBlending;
+      m.blendSrc = T.OneFactor;
+      m.blendDst = T.ZeroFactor;
+      m.blendSrcAlpha = T.OneFactor;
+      m.blendDstAlpha = T.OneMinusSrcAlphaFactor;
     }
     if (carried) m.defines = { ...m.defines, CARRIED: 1 };
     const amend = m.onBeforeCompile,
@@ -191,6 +216,14 @@ export function crowd(scene, un, dress, matter, redraw) {
       s.fragmentShader =
         "varying vec3 vWoven; uniform sampler2D weave; uniform float through;\n" +
         s.fragmentShader
+          // A lock seen from behind is lit like the rest of the head.
+          .replace(
+            "#include <normal_fragment_begin>",
+            T.ShaderChunk.normal_fragment_begin.replace(
+              "gl_FrontFacing ?",
+              "gl_FrontFacing || vWoven.z < 0.0 ?",
+            ),
+          )
           .replace(
             "normal=reliefNormal(-vViewPosition,normal,vMapUv,fine.rg*2.-1.);",
             `normal=reliefNormal(-vViewPosition,normal,vMapUv,fine.rg*2.-1.);
@@ -321,7 +354,18 @@ export function crowd(scene, un, dress, matter, redraw) {
 
   async function draw() {
     const mine = ++ask,
-      present = rows.filter((row) => held(row, wet) !== "none");
+      present = [
+        ...rows
+          .filter((row) => held(row, wet) !== "none")
+          .map((row) => ({
+            who: row[0],
+            kind: held(row, wet),
+            at: new T.Matrix4()
+              .makeRotationY(row[3])
+              .setPosition(row[1], row.y, row[2]),
+          })),
+        ...seated,
+      ];
     if (!present.length) {
       const had = drawn.length;
       clear();
@@ -331,21 +375,19 @@ export function crowd(scene, un, dress, matter, redraw) {
     const [thread, own, ...kits] = await Promise.all([
       once("weave", () => picture(weave, T.NoColorSpace, true)),
       once("sheet", () => sheets([null, overColour, overRelief])),
-      ...present.map(([who]) => once(who, () => fetchFigure(who))),
+      ...present.map(({ who }) => once(who, () => fetchFigure(who))),
     ]);
     if (mine !== ask) return;
     shared.weave.value = thread;
     clear();
     present.forEach((row, i) => {
-      const [, x, z, turn] = row,
-        kind = held(row, wet),
+      const { kind, at } = row,
         kit = kits[i],
-        over = once("over-" + kind, () => shapes(kind)),
+        over = kind && once("over-" + kind, () => shapes(kind)),
         // No two breathe together.
         figure = { motion: kit.motion, beat: { value: 0 }, lag: 37.7 * i },
         world = new T.Group(),
         materials = [];
-      const at = new T.Matrix4().makeRotationY(turn).setPosition(x, row.y, z);
       const show = (geometry, material) => {
         const mesh = new T.InstancedMesh(geometry, material, 1);
         mesh.setMatrixAt(0, at);
@@ -362,14 +404,18 @@ export function crowd(scene, un, dress, matter, redraw) {
       // Body and umbrella are single instances: the matter of the objects reads
       // where a thing stands from there.
       show(kit.body, surface(figure, [kit.colour, kit.relief], false));
-      show(over.solid, surface(figure, own, true, kind === "paper" ? 0.9 : 0));
+      if (over)
+        show(
+          over.solid,
+          surface(figure, own, true, kind === "paper" ? 0.9 : 0),
+        );
       const put = (mesh) => {
         mesh.applyMatrix4(at);
         mesh.raycast = () => {};
         world.add(mesh);
         return mesh;
       };
-      if (over.film) {
+      if (over?.film) {
         const m = film(figure),
           skin = put(new T.Mesh(over.film, m));
         materials.push(m);
@@ -378,26 +424,27 @@ export function crowd(scene, un, dress, matter, redraw) {
         skin.layers.enable(3);
         skin.renderOrder = 4;
       }
-      const dark = underfoot(kit.soles),
-        pad = put(new T.Mesh(ground, dark));
-      materials.push(dark);
-      pad.position.y += 0.012;
-      pad.layers.set(1);
-      pad.renderOrder = -1;
       // The twin that stops the sun and the rain.
-      const cover = new T.BufferGeometry();
-      cover.setAttribute(
-        "position",
-        new T.BufferAttribute(
-          posed(kit.f, 0, over.whole.attributes.position.array),
-          3,
-        ),
-      );
-      cover.setIndex(over.whole.index);
-      for (const [g, casts] of [
-        [kit.shade, true],
-        [cover, kind !== "clear"],
-      ]) {
+      const still = [[kit.shade, true]];
+      if (over) {
+        const dark = underfoot(kit.soles),
+          pad = put(new T.Mesh(ground, dark));
+        materials.push(dark);
+        pad.position.y += 0.012;
+        pad.layers.set(1);
+        pad.renderOrder = -1;
+        const cover = new T.BufferGeometry();
+        cover.setAttribute(
+          "position",
+          new T.BufferAttribute(
+            posed(kit.f, 0, over.whole.attributes.position.array),
+            3,
+          ),
+        );
+        cover.setIndex(over.whole.index);
+        still.push([cover, kind !== "clear"]);
+      }
+      for (const [g, casts] of still) {
         const twin = put(new T.Mesh(g, ghost));
         twin.customDepthMaterial = shadow;
         twin.castShadow = casts;
@@ -414,21 +461,45 @@ export function crowd(scene, un, dress, matter, redraw) {
     redraw();
   }
 
+  const again = () =>
+    draw().catch((e) => console.warn("Persone non caricate", e));
   return {
+    // Who sits in the houses, each in the frame of its own house.
+    seat(plots) {
+      const next = [];
+      for (const obj of plots.values())
+        for (const [x, y, z, turn, who] of obj.userData.guests ?? [])
+          next.push({
+            who,
+            at: new T.Matrix4()
+              .makeRotationY(turn)
+              .setPosition(x, y, z)
+              .premultiply(obj.matrixWorld),
+          });
+      const same =
+        next.length === seated.length &&
+        next.every(
+          (g, i) => g.who === seated[i].who && g.at.equals(seated[i].at),
+        );
+      if (!same) {
+        seated = next;
+        again();
+      }
+      return seated.length;
+    },
     // `ground(x, z)`: how high the street is.
     set(list, ground) {
       rows = (list ?? []).map((row) =>
         Object.assign([...row], { y: ground(row[1], row[2]) }),
       );
-      draw().catch((e) => console.warn("Persone non caricate", e));
+      again();
       return rows.length;
     },
     // Called in every frame.
     live(time, raining, visible) {
       if (raining !== wet) {
         wet = raining;
-        if (rows.length)
-          draw().catch((e) => console.warn("Persone non caricate", e));
+        if (rows.length) again();
       }
       for (const { group, figure, rate, frames } of drawn) {
         group.visible = visible;

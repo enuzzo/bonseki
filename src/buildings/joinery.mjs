@@ -144,7 +144,8 @@ export function joinery(seed = 1, detail = false) {
   }
   const sources = [],
     steam = [],
-    games = [];
+    games = [],
+    guests = [];
   // Steam or smoke from a mouth: a recipe of src/air/smoke.mjs, and what is
   // different here.
   function smoke(x, y, z, recipe, changes) {
@@ -155,6 +156,12 @@ export function joinery(seed = 1, detail = false) {
     const [a, b, d] = put([x, y, z]),
       [e, , f] = put([x + 1, y, z]);
     games.push([a, b, d, e - a, f - d, kind]);
+  }
+  // Somebody of src/people/ who sits here, the face towards `turn`.
+  function guest(x, y, z, turn, who) {
+    const [a, b, d] = put([x, y, z]),
+      [e, , f] = put([x + Math.sin(turn), y, z + Math.cos(turn)]);
+    guests.push([a, b, d, Math.atan2(e - a, f - d), who]);
   }
   // Optional opaque surface under a lamp, in the same frame and metres
   // as the fitting. Only the CPU bake needs the intercept, never pack it
@@ -637,6 +644,7 @@ export function joinery(seed = 1, detail = false) {
       ...(pads.length ? { pads } : {}),
       ...(steam.length ? { steam } : {}),
       ...(games.length ? { games } : {}),
+      ...(guests.length ? { guests } : {}),
       ...(objects.length ? { objects } : {}),
       ...(sources.length ? { ...irradiance(), fixtures: sources } : {}),
       pitches,
@@ -650,6 +658,7 @@ export function joinery(seed = 1, detail = false) {
   }
   return {
     smoke,
+    guest,
     game,
     source,
     panelLight,

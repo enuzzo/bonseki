@@ -149,8 +149,19 @@ export function neonQuarter(seed = 900) {
   // beside the coffee house, the enamel disc on black boards, the plate at the
   // end of the inner alley.
   const dairy = { 18: 1, 6: 2, 15: 3 };
+  // At the ramen bar of the corner one eats and one waits for her bowl; an old
+  // customer drinks where the skewers are grilled.
+  const guests = {
+    3: [
+      [2, "salaryman"],
+      [3, "reader"],
+    ],
+    12: [[2, "elder"]],
+  };
   const houses = shops.map((h) =>
-    dairy[h.id] ? home({ ...h, dairy: dairy[h.id] }) : h,
+    dairy[h.id] || guests[h.id]
+      ? home({ ...h, dairy: dairy[h.id], guests: guests[h.id] })
+      : h,
   );
   for (let x = -21; x <= 21; x += 7)
     for (let z = -19.5; z <= 19.5; z += 6.5) {
