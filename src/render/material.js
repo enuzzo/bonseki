@@ -429,6 +429,7 @@ export function stone(u) {
     s.uniforms.showTrack = u.showTrack;
     s.uniforms.spillMap = u.spillMap;
     s.uniforms.naturalLight = u.day;
+    s.uniforms.lampHour = u.lampHour ?? u.day;
     s.uniforms.rooms = u.litRooms;
     s.uniforms.gravelMap = u.gravelMap;
     s.uniforms.beach = u.beach;
@@ -452,7 +453,7 @@ export function stone(u) {
       tactile +
       skin +
       microRelief +
-      "uniform float hasCascade;varying float eroded,reachHeight;uniform sampler2D trackMap,footMap,rootMat,gravelMap,spillMap; uniform float coast,showTrack,occlude,naturalLight,rooms; varying vec4 paint;varying vec3 worldP;uniform float sea,biome,rain;uniform sampler2D noiseMap;\n" +
+      "uniform float hasCascade;varying float eroded,reachHeight;uniform sampler2D trackMap,footMap,rootMat,gravelMap,spillMap; uniform float coast,showTrack,occlude,naturalLight,lampHour,rooms; varying vec4 paint;varying vec3 worldP;uniform float sea,biome,rain;uniform sampler2D noiseMap;\n" +
       fallenPetal +
       petalLitter +
       noise +
@@ -835,13 +836,13 @@ export function stone(u) {
         .replace(
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
-           if(naturalLight<.84 && rooms>.0){
+           if(lampHour<.84 && rooms>.0){
              vec4 reachLight=texture2D(spillMap,plateUV(q));
              float spill=reachLight.r;
-             float lux=rooms*(1.-smoothstep(.05,.84,naturalLight))*spill*smoothstep(-.31,.43,h);
+             float lux=rooms*(1.-smoothstep(.05,.84,lampHour))*spill*smoothstep(-.31,.43,h);
              vec3 lamps=(diffuseColor.rgb*.76+.023)*vec3(1.,.47,.169)*lux;
              if(showTrack>1.5){
-                float wetEdge=rooms*(1.-smoothstep(.05,.81,naturalLight))*smoothstep(-.19,.26,h);
+                float wetEdge=rooms*(1.-smoothstep(.05,.81,lampHour))*smoothstep(-.19,.26,h);
                 lamps=lamps*.26+reachLight.gba*(.039+diffuseColor.rgb*.865)*wetEdge;
              }
              totalEmissiveRadiance+=lamps;

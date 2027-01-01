@@ -55,6 +55,7 @@ for (const [k, value] of Object.entries({
   time: 0,
   windSpeed: 2,
   day: 0,
+  lampHour: 0,
   litRooms: 1,
   lanterns: 1,
   beam: 1,
@@ -141,7 +142,7 @@ function illuminate(top) {
     h = row.height,
     far = 0.75 * h;
   bulbs.clear();
-  un.day.value = day ? 1 : 0;
+  un.day.value = un.lampHour.value = day ? 1 : 0;
   un.light.value.set(day ? 0xfff0d8 : 0x000000);
   un.sky.value.set(day ? 0xa9c4de : 0x000000);
   key.intensity = day ? 3 : 0;

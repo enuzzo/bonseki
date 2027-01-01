@@ -93,6 +93,8 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   texture unit: count the samplers before adding one, the limit is 16.
 - The picture has a light meter: a brighter lamp darkens the rest a little. Browser checks that compare zones allow for it.
 - A place can keep two sets of light, for day and for night: `other` in its state (`src/app/daybreak.mjs`).
+- Under a leaden sky a town is lit at noon (enuzzo, 2027-01-01: otherwise it looks abandoned). Lamps, signs, windows and
+  lanterns read `lampHour`, the day as a lamp sees it, never `day`: clouds darken it wherever there is asphalt.
 - Each place is shot on its own film: `film` in its state, looks in `src/render/film.mjs`.
 - A place can be small. Fifty metres of one quiet street, done completely, are worth more than a district. The first such
   goal is parked in `$PAYLOAD_DIR/traguardi/strada-neve/`: a street at night in the snow, for when the primitives are ready.

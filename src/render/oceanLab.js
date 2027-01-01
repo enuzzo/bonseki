@@ -545,6 +545,8 @@ export function oceanLab(
     coast: 0,
     seed: 1,
     day: 1,
+    // The hour as a lamp sees it: under a leaden sky a street lights up at noon.
+    lampHour: 1,
     base: 0,
     d0: null,
     d1: null,
@@ -1841,6 +1843,10 @@ export function oceanLab(
     un.sea.value = s.level;
     un.cloud.value = cloud;
     un.day.value = day;
+    un.lampHour.value =
+      un.showTrack.value > 1.5
+        ? day * (1 - 0.66 * T.MathUtils.smoothstep(cloud, 0.45, 0.85))
+        : day;
     un.river.value = Number(s.type === 4);
     un.lake.value = Number(s.type === 3);
 
@@ -2560,7 +2566,7 @@ export function oceanLab(
     if (
       !reveal &&
       props.visible &&
-      un.day.value < 0.84 &&
+      un.lampHour.value < 0.84 &&
       belongings.stutter(un.time.value, camera)
     )
       dirty = true;
@@ -2750,9 +2756,10 @@ export function oceanLab(
           un.day.value,
           un.litRooms.value,
         );
-      const glow = !reveal && un.showTrack.value > 1.5 && un.day.value < 0.57;
+      const glow =
+        !reveal && un.showTrack.value > 1.5 && un.lampHour.value < 0.57;
       un.halation.value = glow
-        ? (1 - un.day.value / 0.57) * (0.58 + 0.42 * un.rain.value)
+        ? (1 - un.lampHour.value / 0.57) * (0.58 + 0.42 * un.rain.value)
         : 0;
       un.nightFilm.value = diffuseNeon(
         r,

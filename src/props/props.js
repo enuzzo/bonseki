@@ -234,7 +234,7 @@ export function showProps(scene, un, dress, repaint) {
       if (room) Object.assign(s.uniforms, room);
       s.uniforms.paperLit = un.lanterns;
       s.uniforms.sea = un.sea;
-      s.uniforms.naturalLight = un.day;
+      s.uniforms.naturalLight = un.lampHour ?? un.day;
       s.uniforms.rooms = un.litRooms;
       s.vertexShader =
         `varying vec3 propP; varying float propUp;${winds ? " attribute vec3 winds; varying vec3 wound;" : ""}\n` +

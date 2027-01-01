@@ -58,7 +58,7 @@ attribute vec4 seat,form,push,skin;
 attribute vec3 c0,c1,c2,c3,c4,c5;
 uniform vec3 sun,light,sky;
 uniform vec2 breeze;
-uniform float time,windSpeed,day,litRooms,lanterns,beam;
+uniform float time,windSpeed,day,lampHour,litRooms,lanterns,beam;
 varying vec2 q;
 varying vec3 place,fromLeft,fromRight,fromTop,fromFront,fromBack;
 varying vec4 how;
@@ -70,7 +70,7 @@ vec3 cube(vec3 n){
 }
 vec3 lit(vec3 n){
   // Lamps are switched on as everywhere else in the place.
-  float lamps=litRooms*lanterns*(.035+.965*(1.-smoothstep(.015,.87,day)));
+  float lamps=litRooms*lanterns*(.035+.965*(1.-smoothstep(.015,.87,lampHour)));
   float open=1.-skin.w;
   vec3 all=(c0+c1+c2+c3+c4+c5)*.05;
   // Light that has bounced inside the cloud comes from everywhere.

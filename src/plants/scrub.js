@@ -214,7 +214,7 @@ export function foliage(scene, un, dress, repaint, name) {
     s.uniforms.noiseMap = un.noiseMap;
     if (look.needs) {
       s.uniforms.streetGlow = un.streetGlow;
-      s.uniforms.streetDay = un.day;
+      s.uniforms.streetDay = un.lampHour ?? un.day;
       s.uniforms.streetRooms = un.litRooms;
       s.uniforms.streetPaper = un.lanterns;
       s.uniforms.streetSea = un.sea;

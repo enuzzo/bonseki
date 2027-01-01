@@ -49,7 +49,7 @@ varying vec4 toLampA,toLampB;
 uniform sampler2D patina, footing, roomPools, groundWays;
 uniform float graniteNearby;
 uniform vec3 heavens, keySun;
-uniform float beam,daylight, overcast, seaLine,litRooms,rootShade,lanterns;
+uniform float beam,daylight,lampHour, overcast, seaLine,litRooms,rootShade,lanterns;
 uniform float ageing,wetWeather;
 // Inverse square away from the core. Cut off above the porch fascia and
 // use the actual surface normal, including the underside of the eaves.
@@ -93,7 +93,7 @@ float board(vec2 p,float seed,out float silver,out vec3 fibre){
 vec3 paperView(vec3 n,vec2 uv,float seed,vec3 incident,vec3 spill) {
  vec3 horiz=normalize(vec3(n.z,0.,-n.x)+vec3(.00001));
  float sill=smoothstep(.0,.018,min(uv.x,1.-uv.x))*smoothstep(.0,.016,min(uv.y,1.-uv.y));
- float warm=1.-smoothstep(.05,.81,daylight);
+ float warm=1.-smoothstep(.05,.81,lampHour);
  // Exterior illumination and transmission from the room are separate.
  // The position and size of the soft source vary between rooms.
  vec2 paperP=vec2(dot(houseP,horiz),houseP.y);
@@ -422,7 +422,7 @@ const storefront = `
  // The view reflected on asphalt starts below grade. Clip the
  // underside and the piers before they can hide the lamps on the deck.
  if(pavingPass>.5 && (kind==65. || (kind>=32.&&kind<=34.) || houseP.y<mirrorLevel+.015))discard;
- float ignition=litRooms*(.035+.965*(1.-smoothstep(.015,.87,daylight)));
+ float ignition=litRooms*(.035+.965*(1.-smoothstep(.015,.87,lampHour)));
  vec3 pool=localFlux*localFlux*6.5025*ignition;
  // Convert the distance from each edge to screen pixels. Tiny bevels
  // die out once the entire face projects to fewer than four pixels.
@@ -847,6 +847,7 @@ export function facade(un, commercial = false, dryCourt = false) {
       rootShade: un.occlude ?? { value: 0 },
       heavens: un.sky,
       daylight: un.day,
+      lampHour: un.lampHour ?? un.day,
       keySun: un.sun,
       beam: un.beam,
       overcast: un.cloud,
@@ -898,7 +899,7 @@ export function facade(un, commercial = false, dryCourt = false) {
           `
       vec3 n=normalize((vec4(normal,0.)*viewMatrix).xyz);
       vec3 spill=vec3(0.);
-      float lampPower=lanterns*litRooms*(.025+1.-smoothstep(.01,.87,daylight));
+      float lampPower=lanterns*litRooms*(.025+1.-smoothstep(.01,.87,lampHour));
       if(toLampA.w>.01&&lampPower>0.){
         spill=lampPower*(lanternFalloff(toLampA,n,vec3(1.,.305,.098))+
               lanternFalloff(toLampB,n,vec3(1.,.541,.182)));
@@ -933,16 +934,16 @@ export function facade(un, commercial = false, dryCourt = false) {
             outgoingLight*=vec3(1.,.77,.44)*(.48+.48*rim+.42*arc);
             outgoingLight+=lampPower*vec3(.54,.42,.24)*(roll*glassEdge+.42*arc);
           }
-        }else outgoingLight+=diffuseColor.rgb*(1.97-1.86*daylight)*litRooms;
+        }else outgoingLight+=diffuseColor.rgb*(1.97-1.86*lampHour)*litRooms;
       }else if(kind==16.){
-        float bounce=1.-smoothstep(.036,.915,daylight);
+        float bounce=1.-smoothstep(.036,.915,lampHour);
         #ifdef SHOP_LIGHTS
         outgoingLight+=diffuseColor.rgb*vec3(1.,.51,.196)*.116*bounce*litRooms*(.74+.26*key);
         #else
         outgoingLight+=diffuseColor.rgb*vec3(1.,.51,.196)*.72*bounce*litRooms*(.74+.26*key);
         #endif
-      }else if(daylight<.83&&(laid||kind==1.||kind==14.||kind==19.||kind==20.||kind==0.||kind==17.||kind==2.)){
-        float warm=1.-smoothstep(.043,.83,daylight);
+      }else if(lampHour<.83&&(laid||kind==1.||kind==14.||kind==19.||kind==20.||kind==0.||kind==17.||kind==2.)){
+        float warm=1.-smoothstep(.043,.83,lampHour);
         float spillGround=texture2D(roomPools,plateUV(houseP.xz)).r;
         float up=smoothstep(.04,.97,n.y);
         float wash=spillGround*(.064+.498*up);
@@ -953,11 +954,11 @@ export function facade(un, commercial = false, dryCourt = false) {
       // into the boards.
       // A strip of light under each nosing washes the riser and the tread below.
       if(stepped){
-        float dusk=litRooms*(1.-.94*smoothstep(.45,1.,daylight));
+        float dusk=litRooms*(1.-.94*smoothstep(.45,1.,lampHour));
         outgoingLight+=diffuseColor.rgb*vec3(1.,.6,.29)*dusk*(1.+2.6*daylight)*(.05+.95*exp(-max(0.,-faceUV.y)*7.5));
       }
       if(ceiling||kind==70.){
-        float evening=litRooms*(1.-smoothstep(.1,.93,daylight));
+        float evening=litRooms*(1.-smoothstep(.1,.93,lampHour));
         if(kind==70.)outgoingLight=diffuseColor.rgb*(.12+2.6*evening);
         else{
           vec2 grid=(fract(faceUV.xy/vec2(1.45,1.3))-.5)*vec2(1.45,1.3);
@@ -1099,6 +1100,7 @@ export function windows(un) {
     uniforms: {
       heavens: un.sky,
       daylight: un.day,
+      lampHour: un.lampHour ?? un.day,
       keySun: un.sun,
       beam: un.beam,
       overcast: un.cloud,

@@ -61,7 +61,7 @@ export function scannedRock(u, arrived) {
       "spillMap",
     ])
       s.uniforms[k] = u[k];
-    s.uniforms.naturalLight = u.day;
+    s.uniforms.naturalLight = u.lampHour ?? u.day;
     s.uniforms.rooms = u.litRooms;
     s.uniforms.scan = scan;
     s.uniforms.skins = u.skins ?? { value: null };
