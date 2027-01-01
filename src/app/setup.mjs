@@ -64,6 +64,8 @@ export const initial = {
   figure: 74,
   islands: 2,
   landform: 0,
+  // How far a landform that has its own metres stands from the middle of the plate.
+  offset: 0,
   rockiness: 64,
   // Which rock the steep ground is made of (src/land/lithology.mjs); 0 is the
   // ground of the first releases, with blocks dropped on it.

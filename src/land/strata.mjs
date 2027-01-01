@@ -108,7 +108,7 @@ export function layBeds(s, p, record, under, ceiling, spared) {
         z0 = j * dz - p.hz,
         [y0, n0, n1, n2] = under(x0, z0),
         b = bare[j * nx + i];
-      const thick = s.landform === 7 ? thickness(x0, z0) : 1,
+      const thick = s.landform === 7 ? thickness(s, x0, z0) : 1,
         v = y0 / span / thick,
         flat = hypot(n0, n2) || 1,
         m = along(across, x0, y0, z0),

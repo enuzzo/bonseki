@@ -316,3 +316,94 @@ export const riomaggiore = () => ({
     },
   },
 });
+
+// The same village on a longer plate, with a second cove on its right: the line
+// crosses it in full view of the sea and ends against the next headland.
+// A stretch of line from its end nearest the village, turned by `turn` degrees.
+const reach = (x, z, turn, long, way, rest) => {
+  const a = (Math.abs(turn) * Math.PI) / 180,
+    u = x + (way * Math.cos(a) * long) / 2,
+    v = z + (Math.sin(a) * long) / 2;
+  return {
+    size: 0.64,
+    turn,
+    from: u - long / 2,
+    to: u + long / 2,
+    front: v + 3.2,
+    back: v - 7,
+    tracks: [v],
+    ...rest,
+    arches: rest.arches.map(([d, ...arch]) => [u + d, ...arch]),
+  };
+};
+export const wide = ({
+  width = 144,
+  offset = -15,
+  left = 40,
+  right = 36,
+} = {}) => {
+  const s = riomaggiore(),
+    moved = (x) => Math.round(10 * (x + offset)) / 10,
+    line = reach(-15 + offset, -21.26, 32, left, -1, {
+      y: 10.5,
+      foot: -3,
+      arches: [
+        [9.5, 6.2, 2.9],
+        [-5.5, 6.2, 2.9],
+        [-16, 2.4, 5],
+      ],
+      bore: [6, 11],
+    }),
+    far = reach(46 + offset, -12.5, -22, right, 1, {
+      y: 9,
+      foot: -3,
+      on: 1,
+      arches: [
+        [-10.5, 5, 2.7],
+        [1, 5, 2.7],
+        [12.5, 5, 2.7],
+      ],
+      bore: [6, 5],
+    }),
+    a = (32 * Math.PI) / 180,
+    // The station stands behind the middle of the line.
+    u = (line.from + line.to) / 2 + 3,
+    d = 11.5;
+  const station = {
+    ...s.houses.at(-1),
+    x: Math.round(10 * (u - 3 + 3 * Math.cos(a) - d * Math.sin(a))) / 10,
+    z:
+      Math.round(10 * (line.tracks[0] - 3 * Math.sin(a) - d * Math.cos(a))) /
+      10,
+    angle: 32,
+  };
+  return {
+    ...s,
+    width,
+    offset,
+    garden: s.garden.map(([k, x, ...rest]) => [k, moved(x), ...rest]),
+    houses: [
+      ...s.houses.slice(0, -1).map((h) => ({ ...h, x: moved(h.x) })),
+      station,
+    ],
+    quays: s.quays.map((q, i) => ({
+      ...q,
+      at: q.at.map(([x, y, z]) => [x + offset, y, z]),
+      walls:
+        i === s.quays.length - 1
+          ? [q.walls[0], wall(-1, 2, 1), null, q.walls[3]]
+          : q.walls,
+    })),
+    stairs: s.stairs.map((f) => ({
+      ...f,
+      points: f.points.map(([x, y, z]) => [x + offset, y, z]),
+    })),
+    things: s.things.map(([name, x, ...rest]) => [name, x + offset, ...rest]),
+    slipway: {
+      ...s.slipway,
+      top: [s.slipway.top[0] + offset, ...s.slipway.top.slice(1)],
+      toe: [s.slipway.toe[0] + offset, ...s.slipway.toe.slice(1)],
+    },
+    railway: { ...line, far },
+  };
+};

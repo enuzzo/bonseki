@@ -33,7 +33,7 @@ for (let x = -p.hx; x <= p.hx; x += 0.7)
     assert(taken(x, z, 0));
   }
 assert(met > 300);
-assert(taken(10, 15, 0) && bathing(10, 15) && !bathing(0, -10));
+assert(taken(10, 15, 0) && bathing(s, 10, 15) && !bathing(s, 0, -10));
 
 // The red house stands on its terrace, not on the rock under it.
 const red = s.houses[0],

@@ -262,7 +262,7 @@ export function pathObstacles(s) {
       line(x, z, r) ||
       slip(x, z, r) ||
       quay(x, z, r) ||
-      (s.landform === 7 && bathing(x, z)) ||
+      (s.landform === 7 && bathing(s, x, z)) ||
       !!roads?.(x, z, min(2.2, r) + 0.027),
     { plate: p },
   );

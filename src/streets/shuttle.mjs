@@ -20,16 +20,20 @@ export function course(line) {
     },
     points = [put(line, line.from, a)];
   const P = put(line, line.to + line.bore[1], a),
-    Q = put(far, far.to + far.bore[1], b),
+    // The end it comes out of, and the one it heads for.
+    [hidden, last] = far.on
+      ? [far.from - 2, far.to]
+      : [far.to + far.bore[1], far.from],
+    Q = put(far, hidden, b),
     // Which way it heads at the two points where the curve begins and ends.
     way = (from, to) => {
       const l = hypot(to[0] - from[0], to[2] - from[2]);
       return [(to[0] - from[0]) / l, (to[2] - from[2]) / l];
     },
     [px, pz] = way(points[0], P),
-    [qx, qz] = way(Q, put(far, far.from, b)),
-    // It dips a little on the way, to stay under the lanes.
-    dip = 2,
+    [qx, qz] = way(Q, put(far, last, b)),
+    // It dips on the way, to stay under the lanes: nobody sees how steeply.
+    dip = far.on ? 17 : 2,
     reach = 1.15 * hypot(Q[0] - P[0], Q[2] - P[2]),
     n = 48;
   for (let i = 0; i <= n; i++) {
@@ -47,7 +51,7 @@ export function course(line) {
       h1 * P[2] + reach * (h2 * pz + h4 * qz) + h3 * Q[2],
     ]);
   }
-  points.push(put(far, far.from, b));
+  points.push(put(far, last, b));
   const mile = [0];
   for (let i = 1; i < points.length; i++) {
     const [p, q] = [points[i - 1], points[i]];
@@ -64,17 +68,23 @@ export function course(line) {
     );
   }
   const k = sizeOf(line),
-    train = (stock.cars * (stock.long + stock.gap) - stock.gap) * k;
+    train = (stock.cars * (stock.long + stock.gap) - stock.gap) * k,
+    near = line.to - line.from,
+    there = far.to - far.from;
   return {
     at,
     length,
     train,
     // Where its head stands at the two stops; the head is the end towards `far`.
-    stops: [train + 1.2, length - 2.1],
+    // In the middle of a stretch that is longer than the train.
+    stops: [
+      max(train + 1.2, (near + train) / 2),
+      length - (far.on ? max(2.1, (there - train) / 2) : 2.1),
+    ],
     // The parts of it that lie in the open.
     open: [
-      [0, line.to - line.from],
-      [length - (far.to - far.from), length],
+      [0, near],
+      [length - there, length],
     ],
   };
 }

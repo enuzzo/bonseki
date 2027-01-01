@@ -69,6 +69,7 @@ const rules = {
   cut: [0, 1, true],
   boardSeed: [0, 99999, true],
   landform: [0, 7, true],
+  offset: [-100, 100],
   islands: [0, 2, true],
   treeKind: [0, 5, true],
   specimen: [0, 11, true],
@@ -216,6 +217,7 @@ function railway(f, p, far = false) {
     );
   if (size !== 1) line.size = size;
   if (f.halt) line.halt = 1;
+  if (far && f.on) line.on = 1;
   if (f.coat) line.coat = number(f.coat, 0, 3, "ferrovia", true);
   if (f.bore) line.bore = tuple(f.bore, 2, 0, 400, "ferrovia");
   if (f.turn) {

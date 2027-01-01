@@ -17,6 +17,8 @@
 //   halt     1 when the line ends at `from`: a wall and a buffer, no tunnel
 //   far      a second open stretch, with its own numbers: the same line comes out
 //            of the hill there, and a small train goes to and fro (shuttle.mjs)
+//   on       1 on a far stretch that the train enters at `from` and follows towards
+//            `to`; without it the train comes in at `to`
 //   coat     which paint that small train wears (props/train.js)
 //   train    without `far`, one that stands still: [which track, where its first car ends, 1 when it heads for -x]
 import { joinery, MAT } from "../buildings/joinery.mjs";
@@ -90,10 +92,12 @@ function cutFor(line, px, pz, y) {
     into - (line.bore?.[x < line.from ? 0 : 1] ?? Infinity),
   );
   // Above a mouth the hill leans back from the wall that holds it.
+  // Beside it the slope goes on upwards, or the hill would end in a blade.
   const brow =
-    z < middle(line) + vault(line) + 1.6 && z > line.back - 8
-      ? crown(line) + 0.5 + 1.3 * into
-      : Infinity;
+    crown(line) +
+    0.5 +
+    1.3 * into +
+    1.5 * max(0, z - middle(line) - vault(line) - 1.6, line.back - 8 - z);
   return min(brow, max(y, crown(line) - 2.4 * max(0, off)));
 }
 // How high rock may stand at a point, and whether it stands in a mouth.
@@ -112,7 +116,7 @@ export function inMouth(line, px, pz, more = 0) {
     return (
       !(part.halt && x < part.to - 3) &&
       abs(outside(part, x) - more / 2) < 1.1 + more / 2 &&
-      abs(z - middle(part)) < vault(part) + 0.4
+      abs(z - middle(part)) < vault(part) + 0.4 * min(1, more)
     );
   });
 }
@@ -368,9 +372,12 @@ function portal(g, line, side, edge, over) {
     [-0.4, crown(line) + 0.62 * k],
     [-3.6, max(crown(line) + 0.5, min(crown(line) + 4.7, over + 0.1))],
   ];
+  // It goes on a little where the hill is, never over the sea.
+  const left = half + (side > 0 ? 2.6 : 1.2),
+    wide = left + half + (side < 0 ? 2.6 : 1.2);
   for (let i = 0; i < 6; i++) {
-    const a = -half - 1.2 + ((2 * half + 2.4) * i) / 6,
-      b = a + (2 * half + 2.4) / 6;
+    const a = -left + (wide * i) / 6,
+      b = a + wide / 6;
     g.face(
       at(a, bank[0][1], bank[0][0]),
       at(b, bank[0][1], bank[0][0]),
