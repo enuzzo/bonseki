@@ -43,8 +43,9 @@ void main(){
       free=free&&keep<.5;
     }
   }
-  // The thin-lens equation has no real image at or inside f.
-  focus=max(max(2.,1.04*optic.y),focus+plane.y);
+  // Anything the camera sees can be focused, like a macro lens with its groups
+  // moving inside: the frame keeps its angle, the glass does the rest.
+  focus=max(lensRange.x,focus+plane.y);
   float subject=1./focus-optic.z*at;
   vec4 was=texture2D(before,vec2(.5));
   if(beat<=0.){gl_FragColor=vec4(subject,0.,0.,0.);return;}
@@ -64,13 +65,16 @@ void main(){
 // screen Y in that space.
 const focusVertex = `
 uniform sampler2D focusing;
-uniform vec4 optic;
+uniform vec4 optic,plane;
 varying vec3 coc;
 void main(){
   gl_Position=vec4(position.xy,0.,1.);
   vec4 ring=texture2D(focusing,vec2(.5));
   float at=ring.x+ring.y;
-  float scale=optic.x/(1.-optic.y*min(at+.5*optic.z,1./max(2.,1.04*optic.y)));
+  // How far the image plane stands is set by the framing, so by the target of
+  // the orbit. A subject in front of it does not push it out any further: past
+  // the focal length that would blur the whole picture, subject included.
+  float scale=optic.x/(1.-optic.y*min(at+.5*optic.z,1./max(plane.x,1.04*optic.y)));
   coc=vec3(at,optic.z,1.)*scale;
 }`;
 const shared = `

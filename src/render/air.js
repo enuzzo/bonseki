@@ -205,7 +205,7 @@ void main(){
   // Defocus of the thin lens at this depth: few motes are ever sharp.
   vec4 ring=texture2D(focusing,vec2(.5));
   float at=ring.x+ring.y;
-  float blur=optic.x/(1.-optic.y*min(at+.5*optic.z,1./max(2.,1.04*optic.y)));
+  float blur=optic.x/(1.-optic.y*min(at+.5*optic.z,1./max(plane.x,1.04*optic.y)));
   blur*=abs(1./z-at-optic.z*(clip.y/z*.5+.5));
   float disc=max(1.1,min(blur,plane.z));
   gl_PointSize=2.*disc+1.;

@@ -993,7 +993,7 @@ export function surface(uniforms, side) {
  // things blur away from there.
  vec4 ring=texture2D(focusing,vec2(.5));
  float at=ring.x+ring.y;
- float strength=mirrorLens.x/(1.-mirrorLens.y*min(at+.5*mirrorLens.z,1./max(2.,1.04*mirrorLens.y)))/res.y;
+ float strength=mirrorLens.x/(1.-mirrorLens.y*min(at+.5*mirrorLens.z,1./max(mirrorLens.w,1.04*mirrorLens.y)))/res.y;
  mirrorBlur=vec3(at,mirrorLens.z,1.)*strength;
  }`,
     fragmentShader:
