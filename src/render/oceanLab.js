@@ -469,6 +469,8 @@ export function oceanLab(
     streetY: -100,
     pavingPass: 0,
     streetMirror: null,
+    parkedAt: [0, 1].map(() => new T.Vector4()),
+    parkedCount: 0,
     streetProject: new T.Matrix4(),
     streetWet: 0,
     spillMap: spillTex,
@@ -1444,7 +1446,14 @@ export function oceanLab(
     face.set(cliff);
     canvas.dataset.scrub = String(thicket.set(plants));
     canvas.dataset.ivy = String(ivy.set(strands));
-    canvas.dataset.props = String(belongings.set(things));
+    canvas.dataset.props = String(belongings.set(things, s.houses));
+    // The road stays dry under a taxi, and its lamps light the rain in front.
+    const taxis = (s.parked ?? []).filter(([which]) => which === "taxi");
+    un.parkedCount.value = Math.min(taxis.length, un.parkedAt.value.length);
+    un.parkedAt.value.forEach((v, i) => {
+      const [, x, z, turn] = taxis[i] ?? [0, 0, 0, 0];
+      v.set(x, z, Math.cos(turn), Math.sin(turn));
+    });
     canvas.dataset.lamps = String(setLamps(un, lamps));
     canvas.dataset.rock = String((cliff?.mesh?.index.length ?? 0) / 3);
     grove++;
@@ -2689,6 +2698,24 @@ export function oceanLab(
     }
     // The light that fills the block of air catches up while nothing moves.
     if (!reveal && secondLight.stale() && secondLight.refresh(false, s.level))
+      dirty = true;
+    if (
+      !reveal &&
+      props.visible &&
+      belongings.mirror(
+        r,
+        [
+          un.day.value.toFixed(2),
+          un.rain.value.toFixed(2),
+          un.litRooms.value.toFixed(2),
+          un.lanterns.value.toFixed(2),
+          s.sunTurn,
+          s.sunLift,
+          grove,
+        ].join(),
+        ms,
+      )
+    )
       dirty = true;
     if (dirty) {
       const relit = r.shadowMap.needsUpdate;

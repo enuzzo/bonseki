@@ -115,6 +115,11 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   Easter egg of enuzzo's (2027-01-01). `dairy` in a house says which one hangs on its side wall. Keep them hard to find.
 - Seven vending machines, no two alike (`machineFor` in `src/shops/wall-things.mjs`): each trade has its own, and the one
   out of order stands before the radio repairer, who never finds the time.
+- Vehicles stand where a place lists them in `parked` (`src/streets/vehicles.mjs`): a taxi and a soup delivery motorbike,
+  chosen by enuzzo (2027-01-01), the taxi after the green ones of Tokyo. Their sets are made with
+  `tools/props.py <folder> <name> metal`, which keeps the bare metal apart, and carry `mirror` in `props.js`: paint, chrome
+  and glass reflect one photograph of the street taken where they stand (`src/props/showroom.js`), so the two of a kind
+  must stand close together. Under a taxi the road stays dry, and its lamps light the rain in front (`src/water/swash.js`).
 - An object called `name_a` wears `name_far_a`, when the set has one, beyond `NEAR` metres from the camera. Ask for the
   light version in the brief of whatever repeats a hundred times.
 - A cherry of the canal has the foot of an old tree (`src/plants/cherry-bole.mjs`) and stands in a bed of clipped azaleas

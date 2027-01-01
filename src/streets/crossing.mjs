@@ -8,6 +8,7 @@ import { embankment } from "./embankment.mjs";
 import { fits, hangers, lacquered, steel } from "./footbridge.mjs";
 import { bonbori, festoon } from "./bonbori.mjs";
 import { frame } from "./lot.mjs";
+import { park } from "./vehicles.mjs";
 import { MAT, joinery } from "../buildings/joinery.mjs";
 
 const { abs, min, max, hypot, sin, cos, ceil, floor, round, PI } = Math;
@@ -803,6 +804,7 @@ export function connections(
           s.level,
           revision,
           stage ? s.springs : null,
+          s.parked,
         ])
       : "";
   if (!roads.length && !walls)
@@ -902,6 +904,7 @@ export function connections(
         walk(g, q, a, b, r, bed, path.paving === 2, foot);
       }
   }
+  if (g) g.isolated(0, () => park(g, s.parked, bed, foot));
   for (const args of cached ? prior.contacts : contacts) shade(...args);
   const mesh = g?.finish();
   return {

@@ -258,6 +258,12 @@ export function neonQuarter(seed = 900) {
       sunLift: 14,
       theme: 1,
     },
+    // A taxi waits for the last guest of the izakaya, its nose to who comes down
+    // the street; the soup of the corner travels on two wheels.
+    parked: [
+      ["taxi", -9.4, -18.72, -Math.PI / 2],
+      ["scooter", -16.45, -2.84, 1.5],
+    ],
     film: 1,
     macro: 0,
     theme: 9,

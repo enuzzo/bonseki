@@ -3,8 +3,15 @@
 import * as T from "three";
 import { winter, seasons } from "../weather/winter";
 import { plateGLSL } from "../land/plate.mjs";
-import { thing, unpackSet, twinOf, NEAR, STRIDE } from "./props.mjs";
+import { thing, unpackSet, twinOf, nearOf, STRIDE } from "./props.mjs";
 import { tube } from "./flicker.mjs";
+import {
+  photograph,
+  roomAt,
+  mirrorUniforms,
+  mirrorGLSL,
+  beadGLSL,
+} from "./showroom.js";
 import azaleasColour from "./azaleas-colour.webp";
 import azaleasRelief from "./azaleas-relief.webp";
 import bridgesColour from "./bridges-colour.webp";
@@ -27,6 +34,10 @@ import fasciasColour from "./fascias-colour.webp";
 import fasciasRelief from "./fascias-relief.webp";
 import signsColour from "./signs-colour.webp";
 import signsRelief from "./signs-relief.webp";
+import taxiColour from "./taxi-colour.webp";
+import taxiRelief from "./taxi-relief.webp";
+import scooterColour from "./scooter-colour.webp";
+import scooterRelief from "./scooter-relief.webp";
 import terraceColour from "./terrace-colour.webp";
 import terraceRelief from "./terrace-relief.webp";
 import gardenColour from "./garden-colour.webp";
@@ -119,6 +130,25 @@ const files = {
     lamps: "1.15",
     glow: "1.,.95,.86",
   },
+  // `mirror`: painted, chromed and glazed. Its relief says what is bare metal, and
+  // what it reflects is photographed where it stands (showroom.js).
+  taxi: {
+    shapes: new URL("./taxi.bin", import.meta.url),
+    colour: taxiColour,
+    relief: taxiRelief,
+    mirror: true,
+    glass: "taxi_glass",
+    // The bulb is white and strong, the reflector round it and the red glass less.
+    lamps:
+      "mix(.75,.16+1.25*pow(max(diffuseColor.b*1.15,0.),4.),smoothstep(.12,.3,diffuseColor.b))",
+    glow: "1.,.95,.86",
+  },
+  scooter: {
+    shapes: new URL("./scooter.bin", import.meta.url),
+    colour: scooterColour,
+    relief: scooterRelief,
+    mirror: true,
+  },
   terrace: {
     shapes: new URL("./terrace.bin", import.meta.url),
     colour: terraceColour,
@@ -176,7 +206,8 @@ export function showProps(scene, un, dress, repaint) {
     pairs = [],
     tired = [],
     eye = null,
-    current = null;
+    current = null,
+    houses = [];
 
   function material(name) {
     const {
@@ -185,9 +216,11 @@ export function showProps(scene, un, dress, repaint) {
         winds,
         tired: mark,
         glow = "1.,.8,.55",
+        mirror,
         cut = leaves,
       } = files[name],
-      relief = { value: null };
+      relief = { value: null },
+      room = mirror ? mirrorUniforms() : null;
     const m = new T.MeshStandardMaterial({
       map: new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1),
       side: T.DoubleSide,
@@ -198,6 +231,7 @@ export function showProps(scene, un, dress, repaint) {
       seasons(s.uniforms, un);
       s.uniforms.relief = relief;
       for (const k of ["spillMap", "rain", "streetGlow"]) s.uniforms[k] = un[k];
+      if (room) Object.assign(s.uniforms, room);
       s.uniforms.paperLit = un.lanterns;
       s.uniforms.sea = un.sea;
       s.uniforms.naturalLight = un.day;
@@ -222,15 +256,21 @@ export function showProps(scene, un, dress, repaint) {
           // The atlas counts its rows from the top.
           return normalize((e*lean.x-f*lean.y)*inversesqrt(l)+N*up);
         }\n` +
+        (room ? beadGLSL : "") +
         s.fragmentShader
+          .replace(
+            "#include <envmap_physical_pars_fragment>",
+            room ? mirrorGLSL : "#include <envmap_physical_pars_fragment>",
+          )
           .replace(
             "#include <clipping_planes_pars_fragment>",
             `#include <clipping_planes_pars_fragment>\n${winds ? paperGLSL : ""}`,
           )
           .replace(
             "#include <roughnessmap_fragment>",
-            `vec3 fine=texture2D(relief,vMapUv).rgb;
-          float roughnessFactor=mix(fine.b,.3,.6*rain);
+            `vec4 fine=texture2D(relief,vMapUv);
+          // Water fills the scratches of a painted thing and leaves it like glass.
+          float roughnessFactor=${mirror ? "mix(fine.b,min(fine.b,.07+.3*fine.b),.8*rain)" : "mix(fine.b,.3,.6*rain)"};
           ${mark ? `float spark=vColor.g<${mark}?vColor.g:1.; diffuseColor.rgb/=spark;` : ""}
           vec3 upright=inverseTransformDirection(normalize(vNormal)*(gl_FrontFacing?1.:-1.),viewMatrix);
           diffuseColor.rgb*=1.-.3*rain;
@@ -239,7 +279,27 @@ export function showProps(scene, un, dress, repaint) {
           .replace(
             "#include <normal_fragment_maps>",
             `#include <normal_fragment_maps>
-          normal=reliefNormal(-vViewPosition,normal,vMapUv,fine.rg*2.-1.);`,
+          normal=reliefNormal(-vViewPosition,normal,vMapUv,fine.rg*2.-1.);
+          ${
+            mirror
+              ? `if(rain>0.&&fine.b<.7){
+            vec3 along,across,bead=beads(propP,upright,.75*rain*smoothstep(-.3,.1,upright.y),along,across);
+            normal=normalize(normal+(viewMatrix*vec4(along*bead.x+across*bead.y,0.)).xyz*bead.z*.55);
+            roughnessFactor=mix(roughnessFactor,.04,bead.z);
+          }`
+              : ""
+          }`,
+          )
+          .replace(
+            "#include <lights_physical_fragment>",
+            `#include <lights_physical_fragment>
+          ${mirror ? "// Lacquer over the paint sends back more than bare paint does.\n          material.specularColor=max(material.specularColor,vec3(.085*(1.-smoothstep(.25,.5,fine.b))));" : ""}`,
+          )
+          .replace(
+            "#include <metalnessmap_fragment>",
+            mirror
+              ? "float metalnessFactor=clamp(2.*(1.-fine.a),0.,1.);"
+              : "#include <metalnessmap_fragment>",
           )
           .replace(
             "#include <lights_fragment_end>",
@@ -261,9 +321,11 @@ export function showProps(scene, un, dress, repaint) {
           .replace(
             "#include <emissivemap_fragment>",
             `#include <emissivemap_fragment>
+          // Bare metal keeps none of the light that falls on it: it only mirrors.
+          vec3 matter=diffuseColor.rgb*(1.-.62*metalnessFactor);
           if(naturalLight<.84&&rooms>0.){
             float lux=rooms*(1.-smoothstep(.05,.84,naturalLight))*(texture2D(spillMap,plateUV(propP.xz)).r*(.25+.5*smoothstep(-.4,.7,upright.y))+.03);
-            totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.47,.169)*lux;
+            totalEmissiveRadiance+=matter*vec3(1.,.47,.169)*lux;
             // What the lanterns and the signs of a street send through the air:
             // colour in the lower half of the volume, where it comes from above.
             if(textureSize(streetGlow,0).z>1){
@@ -272,7 +334,7 @@ export function showProps(scene, un, dress, repaint) {
               vec3 flux=texture(streetGlow,cell).rgb;
               vec3 from=(texture(streetGlow,cell+vec3(0.,0.,.5)).rgb*255.-128.)/127.;
               vec3 way=inverseTransformDirection(normal,viewMatrix);
-              totalEmissiveRadiance+=diffuseColor.rgb*(flux*.75+dot(flux,vec3(.12,.17,.07)))
+              totalEmissiveRadiance+=matter*(flux*.75+dot(flux,vec3(.12,.17,.07)))
                 *(.3+.7*max(0.,dot(way,from)))*(.5+.9*sqrt(max(flux.r,max(flux.g,flux.b))))
                 *rooms*paperLit*(1.-smoothstep(.05,.84,naturalLight))*(1.-smoothstep(cells-1.5,cells,h));
             }
@@ -288,7 +350,56 @@ export function showProps(scene, un, dress, repaint) {
       map: cut ? m.map : null,
       alphaTest: cut ? 0.43 : 0,
     });
-    return { m, depth, relief };
+    return { m, depth, relief, room };
+  }
+
+  // Panes: what is behind them stays visible, what is in front lies on top of it,
+  // more of it the more aslant one looks. Every drop is a small lens that holds
+  // the street upside down.
+  function panes(room) {
+    const m = new T.MeshStandardMaterial({
+      color: 0x000000,
+      roughness: 0.05,
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      blending: T.CustomBlending,
+      blendSrc: T.OneFactor,
+      blendDst: T.OneMinusSrcAlphaFactor,
+    });
+    m.customProgramCacheKey = () => "props-glass";
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, room, { rain: un.rain });
+      s.vertexShader =
+        "varying vec3 propP;\n" +
+        s.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\npropP=(instanceMatrix*vec4(position,1.)).xyz;",
+        );
+      s.fragmentShader =
+        "varying vec3 propP; uniform float rain;\n" +
+        beadGLSL +
+        s.fragmentShader
+          .replace("#include <envmap_physical_pars_fragment>", mirrorGLSL)
+          .replace(
+            "#include <normal_fragment_maps>",
+            `#include <normal_fragment_maps>
+          vec3 along,across,upright=inverseTransformDirection(normal,viewMatrix);
+          vec3 bead=beads(propP,upright,.8*rain,along,across);
+          normal=normalize(normal+(viewMatrix*vec4(along*bead.x+across*bead.y,0.)).xyz*bead.z*.5);`,
+          )
+          .replace(
+            "#include <opaque_fragment>",
+            `float facing=abs(dot(normal,normalize(vViewPosition)));
+          // Both faces of the pane send light back.
+          float back=min(1.,2.*(.04+.96*pow(1.-facing,5.)));
+          vec3 through=inverseTransformDirection(-normalize(vViewPosition),viewMatrix);
+          vec3 lens=roomLight(normalize(through-1.5*(along*bead.x+across*bead.y)),.12);
+          gl_FragColor=vec4(totalSpecular*1.8+lens*bead.z*.62,clamp(.16+.84*back+.5*bead.z,0.,1.));`,
+          );
+    };
+    dress(m);
+    return m;
   }
 
   async function fetchSet(name) {
@@ -329,7 +440,7 @@ export function showProps(scene, un, dress, repaint) {
       g.setIndex(new T.BufferAttribute(a.index, 1));
       forms[k] = g;
     }
-    return { ...look, forms };
+    return { ...look, forms, panes: f.glass ? panes(look.room) : null };
   }
 
   function draw() {
@@ -357,7 +468,20 @@ export function showProps(scene, un, dress, repaint) {
       const { set, name } = thing(k),
         kit = known[set]?.ready;
       if (!kit) continue;
-      const mesh = new T.InstancedMesh(kit.forms[name], kit.m, rows.length);
+      const glass = name === files[set].glass,
+        mesh = new T.InstancedMesh(
+          kit.forms[name],
+          glass ? kit.panes : kit.m,
+          rows.length,
+        );
+      if (kit.room) {
+        const [, x, y, z] = current.subarray(rows[0], rows[0] + 4),
+          room = roomAt(x, y, z, houses);
+        kit.where = room;
+        kit.room.mirrorAt.value.copy(room.at);
+        kit.room.mirrorLow.value.copy(room.low);
+        kit.room.mirrorHigh.value.copy(room.high);
+      }
       rows.forEach((at, i) => {
         const [, x, y, z, turn, scale, ex, ez, chance, long] = current.subarray(
           at,
@@ -389,7 +513,8 @@ export function showProps(scene, un, dress, repaint) {
       mesh.computeBoundingSphere();
       const show = (mesh) => {
         mesh.customDepthMaterial = kit.depth;
-        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.castShadow = mesh.receiveShadow = !glass;
+        mesh.userData.set = set;
         mesh.raycast = () => {};
         // Wet asphalt mirrors what shines.
         if (files[set].lamps) mesh.layers.enable(3);
@@ -419,6 +544,7 @@ export function showProps(scene, un, dress, repaint) {
       pairs.push({
         near: mesh,
         far: light,
+        reach: nearOf(name),
         places: mesh.instanceMatrix.array.slice(),
         tints: mesh.instanceColor.array.slice(),
         close: new Uint8Array(rows.length).fill(1),
@@ -431,7 +557,7 @@ export function showProps(scene, un, dress, repaint) {
   function select(camera) {
     if (!pairs.length || eye?.distanceToSquared(camera.position) < 0.16) return;
     eye = (eye ?? new T.Vector3()).copy(camera.position);
-    for (const { near, far, places, tints, close } of pairs) {
+    for (const { near, far, reach, places, tints, close } of pairs) {
       let changed = near.count + far.count !== close.length;
       for (let i = 0; i < close.length; i++) {
         const d = Math.hypot(
@@ -439,7 +565,7 @@ export function showProps(scene, un, dress, repaint) {
             places[16 * i + 13] - eye.y,
             places[16 * i + 14] - eye.z,
           ),
-          now = d < NEAR + (close[i] ? 1 : 0) ? 1 : 0;
+          now = d < reach + (close[i] ? 1 : 0) ? 1 : 0;
         changed ||= now !== close[i];
         close[i] = now;
       }
@@ -475,11 +601,54 @@ export function showProps(scene, un, dress, repaint) {
     return changed;
   }
 
+  // Photographs the street for what shines, when its light has changed and has
+  // then been still for a moment. True when the scene must be painted again.
+  let asked = "",
+    since = 0;
+  function mirror(r, light, now) {
+    const shiny = Object.entries(known).filter(
+      ([set, k]) =>
+        k.ready?.where && meshes.some((m) => m.userData.set === set),
+    );
+    if (!shiny.length) return false;
+    const wanted = light + shiny.map(([set]) => set);
+    if (wanted !== asked) {
+      asked = wanted;
+      since = now;
+    }
+    if (now - since < 350) return false;
+    let changed = false;
+    for (const [set, { ready }] of shiny) {
+      const key = light + ready.where.at.toArray();
+      if (ready.shot === key) continue;
+      ready.shot = key;
+      const old = ready.picture;
+      ready.picture = photograph(
+        r,
+        scene,
+        ready.where,
+        meshes.filter((m) => m.userData.set === set),
+      );
+      for (const m of [ready.m, ready.panes]) {
+        if (!m) continue;
+        if (!m.envMap) m.needsUpdate = true;
+        m.envMap = ready.picture.texture;
+        m.envMapIntensity = 2.1;
+      }
+      ready.room.mirrorReady.value = 1;
+      old?.dispose();
+      changed = true;
+    }
+    return changed;
+  }
+
   return {
     select,
     stutter,
-    set(list) {
+    mirror,
+    set(list, homes = []) {
       current = list ?? null;
+      houses = homes;
       const wanted = new Set();
       for (let i = 0; i < (current?.length ?? 0); i += STRIDE)
         wanted.add(thing(current[i]).set);

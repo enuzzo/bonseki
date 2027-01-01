@@ -159,6 +159,14 @@ export const sets = {
     "round_bar",
     "round_cafe",
   ],
+  taxi: [
+    "taxi",
+    "taxi_far",
+    "taxi_glass",
+    "taxi_wiper_left",
+    "taxi_wiper_right",
+  ],
+  scooter: ["scooter", "scooter_far"],
   terrace: [
     "cushion",
     "dining_chair",
@@ -208,8 +216,13 @@ export const kindOf = new Map(order.map(({ name }, i) => [name, i]));
 export const thing = (k) => order[k];
 // Some things have a lighter twin, for a camera that stands farther than NEAR.
 export const NEAR = 12;
+// A large thing, of which there is one, keeps its detail for longer.
+const nearer = { taxi: 30, scooter: 16 };
+export const nearOf = (name) => nearer[name] ?? NEAR;
 export const twinOf = (name) => {
-  const twin = name.replace(/^(.*)_([a-z])$/, "$1_far_$2");
+  const twin = nearer[name]
+    ? name + "_far"
+    : name.replace(/^(.*)_([a-z])$/, "$1_far_$2");
   return twin !== name && kindOf.has(twin) ? twin : null;
 };
 // Kind, x, y, z, turn, scale, how far it leans along x and z, chance, and how

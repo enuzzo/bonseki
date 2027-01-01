@@ -3,6 +3,7 @@ import { initial, springLimit } from "./setup.mjs";
 import { distances, pitches, plate, sides } from "../land/plate.mjs";
 import { home } from "../streets/lot.mjs";
 import { stairLimit } from "../streets/stairs.mjs";
+import { vehicles } from "../streets/vehicles.mjs";
 import { films } from "../render/film.mjs";
 import { distance } from "../streets/ways.mjs";
 import { stand, closest, macroStart } from "../render/optics.mjs";
@@ -309,6 +310,12 @@ export function readState(src) {
   out.stairs = list(src.stairs ?? [], stairLimit, "scale").map((f) =>
     flight(f, p),
   );
+  out.parked = list(src.parked ?? [], 24, "veicoli").map((v) => {
+    check(Array.isArray(v) && vehicles.includes(v[0]), "veicolo");
+    const [x, z, turn] = tuple(v.slice(1), 3, -1e3, 1e3, "veicolo");
+    check(p.margin(x, z) >= 0, "veicolo");
+    return [v[0], x, z, turn];
+  });
   let length = 0;
   out.paths = unique(
     list(src.paths ?? [], room(96), "percorsi").map((way) => {

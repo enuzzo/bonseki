@@ -55,6 +55,25 @@ vec3 softLights(vec2 uv){
 }
 uniform mat4 streetProject;
 uniform float streetY,streetWet,time;
+uniform vec4 parkedAt[2]; uniform int parkedCount;
+// How much of a taxi is above this point, and how much of its lamps falls here.
+vec2 underTaxi(vec2 q){
+ vec2 r=vec2(0.);
+ for(int i=0;i<2;i++){
+   if(i>=parkedCount)break;
+   vec4 at=parkedAt[i]; vec2 d=q-at.xy;
+   vec2 l=vec2(at.z*d.x-at.w*d.y,at.w*d.x+at.z*d.y);
+   vec2 e=abs(l)-vec2(.7,2.15);
+   float out_=length(max(e,0.))+min(max(e.x,e.y),0.);
+   r.x=max(r.x,1.-smoothstep(-.22,.3,out_));
+   float f=l.y-2.3;
+   if(f>0.&&f<14.){
+     vec2 w=(l.x+vec2(-.57,.57))/(.3+.19*f); w*=w;
+     r.y+=(exp(-w.x)+exp(-w.y))*smoothstep(.5,3.2,f)*exp(-.24*f);
+   }
+ }
+ return r;
+}
 // In two independent scales, hit position, interval and travel speed
 // depend on the cell and impact number. Coordinates come from the road
 // surface. The ellipses therefore survive camera motion without sliding.
@@ -148,7 +167,14 @@ vec3 reflectionOnRoad(vec3 rgb,vec3 p,float wet,vec4 grad,vec4 path,vec2 vein){
  float grain=(1.-.58*pool)*(.42*(fleck.r-.5)+.47*(grit.b-.5)+.16*chipEdge+.392*(pores.r-.5));
  float dark=mix(.489-.243*pool,.741-.23*pool,side)+grain;
  light+=smoothstep(.379,.921,energy)*refl*nearWeight*(.089+.173*sparkle);
- return mix(rgb,rgb*dark+light,damp);
+ vec2 taxi=underTaxi(q);
+ light*=1.-.93*taxi.x;
+ dark*=1.-.72*taxi.x;
+ // Each wet grain in the beam sends a spark to the eye, the film between
+ // them almost nothing: that is why a wet road stays black before the lamps.
+ light+=taxi.y*(1.-smoothstep(.05,.7,day))*vec3(1.,.83,.58)
+   *(.034+.11*speck+.5*sparkle+.16*max(.0,ring)+.05*patches*breakage);
+ return mix(rgb,rgb*dark+light,max(damp,.9*taxi.x));
 }`;
 export const copyWithSwash =
   canopyShade +

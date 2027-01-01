@@ -1,0 +1,40 @@
+// What stands parked in a street. A place lists them in `parked`:
+// [which, x, z, turn], with the nose towards +z when the turn is 0.
+export const vehicles = ["taxi", "scooter"];
+
+// A lamp that shines through glass lights the road in two pools: a strong one
+// close by and a long weak one where the beam comes down.
+function taxi(g, shade) {
+  for (const part of [
+    "taxi",
+    "taxi_glass",
+    "taxi_wiper_left",
+    "taxi_wiper_right",
+  ])
+    g.object(part, 0, 0, 0, 0, 1, 0.5);
+  // The body keeps the sky off the road, the tyres press on it.
+  for (const long of [2.9, 2.5]) shade(0, 0, 1.2, 0.86, long);
+  for (const x of [-0.72, 0.72])
+    for (const z of [-1.3, 1.36]) shade(x, z, 0.3, 0.9, 0.36);
+  for (const s of [-1, 1]) {
+    g.source(0.6 * s, 0.6, 3.1, 0xffe0b0, 9, 2.5);
+    g.source(0.45 * s, 0.6, 5.3, 0xffdcaa, 6, 3.4);
+    g.source(0.6 * s, 0.6, -2.8, 0xff2a18, 4, 1.9);
+  }
+}
+function scooter(g, shade) {
+  shade(0, 0.1, 0.34, 0.5, 1.05);
+  for (const z of [-0.58, 0.62]) shade(0, z, 0.13, 0.9, 0.24);
+  g.object("scooter", 0, 0, 0, 0, 1, 0.5);
+}
+const all = { taxi, scooter };
+
+export function park(g, rows, bed, foot) {
+  for (const [which, x, z, turn] of rows ?? []) {
+    const c = Math.cos(turn),
+      s = Math.sin(turn);
+    const shade = (u, v, wide, dark, long) =>
+      foot(x + c * u + s * v, z - s * u + c * v, wide, dark, long, turn);
+    g.at(x, bed(x, z), z, turn, () => all[which](g, shade));
+  }
+}
