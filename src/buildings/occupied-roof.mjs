@@ -8,6 +8,7 @@ import {
   FASCIA,
   emblem,
   fascia,
+  hasBoards,
   zinc,
   black,
   iron,
@@ -28,7 +29,7 @@ import {
 
 // The shop's own sign again, on a steel sheet as large as the old billboard.
 function nameplate(g, h, x, y, z, w, height) {
-  const painted = h.variant % 2 === 0;
+  const painted = hasBoards(h);
   if (!fascia(g, h.shop - 1, painted, x, y, z, w / FASCIA)) return false;
   g.box(x, y, z - 0.03, w, height, 0.05, metal, iron);
   return true;
@@ -787,7 +788,7 @@ function upstairs(g, h, k, level) {
         const w = min(2.844, h.d * 0.438);
         const sx = -a * Z * 0.252;
         g.box(sx, top - 1.599, -0.082, w, 1.362, 0.536, metal, iron);
-        if (fascia(g, t, v % 2 === 0, sx, top - 1.95, 0.186, w / FASCIA))
+        if (fascia(g, t, hasBoards(h), sx, top - 1.95, 0.186, w / FASCIA))
           emblem(g, t, sx, top - 1.27, 0.186, 1);
         else panel(g, sx, top - 1.597, 0.227, w, 1.268, badge);
         g.source(sx, top - 1.649, 0.538, colour, 3.722, 3.255);

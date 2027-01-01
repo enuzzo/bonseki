@@ -3,6 +3,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { connections } from "../../src/streets/crossing.mjs";
+import { neonQuarter } from "../../src/places/yokocho.mjs";
+import { model } from "../../src/visit/tratti.mjs";
+import { frame } from "../../src/streets/lot.mjs";
 import { sakuraStreet } from "../../src/places/sakura.mjs";
 import { cliffHouse } from "../../src/places/scogliera.mjs";
 import { readState } from "../../src/app/project-file.mjs";
@@ -227,4 +230,38 @@ console.log(`Oggetti: ${set.props.length / STRIDE} posati, ${lamps} luci`);
   }
   for (const [name, x, , z] of of(/^(hedge|soil|fatsia|aspidistra|nandina)/))
     assert.ok(!street(x, z, 0), `${name} stands in a street`);
+}
+
+// The alleys of Tokyo: machines on both walls of every passage, and what stands
+// there leaves room to walk and stays out of the houses.
+{
+  const s = readState(neonQuarter()),
+    { props, district } = model(s),
+    walls = 2 * s.houses.length;
+  const found = {},
+    homes = district.filter(({ h }) => h.shop).map(({ h }) => [h, frame(h)]);
+  for (let i = 0; i < props.length; i += STRIDE) {
+    const [k, x, y, z] = props.subarray(i, i + STRIDE),
+      { name } = thing(k);
+    (found[name] ??= []).push([x, z]);
+    if (y < 1.2 && /condenser|crate|fire_box|globes|pole_/.test(name))
+      for (const [h, { local }] of homes) {
+        const [u, v] = local(x, z);
+        assert.ok(
+          Math.abs(u) > h.w / 2 - 0.1 || Math.abs(v) > h.d / 2 - 0.1,
+          name + " stands inside house " + h.id,
+        );
+      }
+  }
+  const of = (name) => found[name]?.length ?? 0;
+  // A corner house has its board on the street, the others one on the left.
+  assert.ok(
+    of("electric_meters") > walls / 2,
+    "meters " + of("electric_meters"),
+  );
+  assert.ok(of("condenser_wall") > walls / 2);
+  assert.ok(of("fire_box") > 5 && of("fire_box") < of("pole_lamp"));
+  assert.ok(of("street_lamp_globes") >= 6);
+  for (const name of ["milk_lamp", "milk_plate", "milk_round"])
+    assert.equal(of(name), 1, name);
 }

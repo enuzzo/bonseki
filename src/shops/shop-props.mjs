@@ -14,7 +14,11 @@ import {
   drinks,
   emblem,
   fascia,
+  gasMeter,
+  hasBoards,
+  meters,
   noren,
+  passage,
 } from "./wall-things.mjs";
 const { min, max, floor, round, sin, cos, PI } = Math;
 const { wood, metal, lining, moss, sign, print, paper } = MAT;
@@ -380,7 +384,11 @@ export {
   banner,
   emblem,
   fascia,
+  gasMeter,
+  hasBoards,
+  meters,
   noren,
+  passage,
   blade,
   disc,
   zinc,

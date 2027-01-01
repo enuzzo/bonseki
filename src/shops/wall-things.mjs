@@ -1,5 +1,6 @@
 // What stands along the walls of a street of shops, modelled one by one: the
 // functions keep the measures the builders of the houses count on.
+import { MAT } from "../buildings/joinery.mjs";
 const { PI, floor } = Math;
 const pick = (g, list) => list[floor(g.random() * list.length)];
 
@@ -18,6 +19,43 @@ export function condenser(g, x, y, z, w = 0.89, wall = false) {
     0,
     scale,
     g.random(),
+  );
+}
+
+// Gas comes up from the ground and goes into the wall. y is the middle.
+export function gasMeter(g, x, y) {
+  const { metal } = MAT;
+  g.object("gas_meter", x, y, 0, 0, 1, g.random());
+  g.rod(
+    [x - 0.052, y - 0.74, 0.024],
+    [x - 0.052, 0, 0.024],
+    0.034,
+    metal,
+    0x85827b,
+    8,
+  );
+  for (const u of [-0.079, 0.077])
+    g.rod(
+      [x + u, y + 0.742, 0.022],
+      [x + u, y + 0.79, -0.014],
+      0.034,
+      metal,
+      0xb3a98c,
+      8,
+    );
+}
+// The board of the electric meters; its conduit climbs to the eave, at `top`.
+export function meters(g, x, y, scale, top) {
+  g.object("electric_meters", x, y, 0, 0, scale, g.random());
+  const u = x + 0.45 * scale,
+    z = 0.069 * scale;
+  g.rod(
+    [u, y + 0.405 * scale, z],
+    [u, top, z],
+    0.034 * scale,
+    MAT.metal,
+    0x8b8f90,
+    8,
   );
 }
 
@@ -98,8 +136,8 @@ const blades = [
   ],
 ];
 // Hung from the wall at (x, y), as tall as it is asked to be within reason.
-export function blade(g, trade, second, x, y, height) {
-  const kind = blades[trade]?.[Number(second)];
+export function blade(g, trade, word, x, y, height) {
+  const kind = blades[trade]?.[word];
   if (!kind) return false;
   const [name, glow] = kind,
     scale = Math.min(1.35, height / 1.3);
@@ -144,6 +182,10 @@ const fronts = [
   [["photo", 0x58c08a], "camera", "lens"],
   [["mart", 0x36c4c0], "shokuhin", "fish"],
 ];
+// Of two shops of one trade, one has the lit box and one the boards: the same
+// on the front, round the corner and on the roof. Timber fronts are always lit.
+export const hasBoards = ({ variant: v, style }) =>
+  style !== 1 && ((v >> 1) ^ v) % 2 === 1;
 export const FASCIA = 3.4,
   ICON = 0.62;
 export function fascia(g, trade, painted, x, y, z, scale = 1) {
@@ -225,4 +267,38 @@ export function awning(g, colour, x, y, z, w) {
 // A dyed cloth stretched from the eave to a bamboo pole on the pavement.
 export function banner(g, x, y, z) {
   g.object("banner_long", x, y + 2.18, z, 0, 1, g.random());
+}
+
+// The walls along a passage carry what nobody puts on a front. Two houses share
+// it, so one wall keeps the deep machines and the one across only the meters.
+// u runs along the wall from the front, out from the wall towards the passage;
+// `from` leaves the first metres to a sign that hangs there already.
+export function passage(g, h, side, floor, top, from = 0) {
+  const at = (name, u, y, out = 0, scale = 1, turn = 0) =>
+      g.object(name, side * u, y, out, turn, scale, g.random()),
+    stand = (name, u, out, scale = 1, turn = 0) => {
+      g.pad(side * u, floor, out, 0.55, 0.3, 0.7);
+      at(name, u, floor, out, scale, turn);
+    },
+    v = h.variant,
+    room = h.d - 0.9;
+  const fits = (u) => from + u < room;
+  if (side < 0) {
+    meters(g, side * (from + 0.95), 1.62, v % 2 ? 0.95 : 0.85, top);
+    if (fits(2)) gasMeter(g, side * (from + 1.95), 0.9);
+    if (fits(3.1)) at("meter_box", from + 2.55, 1.35);
+    if (fits(4.2)) gasMeter(g, side * (from + 3.6), 0.84);
+    return;
+  }
+  const old = v % 3 === 0;
+  if (fits(1.2)) at("condenser_wall", from + 1.05, old ? 1.72 : 1.9);
+  if (floor === null) return;
+  if (fits(1.2) && v % 2)
+    stand(old ? "condenser_a" : "condenser_b", from + 1.1, 0.36, 1, 0.03);
+  if (fits(2.2)) gasMeter(g, side * (from + 1.98), 0.9);
+  if (fits(3)) {
+    if (v % 4 < 2) stand("crates_stack", from + 2.75, 0.34, 1, 0.14);
+    else stand("condenser_b", from + 2.8, 0.36, 1, -0.05);
+  }
+  if (fits(4.3)) at("condenser_wall", from + 3.95, 1.66, 0, 0.95);
 }
