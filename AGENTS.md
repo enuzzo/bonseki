@@ -132,6 +132,9 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   `tools/props.py <folder> <name> metal`, which keeps the bare metal apart, and carry `mirror` in `props.js`: paint, chrome
   and glass reflect one photograph of the street taken where they stand (`src/props/showroom.js`), so the two of a kind
   must stand close together. Under a taxi the road stays dry, and its lamps light the rain in front (`src/water/swash.js`).
+  The set `lanes` (2027-01-01) holds what stands in the inner alleys: a green moped, one under its rain cover, a sack truck
+  with beer. A set has one mirror, taken where its first thing stands. Before placing one, look along the alley: a machine
+  and a menu board hide a whole moped.
 - People stand where a place lists them in `people` (`src/people/people.mjs`): one woman and one man in kimono, chosen by
   enuzzo (2027-01-01), few on purpose, so that one discovers them by coming near. Each row says which umbrella they hold in
   the rain and which in the dry. `tools/people.py` packs a rigged GLB with its clip; the graphics card moves it on layer 1,

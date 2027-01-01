@@ -3,7 +3,15 @@
 import * as T from "three";
 import { winter, seasons } from "../weather/winter";
 import { plateGLSL } from "../land/plate.mjs";
-import { thing, unpackSet, twinOf, nearOf, STRIDE } from "./props.mjs";
+import {
+  kindOf,
+  nearOf,
+  sets,
+  STRIDE,
+  thing,
+  twinOf,
+  unpackSet,
+} from "./props.mjs";
 import { tube } from "./flicker.mjs";
 import {
   photograph,
@@ -38,6 +46,8 @@ import taxiColour from "./taxi-colour.webp";
 import taxiRelief from "./taxi-relief.webp";
 import scooterColour from "./scooter-colour.webp";
 import scooterRelief from "./scooter-relief.webp";
+import lanesColour from "./lanes-colour.webp";
+import lanesRelief from "./lanes-relief.webp";
 import terraceColour from "./terrace-colour.webp";
 import terraceRelief from "./terrace-relief.webp";
 import gardenColour from "./garden-colour.webp";
@@ -147,6 +157,12 @@ const files = {
     shapes: new URL("./scooter.bin", import.meta.url),
     colour: scooterColour,
     relief: scooterRelief,
+    mirror: true,
+  },
+  lanes: {
+    shapes: new URL("./lanes.bin", import.meta.url),
+    colour: lanesColour,
+    relief: lanesRelief,
     mirror: true,
   },
   terrace: {
@@ -475,7 +491,9 @@ export function showProps(scene, un, dress, repaint) {
           glass ? kit.panes : kit.m,
           rows.length,
         );
-      if (kit.room) {
+      // One street for the whole set: the one where its first thing stands.
+      const first = sets[set][0];
+      if (kit.room && (name === first || !by.has(kindOf.get(first)))) {
         const [, x, y, z] = current.subarray(rows[0], rows[0] + 4),
           room = roomAt(x, y, z, houses);
         kit.where = room;

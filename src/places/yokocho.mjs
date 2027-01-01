@@ -274,6 +274,12 @@ export function neonQuarter(seed = 900) {
     parked: [
       ["taxi", -9.4, -18.72, -Math.PI / 2],
       ["scooter", -16.45, -2.84, 1.5],
+      // A regular has come to the grill on the green one. At the end of a
+      // passage one that nobody has uncovered for years, and beside it the
+      // beer that has just arrived for the noodle bar.
+      ["moped", 1.24, -15.1, 3.06],
+      ["covered", 6.27, 4.55, 3.1],
+      ["handcart", 5.93, 2.98, 2.7],
     ],
     // She has come out of the coffee house and stands in the lamps of the taxi;
     // he waits by the tea machine for the rain to stop, and by a dry day he

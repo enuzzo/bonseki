@@ -6,12 +6,24 @@ import { neonQuarter } from "../../src/places/yokocho.mjs";
 import { frame } from "../../src/streets/lot.mjs";
 import { vehicles, park } from "../../src/streets/vehicles.mjs";
 import { joinery } from "../../src/buildings/joinery.mjs";
-import { kindOf, nearOf, twinOf, unpackSet } from "../../src/props/props.mjs";
+import {
+  kindOf,
+  nearOf,
+  thing,
+  twinOf,
+  unpackSet,
+} from "../../src/props/props.mjs";
 import { decodeProject, encodeProject } from "../../src/app/project-file.mjs";
 import { initial } from "../../src/app/setup.mjs";
 
 const place = neonQuarter(),
-  size = { taxi: [0.85, 2.35], scooter: [0.46, 0.95] };
+  size = {
+    taxi: [0.85, 2.35],
+    scooter: [0.46, 0.95],
+    moped: [0.36, 0.84],
+    covered: [0.39, 0.9],
+    handcart: [0.26, 0.24],
+  };
 assert(place.parked.length >= 2);
 for (const [which, x, z, turn] of place.parked) {
   assert(vehicles.includes(which));
@@ -41,7 +53,10 @@ for (const [name, , y] of objects) {
 // Each has a lighter twin, and the twin is lighter indeed.
 for (const which of vehicles) {
   const file = fs.readFileSync(
-      new URL(`../../src/props/${which}.bin`, import.meta.url),
+      new URL(
+        `../../src/props/${thing(kindOf.get(which)).set}.bin`,
+        import.meta.url,
+      ),
     ),
     set = unpackSet(
       file.buffer.slice(file.byteOffset, file.byteOffset + file.length),

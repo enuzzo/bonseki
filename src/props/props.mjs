@@ -167,6 +167,14 @@ export const sets = {
     "taxi_wiper_right",
   ],
   scooter: ["scooter", "scooter_far"],
+  lanes: [
+    "moped",
+    "moped_far",
+    "covered",
+    "covered_far",
+    "handcart",
+    "handcart_far",
+  ],
   terrace: [
     "cushion",
     "dining_chair",
@@ -217,7 +225,7 @@ export const thing = (k) => order[k];
 // Some things have a lighter twin, for a camera that stands farther than NEAR.
 export const NEAR = 12;
 // A large thing, of which there is one, keeps its detail for longer.
-const nearer = { taxi: 30, scooter: 16 };
+const nearer = { taxi: 30, scooter: 16, moped: 16, covered: 13, handcart: 13 };
 export const nearOf = (name) => nearer[name] ?? NEAR;
 export const twinOf = (name) => {
   const twin = nearer[name]

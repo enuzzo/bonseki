@@ -1,6 +1,6 @@
 // What stands parked in a street. A place lists them in `parked`:
 // [which, x, z, turn], with the nose towards +z when the turn is 0.
-export const vehicles = ["taxi", "scooter"];
+export const vehicles = ["taxi", "scooter", "moped", "covered", "handcart"];
 
 // A lamp that shines through glass lights the road in two pools: a strong one
 // close by and a long weak one where the beam comes down.
@@ -27,7 +27,23 @@ function scooter(g, shade) {
   for (const z of [-0.58, 0.62]) shade(0, z, 0.13, 0.9, 0.24);
   g.object("scooter", 0, 0, 0, 0, 1, 0.5);
 }
-const all = { taxi, scooter };
+// Two wheels and what hangs low between them.
+const wheels = (name, body, base) => (g, shade) => {
+  shade(0, 0, body, 0.45, 2.2 * base);
+  for (const z of [-base, base]) shade(0, z, 0.12, 0.9, 0.22);
+  g.object(name, 0, 0, 0, 0, 1, 0.5);
+};
+function handcart(g, shade) {
+  shade(0, 0, 0.29, 0.8, 0.26);
+  g.object("handcart", 0, 0, 0, 0, 1, 0.5);
+}
+const all = {
+  taxi,
+  scooter,
+  moped: wheels("moped", 0.26, 0.58),
+  covered: wheels("covered", 0.36, 0.6),
+  handcart,
+};
 
 export function park(g, rows, bed, foot) {
   for (const [which, x, z, turn] of rows ?? []) {
