@@ -1,4 +1,4 @@
-// The small train of a line with two open stretches: streets/shuttle.mjs says
+// The small train that crosses the open stretch of a line: streets/shuttle.mjs says
 // where it is, this draws it. It moves over a picture of the village that stays
 // as it was, so a passing train costs three cars and a shadow, not a new scene.
 import * as T from "three";
@@ -227,7 +227,7 @@ export function littleTrain(scene, un, kitOf, repaint) {
   function place(seen = true) {
     const [head] = headAt(line, still.matches ? 0 : clock),
       tail = head - line.train,
-      out = seen && line.open.some(([a, b]) => head > a && tail < b);
+      out = seen && head > line.open[0] && tail < line.open[1];
     for (const m of meshes) m.visible = out;
     shadow.visible = out && meshes.length > 0;
     if (!out || !meshes.length) return;
@@ -265,7 +265,7 @@ export function littleTrain(scene, un, kitOf, repaint) {
 
   return {
     set(railway) {
-      const now = railway?.far ? JSON.stringify(railway) : "";
+      const now = railway?.through ? JSON.stringify(railway) : "";
       if (now === key) return;
       key = now;
       line = now ? course(railway) : null;

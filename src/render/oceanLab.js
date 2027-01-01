@@ -506,6 +506,7 @@ export function oceanLab(
     sky: new T.Color(),
     light: new T.Color(),
     water: new T.Color(),
+    shallows: new T.Color(),
     absorb: new T.Vector3(),
     amber: 0,
     beam: 1,
@@ -518,6 +519,7 @@ export function oceanLab(
     beach: 0,
     clipToGround: new T.Matrix4(),
     refractBed: 1,
+    openSide: 0,
     cloud: 0,
     rain: 0,
     rainMap: null,
@@ -1334,6 +1336,7 @@ export function oceanLab(
     pace.settle(performance.now());
   };
   const thicket = foliage(scene, un, dress, redraw, "scrub");
+  const maquis = foliage(scene, un, dress, redraw, "maquis");
   const ivy = foliage(scene, un, dress, redraw, "ivy");
   const belongings = showProps(scene, un, dress, redraw);
   const train = littleTrain(scene, un, belongings.kit, redraw);
@@ -1461,7 +1464,10 @@ export function oceanLab(
     lamps,
   }) {
     face.set(cliff);
-    canvas.dataset.scrub = String(thicket.set(plants));
+    const lush = rockOf(s)?.lush;
+    canvas.dataset.scrub = String(
+      thicket.set(lush ? null : plants) + maquis.set(lush ? plants : null),
+    );
     canvas.dataset.ivy = String(ivy.set(strands));
     canvas.dataset.props = String(belongings.set(things));
     train.set(s.railway);
@@ -1743,6 +1749,7 @@ export function oceanLab(
         "paths",
         "stairs",
         "railway",
+        "fields",
         "slipway",
         "quays",
         "things",
@@ -1800,6 +1807,7 @@ export function oceanLab(
       s.type,
       s.stairs,
       s.railway,
+      s.fields,
       s.slipway,
       s.quays,
       s.things,
@@ -1836,7 +1844,9 @@ export function oceanLab(
     )
       decorate();
     un.biome.value = s.bed;
-    un.coast.value = rockOf(s)?.scan ? 1 : 0;
+    const lush = rockOf(s)?.lush;
+    un.coast.value = rockOf(s)?.scan ? (lush ? 2 : 1) : 0;
+    un.openSide.value = s.schools?.length ? 1 : 0;
     un.greenBed.value = s.bed === 3 ? (s.reeds ?? 67) / 100 : 0;
     un.airForce.value = ((s.sway ?? 70) / 70) * Math.min(1.7, s.wind / 10);
     // Only a small texture translation goes to the GPU. Keep the
@@ -1954,6 +1964,15 @@ export function oceanLab(
         ][s.type],
       )
       .multiplyScalar(0.42 + (100 - s.clarity) * 0.042);
+    // A bright sea over pale stones: emerald by the shore, cobalt in the deep.
+    if (lush && s.type === 2) {
+      un.water.value.set(0x0a78bc);
+      un.absorb.value
+        .set(0.4, 0.1, 0.075)
+        .multiplyScalar(0.8 + (100 - s.clarity) * 0.03);
+    }
+    un.shallows.value.copy(un.water.value);
+    if (lush && s.type === 2) un.shallows.value.set(0x0f9e88);
     if (rig.amber) {
       un.absorb.value.addScaledVector(
         new T.Vector3(0.012, 0.13, 0.43),

@@ -6,7 +6,8 @@
 //   from, to the ends of the open stretch: a portal stands at each
 //   front, back  its two sides, the sea one first
 //   tracks   the middle of each track
-//   arches   in the front wall, [middle, half width, height of the springing]
+//   arches   in the front wall, [middle, half width, height of the springing,
+//            and how far it rises, half its width when left out]
 //   foot     how deep the front wall goes
 //   bore     how far the tunnels go on, left and right, before the dark; without
 //            it they reach the edges of the plate
@@ -14,13 +15,11 @@
 //            stretch: above zero its right end goes inland. All the numbers
 //            here stay those of the line before it is turned
 //   size     how big everything is beside a full-grown railway, 1 when left out
-//   halt     1 when the line ends at `from`: a wall and a buffer, no tunnel
-//   far      a second open stretch, with its own numbers: the same line comes out
-//            of the hill there, and a small train goes to and fro (shuttle.mjs)
-//   on       1 on a far stretch that the train enters at `from` and follows towards
-//            `to`; without it the train comes in at `to`
-//   coat     which paint that small train wears (props/train.js)
-//   train    without `far`, one that stands still: [which track, where its first car ends, 1 when it heads for -x]
+//   through  1 when a small train crosses the open stretch and waits in the hill at
+//            both ends (shuttle.mjs)
+//   bend     how tightly that train turns inland once it is in the dark, left and right
+//   coat     which paint it wears (props/train.js)
+//   train    one that stands still: [which track, where its first car ends, 1 when it heads for -x]
 import { joinery, MAT } from "../buildings/joinery.mjs";
 const { PI, abs, ceil, cos, floor, hypot, max, min, round, sin } = Math;
 
@@ -38,9 +37,6 @@ const stone = 0x9a9284,
 export const gauge = { rise: 3.9, spring: 3.1, step: 0.55, clear: 1.72 };
 export const middle = ({ tracks }) => (min(...tracks) + max(...tracks)) / 2;
 export const sizeOf = (line) => line.size ?? 1;
-// The stretches of a line that lie in the open.
-export const stretches = (line) =>
-  line ? [line, ...(line.far ? [line.far] : [])] : [];
 const rad = (line) => ((line.turn ?? 0) * PI) / 180;
 const hub = (line) => [(line.from + line.to) / 2, middle(line)];
 // From a point of the plate to the numbers of the line, and back.
@@ -75,14 +71,10 @@ const outside = ({ from, to }, x) => max(from - 0.5 - x, x - to - 0.5);
 
 // The ground gives way to the line: cut down to the bed in the open, and heaped
 // over the vault where the line goes underground.
-export function bedded(line, x, z, y) {
-  for (const part of stretches(line)) y = cutFor(part, x, z, y);
-  return y;
-}
-function cutFor(line, px, pz, y) {
+export function bedded(line, px, pz, y) {
+  if (!line) return y;
   const [x, z] = alongLine(line, px, pz);
   const into = outside(line, x);
-  if (line.halt && x < line.from) return y;
   if (into <= 0) {
     const off = max(line.back - z, z - line.front);
     return off < 0 ? min(y, line.y - 0.4) : y;
@@ -102,36 +94,32 @@ function cutFor(line, px, pz, y) {
 }
 // How high rock may stand at a point, and whether it stands in a mouth.
 export function loading(line, px, pz) {
-  let top = Infinity;
-  for (const part of stretches(line)) {
-    const [x, z] = alongLine(part, px, pz);
-    if (outside(part, x) <= 0.2 && z > part.back - 0.3 && z < part.front + 0.1)
-      top = min(top, part.y - 0.35);
-  }
-  return top;
+  if (!line) return Infinity;
+  const [x, z] = alongLine(line, px, pz);
+  return outside(line, x) <= 0.2 && z > line.back - 0.3 && z < line.front + 0.1
+    ? line.y - 0.35
+    : Infinity;
 }
 export function inMouth(line, px, pz, more = 0) {
-  return stretches(line).some((part) => {
-    const [x, z] = alongLine(part, px, pz);
-    return (
-      !(part.halt && x < part.to - 3) &&
-      abs(outside(part, x) - more / 2) < 1.1 + more / 2 &&
-      abs(z - middle(part)) < vault(part) + 0.4 * min(1, more)
-    );
-  });
+  if (!line) return false;
+  const [x, z] = alongLine(line, px, pz);
+  return (
+    abs(outside(line, x) - more / 2) < 1.1 + more / 2 &&
+    abs(z - middle(line)) < vault(line) + 0.4 * min(1, more)
+  );
 }
 export const onRailway =
   (line) =>
-  (px, pz, r = 0) =>
-    stretches(line).some((part) => {
-      const [x, z] = alongLine(part, px, pz);
-      return (
-        x > part.from - 1 - r &&
-        x < part.to + 1 + r &&
-        z > part.back - r &&
-        z < part.front + r
-      );
-    });
+  (px, pz, r = 0) => {
+    if (!line) return false;
+    const [x, z] = alongLine(line, px, pz);
+    return (
+      x > line.from - 1 - r &&
+      x < line.to + 1 + r &&
+      z > line.back - r &&
+      z < line.front + r
+    );
+  };
 // The cells of the ground that close a mouth are left out of its mesh: behind
 // them, in the hollow of the model, runs the tunnel. Null when nothing changes.
 export function mouths(line, p, height, whole) {
@@ -517,8 +505,8 @@ function lay(g, line, ends) {
 
 export const cars = { long: 25.35 };
 // Where the cars of a train stand: whole ones, inside the plate.
-export function rake({ tracks, train, far }, [lo, hi]) {
-  if (!train || far) return [];
+export function rake({ tracks, train, through }, [lo, hi]) {
+  if (!train || through) return [];
   const [k, head, flip = 0] = train,
     way = flip ? 1 : -1,
     list = [];
@@ -530,11 +518,8 @@ export function rake({ tracks, train, far }, [lo, hi]) {
   return list;
 }
 
-export const castRailway = (line, p, ground, known, shade) =>
-  stretches(line).map((part, i) =>
-    castStretch(part, "ferrovia" + (i || ""), p, ground, known, shade),
-  );
-function castStretch(line, id, p, ground, known, shade) {
+export function castRailway(line, p, ground, known, shade) {
+  if (!line) return [];
   const // What the hill does behind the line, every two metres.
     n = max(1, round((line.to - line.from) / 2)),
     hill = Array.from(
@@ -573,12 +558,15 @@ function castStretch(line, id, p, ground, known, shade) {
   );
   // The mesh keeps the numbers of the line; its place on the plate turns it.
   const [x, z] = fromLine(line, 0, 0);
-  return {
-    h: { id, x, z, angle: line.turn ?? 0, w: 1, d: 1, stair: true },
-    y: 0,
-    key,
-    mesh: known?.[id] === key ? null : build(line, p, hill, over),
-  };
+  const id = "ferrovia";
+  return [
+    {
+      h: { id, x, z, angle: line.turn ?? 0, w: 1, d: 1, stair: true },
+      y: 0,
+      key,
+      mesh: known?.[id] === key ? null : build(line, p, hill, over),
+    },
+  ];
 }
 
 // The wall that holds the hill behind the line, as high as it needs to be.
@@ -626,69 +614,8 @@ function hold(g, { from, to, y, back, size = 1 }, slope) {
   }
 }
 
-// Where a line ends: a wall that closes its deck, and two buffers on a beam.
-function buffer(g, line) {
-  const { from, y, front, back, foot } = line,
-    k = sizeOf(line),
-    c = middle(line);
-  arcade(g, (u, h, out) => [from - out, h, c + u], {
-    from: back - c,
-    to: front - c,
-    foot,
-    top: y + 0.15,
-    arches: [],
-    deep: 1,
-  });
-  g.wall(
-    from + 0.21,
-    y + 0.4,
-    (front + back) / 2,
-    0.42,
-    1.1,
-    front - back,
-    MAT.masonry,
-    stone,
-    { foot: y - 0.15, top: y + 0.95 },
-  );
-  g.box(
-    from + 0.21,
-    y + 1,
-    (front + back) / 2,
-    0.56,
-    0.1,
-    front - back,
-    MAT.coping,
-    cast,
-  );
-  g.box(from + 1.2, y + 0.95 * k, c, 0.3, 0.42 * k, 2.5 * k, MAT.wood, brick);
-  for (const s of [-1, 1]) {
-    g.box(
-      from + 1.05,
-      y + 0.5 * k,
-      c + 0.8 * s * k,
-      0.34,
-      1 * k,
-      0.24,
-      MAT.wood,
-      soot,
-    );
-    g.box(
-      from + 1.45,
-      y + 0.95 * k,
-      c + 0.85 * s * k,
-      0.24,
-      0.34 * k,
-      0.34 * k,
-      MAT.coping,
-      soot,
-    );
-  }
-}
-
-const reachOf = ({ from, to, bore, halt, turn }, p) => [
-  halt
-    ? from
-    : max(turn ? -Infinity : -p.hx + 0.3, from - (bore?.[0] ?? Infinity)),
+const reachOf = ({ from, to, bore, turn }, p) => [
+  max(turn ? -Infinity : -p.hx + 0.3, from - (bore?.[0] ?? Infinity)),
   min(turn ? Infinity : p.hx - 0.3, to + (bore?.[1] ?? Infinity)),
 ];
 
@@ -711,12 +638,11 @@ function build(line, p, slope, over) {
     deep: min(9, front - back - 1),
   });
   // The deck over the arches, and its edge.
-  const inner = line.halt ? from + 0.3 : from;
   g.box(
-    (inner + to) / 2,
+    (from + to) / 2,
     y - 0.3,
     (front + back) / 2,
-    to - inner,
+    to - from,
     0.5,
     front - back - 0.05,
     MAT.boarded,
@@ -742,9 +668,8 @@ function build(line, p, slope, over) {
     front - 0.21,
     single ? 0.85 : 1.9,
   );
-  for (const side of line.halt ? [1] : [-1, 1])
+  for (const side of [-1, 1])
     portal(g, line, side, ends[side < 0 ? 0 : 1], over[side < 0 ? 0 : 1]);
-  if (line.halt) buffer(g, line);
   const { masts, first, gap } = lay(g, line, ends);
   // Yellow lines, lamps between the masts, benches with their backs to the wall.
   for (const [q, way] of [

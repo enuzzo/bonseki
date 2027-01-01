@@ -85,6 +85,8 @@ export const initial = {
   stairs: [],
   // A railway between two tunnels, see src/streets/railway.mjs.
   railway: null,
+  fields: null,
+  schools: [],
   // Where boats are pulled out of the water, see src/streets/slipway.mjs.
   slipway: null,
   // Places levelled by hand: lanes, terraces, belvederes, see

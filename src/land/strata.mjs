@@ -94,6 +94,12 @@ export function layBeds(s, p, record, under, ceiling, spared) {
           (1 - smooth(3.4, 5.2, q[0] - s.level)) *
             smooth(-1.4, -0.7, q[0] - s.level),
         ) * (spared ? 1 - spared(x, z) : 1);
+      // Above the cliffs there are fields: rock shows only where it is sheer.
+      if (s.fields)
+        bare[j * nx + i] *=
+          1 -
+          smooth(s.fields.from - 2.2, s.fields.from + 0.6, q[0]) *
+            (1 - smooth(2.1, 2.9, fall));
     }
   const shown = (i, j) => {
     for (let b = max(0, j - 1); b <= min(nz - 1, j + 1); b++)

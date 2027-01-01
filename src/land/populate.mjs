@@ -7,6 +7,7 @@ import { gardenShade } from "../plants/shade-trees.mjs";
 import { courtPacket } from "../buildings/courtyard.mjs";
 import { pathObstacles } from "../streets/ways.mjs";
 import { castStairs } from "../streets/stairs.mjs";
+import { castDrystone, terraces } from "../streets/drystone.mjs";
 import { castRailway, inMouth } from "../streets/railway.mjs";
 import { castSlipway } from "../streets/slipway.mjs";
 import { castQuays, deck } from "../streets/quay.mjs";
@@ -27,6 +28,7 @@ import { rockOf } from "./lithology.mjs";
 import { curtains } from "../plants/curtains.mjs";
 import { growScrub } from "../plants/scrub.mjs";
 import { hangingIvy } from "../streets/embankment.mjs";
+import { cultivate } from "../plants/vineyard.mjs";
 import { setOut } from "../props/props.mjs";
 import { gardenLayout, growPalm } from "../plants/garden.mjs";
 import { torrentBank } from "../water/torrent-bank.mjs";
@@ -120,6 +122,7 @@ export function populate({
     s.stairs?.length ||
     s.quays?.length ||
     s.railway ||
+    s.fields ||
     s.slipway
       ? contactField(256, p)
       : null;
@@ -144,6 +147,9 @@ export function populate({
   district.push(
     ...castSlipway(s.slipway, surfaceAt, s.level, known, shadeFoot),
   );
+  const steps = terraces(s, p, surfaceAt, blocked);
+  district.push(...castDrystone(s, p, steps, known, shadeFoot));
+  const crops = cultivate(s, p, steps, surfaceAt, blocked, shadeFoot);
   const ways = connections(
     s,
     surfaceAt,
@@ -574,6 +580,7 @@ export function populate({
     ...(ways.standing ?? []),
     ...indoors(district, known),
     ...loose(s, surfaceAt, shadeFoot),
+    ...crops,
   ]);
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {

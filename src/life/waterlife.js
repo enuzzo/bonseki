@@ -3,6 +3,7 @@ import * as T from "three";
 import { throughWater } from "../water/refraction.mjs";
 import { shoal, fishLimit } from "./fish.mjs";
 import { anatomy } from "./fish-shape.mjs";
+import { schools, schoolLimit } from "./schools.mjs";
 
 // Instance data is small enough for each fish to have a different gait.
 // Bend around a curved centre line. The tail follows the head through a turn.
@@ -117,12 +118,27 @@ void main(){
    skinColor=mix(vec3(.02,.111,.52),vec3(.019,.317,.802),.5+.48*sin(92.*h+s*4.3));
    skinColor=mix(skinColor,lemon,max(young,step(.75,s)*step(variation,.57)));
    if(edge>.5)skinColor*=.64+.41*skin.z;
+ }else if(kind>4.5){
+   // Damselfish: almost black from afar, violet and cobalt when the sun finds it.
+   float gleam=.5+.5*sin(70.*h+9.*s);
+   skinColor=mix(vec3(.012,.014,.05),vec3(.05,.075,.42),.35*gleam+.3*seed);
+   if(edge>.5)skinColor=mix(vec3(.01,.012,.04),vec3(.03,.06,.5),skin.z);
+   silver=.3;
+ }else if(kind>3.5){
+   // Sea bream: silver, a gold brow, a dark saddle at the root of the tail.
+   float back=smoothstep(.0,.13,h);
+   skinColor=mix(vec3(.9,.91,.88),vec3(.36,.43,.46),back);
+   skinColor*=1.-.2*smoothstep(.2,.9,sin(46.*s+.8))*smoothstep(-.06,.05,h)*(1.-smoothstep(.55,.7,s));
+   skinColor=mix(skinColor,vec3(.95,.66,.1),.7*(1.-smoothstep(.012,.04,abs(s-.1)))*smoothstep(.02,.07,h));
+   skinColor=mix(skinColor,vec3(.02,.024,.03),smoothstep(.66,.69,s)*(1.-smoothstep(.75,.78,s)));
+   if(edge>.5&&edge<4.5)skinColor=mix(skinColor,vec3(.12,.14,.15),.35+.5*skin.z);
+   silver=.72;
  }else{
    float band=sin(120.*s+2.*sin(88.*localPoint.z)+sin(13.*s));
    float stripes=smoothstep(.0,.45,band)*detail;
    float back=smoothstep(-.025,.036,h);
    skinColor=mix(vec3(.83,.864,.899),mix(vec3(.046,.249,.257),vec3(.005,.046,.069),stripes),back);
-   silver=.54;
+   silver=.9;
  }
  if(edge<.5){
    // Stagger the short scale arcs. Fade them before a pixel can no
@@ -207,7 +223,7 @@ export function swimmers(renderer, u, canvas, height, blocked, pond, readTops) {
     bearing = buffer(),
     pulse = buffer(),
     genes = buffer();
-  function part(g, vertexShader, fragmentShader) {
+  function part(g, vertexShader, fragmentShader, own) {
     const mat = new T.ShaderMaterial({
       vertexShader,
       fragmentShader,
@@ -218,8 +234,10 @@ export function swimmers(renderer, u, canvas, height, blocked, pond, readTops) {
     const mesh = new T.Mesh(g, mat);
     mesh.frustumCulled = false;
     mesh.layers.set(1);
-    g.setAttribute("site", site);
-    g.setAttribute("bearing", bearing);
+    if (!own) {
+      g.setAttribute("site", site);
+      g.setAttribute("bearing", bearing);
+    }
     tank.add(mesh);
     return mesh;
   }
@@ -265,6 +283,47 @@ export function swimmers(renderer, u, canvas, height, blocked, pond, readTops) {
       genes.needsUpdate =
         true;
   }
+  // The schools of the open sea: one mesh a species, with its own numbers.
+  const banks = new Map();
+  let company = [],
+    clock = 0;
+  function bank(k) {
+    const g = anatomy(k),
+      own = ["site", "bearing", "pulse", "genes"].map((name) => {
+        const a = new T.InstancedBufferAttribute(
+          new Float32Array(schoolLimit * 4),
+          4,
+        ).setUsage(T.DynamicDrawUsage);
+        g.setAttribute(name, a);
+        return a;
+      }),
+      mesh = part(g, vertex, fragment, own);
+    return { mesh, own, count: 0 };
+  }
+  function gather(s) {
+    company = s?.schools?.length
+      ? schools(s.schools, s.seed, height, s.level, clock, company)
+      : [];
+    canvas.dataset.schools = String(company.length);
+  }
+  function fillBanks() {
+    for (const b of banks.values()) b.count = 0;
+    for (const f of company) {
+      let b = banks.get(f.kind);
+      if (!b) banks.set(f.kind, (b = bank(f.kind)));
+      const i = b.count++,
+        [place, way, beat, looks] = b.own;
+      place.setXYZW(i, f.x, f.y, f.z, f.length);
+      way.setXYZW(i, Math.cos(f.dir), Math.sin(f.dir), f.pitch, f.floor);
+      beat.setXYZW(i, f.phase, f.bend, f.fins, f.turn);
+      looks.setXYZW(i, f.kind, f.seed, f.shade, 1);
+    }
+    for (const b of banks.values()) {
+      b.mesh.visible = b.count > 0;
+      b.mesh.geometry.instanceCount = b.count;
+      if (b.count) for (const a of b.own) a.needsUpdate = true;
+    }
+  }
   function sync(s, grove, terrain = false) {
     const changed = grove !== population;
     if (changed || last !== s || terrain) {
@@ -288,6 +347,8 @@ export function swimmers(renderer, u, canvas, height, blocked, pond, readTops) {
   }
   function advance(dt, s, grove, terrain) {
     u.shoalActive.value = 0;
+    clock += dt;
+    gather(s);
     if (!s.fish) {
       if (last?.fish) {
         model.populate(s, null);
@@ -295,7 +356,12 @@ export function swimmers(renderer, u, canvas, height, blocked, pond, readTops) {
         last = null;
         population = -1;
       }
-      if (!pond.below.visible && target && target.width > 1) {
+      if (
+        !pond.below.visible &&
+        !company.length &&
+        target &&
+        target.width > 1
+      ) {
         target.setSize(1, 1);
         u.shoalDepth.value = u.shoalImage.value = null;
       }
@@ -312,8 +378,9 @@ export function swimmers(renderer, u, canvas, height, blocked, pond, readTops) {
   }
   function draw(camera, hidden) {
     const live = Boolean(last?.fish && model.fish.length);
-    if (hidden || (!live && !pond.below.visible)) return;
+    if (hidden || (!live && !company.length && !pond.below.visible)) return;
     fill(live);
+    fillBanks();
     target.setSize(u.res.value.x, u.res.value.y);
     const old = renderer.getRenderTarget(),
       shadow = renderer.shadowMap.needsUpdate;

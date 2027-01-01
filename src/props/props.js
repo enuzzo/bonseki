@@ -41,6 +41,8 @@ import railwayColour from "./railway-colour.webp";
 import railwayRelief from "./railway-relief.webp";
 import roofsColour from "./roofs-colour.webp";
 import roofsRelief from "./roofs-relief.webp";
+import treesColour from "./trees-colour.webp";
+import treesRelief from "./trees-relief.webp";
 import washingColour from "./washing-colour.webp";
 import washingRelief from "./washing-relief.webp";
 
@@ -154,6 +156,14 @@ const files = {
     colour: roofsColour,
     relief: roofsRelief,
     cut: true,
+  },
+  trees: {
+    shapes: new URL("./trees.bin", import.meta.url),
+    colour: treesColour,
+    relief: treesRelief,
+    leaves: true,
+    // A crown is ten times as wide as a bush: it keeps its leaves for longer.
+    near: 45,
   },
   washing: {
     shapes: new URL("./washing.bin", import.meta.url),
@@ -387,6 +397,7 @@ export function showProps(scene, un, dress, repaint) {
       pairs.push({
         near: mesh,
         far: light,
+        reach: files[set].near ?? NEAR,
         places: mesh.instanceMatrix.array.slice(),
         tints: mesh.instanceColor.array.slice(),
         close: new Uint8Array(rows.length).fill(1),
@@ -399,7 +410,7 @@ export function showProps(scene, un, dress, repaint) {
   function select(camera) {
     if (!pairs.length || eye?.distanceToSquared(camera.position) < 0.16) return;
     eye = (eye ?? new T.Vector3()).copy(camera.position);
-    for (const { near, far, places, tints, close } of pairs) {
+    for (const { near, far, reach, places, tints, close } of pairs) {
       let changed = near.count + far.count !== close.length;
       for (let i = 0; i < close.length; i++) {
         const d = Math.hypot(
@@ -407,7 +418,7 @@ export function showProps(scene, un, dress, repaint) {
             places[16 * i + 13] - eye.y,
             places[16 * i + 14] - eye.z,
           ),
-          now = d < NEAR + (close[i] ? 1 : 0) ? 1 : 0;
+          now = d < reach + (close[i] ? 1 : 0) ? 1 : 0;
         changed ||= now !== close[i];
         close[i] = now;
       }

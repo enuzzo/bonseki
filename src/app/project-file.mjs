@@ -8,6 +8,7 @@ import { quayLimit } from "../streets/quay.mjs";
 import { kindOf } from "../props/props.mjs";
 import { hues } from "../props/things.mjs";
 import { films } from "../render/film.mjs";
+import { schoolLimit, species } from "../life/schools.mjs";
 import { distance } from "../streets/ways.mjs";
 import { stand, closest, macroStart } from "../render/optics.mjs";
 export const maxBytes = 6 * 1024 * 1024;
@@ -64,7 +65,7 @@ const rules = {
   film: [0, films.length - 1, true],
   edges: [0, 2, true],
   theme: [-1, 9, true],
-  stage: [0, 4, true],
+  stage: [0, 5, true],
   rock: [0, rocks.length - 1, true],
   cut: [0, 1, true],
   boardSeed: [0, 99999, true],
@@ -183,7 +184,7 @@ function flight(f, p) {
     points,
   };
 }
-function railway(f, p, far = false) {
+function railway(f, p) {
   check(object(f), "ferrovia");
   const of = (v, half) =>
       f.turn
@@ -199,25 +200,24 @@ function railway(f, p, far = false) {
     foot: number(f.foot, -30, 60, "ferrovia"),
     tracks: list(f.tracks, 2, "ferrovia").map((z) => of(z, p.hz)),
     arches: list(f.arches ?? [], archLimit, "ferrovia").map((a) => {
-      check(Array.isArray(a) && a.length === 3, "ferrovia");
+      check(Array.isArray(a) && (a.length === 3 || a.length === 4), "ferrovia");
       return [
         of(a[0], p.hx),
         number(a[1], 0.5, 15, "ferrovia"),
         number(a[2], -30, 60, "ferrovia"),
+        ...a.slice(3).map((rise) => number(rise, 0.5, 15, "ferrovia")),
       ];
     }),
   };
   check(line.to - line.from >= 10 && line.tracks.length, "ferrovia");
   for (const z of line.tracks)
     check(z < line.front - 2 * size && z > line.back + 2 * size, "ferrovia");
-  for (const [x, half, spring] of line.arches)
+  for (const [x, half, spring, rise = half] of line.arches)
     check(
-      x - half > line.from && x + half < line.to && spring + half < line.y,
+      x - half > line.from && x + half < line.to && spring + rise < line.y,
       "ferrovia",
     );
   if (size !== 1) line.size = size;
-  if (f.halt) line.halt = 1;
-  if (far && f.on) line.on = 1;
   if (f.coat) line.coat = number(f.coat, 0, 3, "ferrovia", true);
   if (f.bore) line.bore = tuple(f.bore, 2, 0, 400, "ferrovia");
   if (f.turn) {
@@ -239,9 +239,11 @@ function railway(f, p, far = false) {
       number(f.train[2], 0, 1, "ferrovia", true),
     ];
   }
-  if (f.far) {
-    check(!far, "ferrovia");
-    line.far = railway(f.far, p, true);
+  if (f.through) {
+    // The train waits inside the hill, and something has to hide it there.
+    check(line.bore && line.tracks.length === 1, "ferrovia");
+    line.through = 1;
+    line.bend = tuple(f.bend ?? [18, 18], 2, 6, 60, "ferrovia");
   }
   return line;
 }
@@ -447,6 +449,27 @@ export function readState(src) {
     flight(f, p),
   );
   out.railway = src.railway ? railway(src.railway, p) : null;
+  out.fields = src.fields
+    ? {
+        from: number(src.fields.from, 1, 100, "terrazze"),
+        tall: number(src.fields.tall, 1, 4, "terrazze"),
+      }
+    : null;
+  let swimming = 0;
+  out.schools = list(src.schools ?? [], 12, "banchi di pesci").map((f) => {
+    check(Array.isArray(f) && f.length === 7 && f[0] in species, "pesci");
+    swimming += f[1];
+    return [
+      f[0],
+      number(f[1], 1, schoolLimit, "pesci", true),
+      within(f[2], p.hx, "pesci"),
+      within(f[3], p.hz, "pesci"),
+      number(f[4], 1, sides[1], "pesci"),
+      number(f[5], 1, sides[1], "pesci"),
+      number(f[6], -60, 20, "pesci"),
+    ];
+  });
+  check(swimming <= schoolLimit, "pesci");
   out.slipway = src.slipway ? slipway(src.slipway, p) : null;
   out.quays = list(src.quays ?? [], quayLimit, "banchine").map((f) =>
     quay(f, p),

@@ -27,7 +27,7 @@ export function growScrub(s, height, barren, blocked, foot) {
   const amount = (s.growth ?? 74) / 100;
   if (!rockOf(s)?.scan || !amount) return null;
   const p = plate(s),
-    { tufts = 1 } = rockOf(s),
+    { tufts = 1, lush } = rockOf(s),
     out = [],
     cell = 0.58,
     // Somebody waters what grows along a stair.
@@ -54,8 +54,9 @@ export function growScrub(s, height, barren, blocked, foot) {
         kin = groundNoise(0.17 * x + 40, 0.17 * z, s.seed + 83);
       const cracked = barren(x, z);
       // Salt wind keeps the plants of the brink low.
-      const shelter = min(1, max(0.42, rise / 15));
-      const cover = 0.42 + 0.34 * amount + 0.42 * wide + 0.3 * near;
+      const shelter = lush ? 1.25 : min(1, max(0.42, rise / 15));
+      const cover =
+        (lush ? 0.58 : 0.42) + 0.34 * amount + 0.42 * wide + 0.3 * near;
       let kind,
         scale = 0.62 + 0.62 * rand(5) ** 1.6;
       if (kept && rand(4) < 0.4 * amount) {

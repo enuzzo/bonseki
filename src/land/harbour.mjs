@@ -1,8 +1,10 @@
 // The ground of a fishing village in a cleft of the cliffs, after Riomaggiore:
-// a cove where the railway comes into the open, a headland with low rocks at its
-// foot, a stream that is now a lane, a harbour a few boats wide, and a ramp of
-// rock on its right that ends over the sea. Metres, the sea towards +z.
+// a wild headland with low rocks at its foot, a stream that is now a lane, a
+// harbour a few boats wide, a ramp of rock on its right that ends over the sea,
+// and beyond it the cove where the railway comes into the open. Behind, the hill
+// is cut into green terraces. Metres, the sea towards +z.
 import { alongLine, fromLine } from "../streets/railway.mjs";
+import { stepped } from "../streets/drystone.mjs";
 
 const { abs, hypot, max, min } = Math;
 
@@ -41,7 +43,10 @@ const right = course([
   [20, 32],
 ]);
 const lane = course([
-  [-42, 25],
+  // Behind the last houses the valley closes, green.
+  [-48, 38],
+  [-41, 28],
+  [-35, 21.5],
   [-30, 18],
   [-21, 10],
   [-15, 6.6],
@@ -51,33 +56,42 @@ const lane = course([
   [-0.6, -1.3],
   [8, -1.6],
   [16, -2.6],
-  [30, -5],
+  [30, -10],
+  [48, -34],
 ]);
 // Where the high cliff meets the water, and the low rocks in front of it.
 const cliff = course([
-  [-45, 5],
-  [-38, 3],
-  [-36.5, -2],
-  [-14, -2],
-  [-11.5, 7.5],
+  [-38, 1],
+  [-31, 6.5],
+  [-25, 8],
+  [-20, 1.5],
+  [-15, 0.5],
+  [-10.5, 7],
   [-6, 10],
   [0, 9.5],
   [5, 9],
   [18, 9],
 ]);
-// A wall, a ledge where things grow, and a second wall.
-const bluff = (d) =>
-  d < 4.8 ? 2.5 * d : d < 8 ? 12 + 0.62 * (d - 4.8) : 14 + 2.9 * (d - 8);
+// A wall of rock; above it the fields begin. Beside the houses the wall goes on.
+const bluff = (d, steep = 0.78) =>
+  d < 4.8 ? 2.5 * d : d < 8 ? 12 + 0.62 * (d - 4.8) : 14 + steep * (d - 8);
 // How high the hill may be.
 const crest = course([
-  [-45, 23],
-  [-38, 24],
-  [-30, 27],
-  [-12, 33],
+  [-38, 15],
+  [-29, 18.5],
+  [-20, 23],
+  [-9, 31],
+  [-6, 33],
 ]);
 const reef = course([
-  [-9, 8],
-  [-5, 12],
+  [-38, 5],
+  [-31, 13],
+  [-26, 18.5],
+  [-21.5, 13],
+  [-18, 6],
+  [-13, 7],
+  [-9, 11],
+  [-5, 13],
   [-1, 17],
   [4, 21.5],
   [9, 22.5],
@@ -97,7 +111,7 @@ const brink = course([
 // Rocks that waves and bathers keep bare.
 export const bathing = (s, x, z) => {
   x -= s.offset ?? 0;
-  return x > -8 && z > (x > 24 ? 11 : 8.5);
+  return z > (x > 24 ? 11 : 8.5);
 };
 
 // Flat stones to lie on, as wide as a room: each leans its own way and stands
@@ -114,7 +128,8 @@ function slabs(x, z, sea) {
     a = u / 3.1 - i - 0.5,
     b = v / 4.3 + 0.37 * i - j - 0.5;
   return (
-    min(0.75 * sea, 1.3 + 0.24 * sea) +
+    min(0.75 * sea, 1.3 + 0.24 * sea) -
+    2.2 * max(0, -3 - sea) +
     1.5 * (luck(1) - 0.5) +
     1.3 * a * (luck(2) - 0.2) -
     1.1 * b * luck(3)
@@ -125,7 +140,7 @@ function slabs(x, z, sea) {
 export const thickness = (s, x, z) =>
   x - (s.offset ?? 0) > 30.5 && z > 11.6 ? 1.6 : 1;
 
-// The two ends of an open stretch on the sea side, in the metres of the village.
+// The two ends of the open line on the sea side, in the metres of the village.
 const ends = new WeakMap();
 function endsOf(line, offset) {
   let e = ends.get(line);
@@ -138,48 +153,40 @@ function endsOf(line, offset) {
   }
   return e;
 }
-// Behind the arches, a beach at the head of a cove. The cove opens straight to
-// the sea, whichever way the line over it turns.
-function cove(line, offset, x, z, y, seed, noise) {
+// Behind the arch, a beach at the head of a cove. The cove opens straight to
+// the sea, whichever way the line over it turns. Behind the platform the hill was
+// cut back for the station: a bank that closes again after a few metres.
+function cove(line, offset, x, z, y, seed, fields, noise) {
   const [u, v] = alongLine(line, x + offset, z),
     back = line.front - v,
+    deep = back - (line.front - line.back),
+    wide = max(line.from - 0.55 - u, u - line.to - 0.55, 0),
     { west, east } = endsOf(line, offset);
-  if (
-    back > 0
-      ? u > line.from - 0.55 && u < line.to + 0.55
-      : x > west[0] - 0.1 && x < east[0] + 0.4
-  )
+  if (deep >= -1.5) {
+    if (deep < 7 && wide > 0) return y;
+    const bank =
+      0.95 * max(0, deep - 7) * (1 + 0.3 * noise(x * 0.2, 4, seed)) +
+      1.1 * max(0, deep - 15) +
+      1.5 * wide;
     return min(
       y,
-      back < line.front - line.back - 1.5
-        ? -2.2 + 0.55 * max(0, back - 4)
-        : line.y +
-            1 +
-            1.05 *
-              max(0, back - (line.front - line.back) - 8.5) *
-              (1 + 0.3 * noise(x * 0.2, 4, seed)),
+      wide > 0 || deep > 7 ? fields(line.y + 1 + bank) : line.y + 1,
     );
+  }
+  if (back > 0 ? !wide : x > west[0] - 0.1 && x < east[0] + 0.4)
+    return min(y, min(0.9, -1.7 + 0.75 * back));
   return y;
-}
-// Where the left end of the line stood when the headland beyond it was drawn.
-const LANDFALL = [-33.1, -4.15];
-
-// Steps two metres high, each with its own edge.
-function terraced(y, from, drift) {
-  if (y < from) return y;
-  const tall = 2.2,
-    t = (y - from) / tall + 0.35 * drift,
-    k = Math.floor(t);
-  return (
-    y + ease(from, from + 3, y) * tall * 0.85 * (k + ease(0.68, 1, t - k) - t)
-  );
 }
 
 export function harbour(s, x, z, noise) {
   // The village keeps its own metres; the plate may have its middle elsewhere.
   const offset = s.offset ?? 0;
   x -= offset;
-  const floor = -s.depth + 0.5 * noise(x * 0.11, z * 0.11, s.seed + 3),
+  // A shelf of stones along the shore, then the bed goes down to the deep.
+  const floor =
+      -s.depth * (0.36 + 0.64 * ease(15, 41, z + 2.5 * noise(x * 0.07, 1, 8))) +
+      0.5 * noise(x * 0.11, z * 0.11, s.seed + 3) +
+      1.7 * max(0, noise(x * 0.24, z * 0.24, s.seed + 14) - 0.12),
     rough =
       0.9 * noise(x * 0.14, z * 0.14, s.seed + 5) +
       0.4 * noise(x * 0.42, z * 0.38, s.seed + 6),
@@ -191,27 +198,20 @@ export function harbour(s, x, z, noise) {
       8 +
       15 * ease(5, 21, deep) +
       0.3 * max(0, deep - 15) +
-      0.16 * max(0, -z - 12);
-  const line = s.railway,
-    far = line?.far?.on ? line.far : null;
-  // The headland on the left begins where the line goes underground.
-  let wx = x,
-    out = 0;
-  if (line && x < -30) {
-    const [west, sea] = endsOf(line, offset).west;
-    wx = min(-30, x - west + LANDFALL[0]);
-    out = (sea - LANDFALL[1]) * ease(-34.5, -37, wx);
-  }
+      0.16 * max(0, -z - 12),
+    // Behind the last houses the fields climb on.
+    behind = 0.9 * max(0, -z - 37);
+  const line = s.railway;
   let y = min(
-    min(hill, crest(wx)) + rough * ease(8, 14, deep),
-    bluff(cliff(wx) + out + wander - z),
+    min(hill, crest(x)) + behind + rough * ease(8, 14, deep),
+    bluff(cliff(x) + wander - z, 0.78 + 2.1 * ease(-13, -7.5, x)),
   );
-  if (line) y = cove(line, offset, x, z, y, s.seed, noise);
   // Above the cliffs the hill was cut into steps for the vines.
-  y = terraced(y, 15.5, noise(x * 0.16, z * 0.16, s.seed + 12));
+  const fields = (y) => (s.fields ? stepped(s.fields, x, z, y, s.seed) : y);
+  y = fields(y);
   // Low rocks, good to lie on.
   const shore = reef(x) + wander - z;
-  if (x > -11 && x < 19)
+  if (x < 19)
     y = max(
       y,
       min(
@@ -228,8 +228,12 @@ export function harbour(s, x, z, noise) {
     r = right(z),
     low = lane(z),
     off = max(l - x, x - r);
-  if (x < 24) y = min(y, off <= 0 ? low : max(low + 1.9 * off, z > 8 ? y : -9));
-  else {
+  if (x < 24) {
+    y = min(y, off <= 0 ? low : max(low + 1.9 * off, z > 8 ? y : -9));
+    // Behind the last houses the two sides of the valley meet.
+    const end = fields(low - 0.35 * max(0, l - x));
+    y += max(0, end - y) * ease(-17, -30, z);
+  } else {
     // The other side goes up steeply, and carries a ramp towards the sea.
     const ramp =
         low * ease(4, -4, z) + (1 - ease(4, -4, z)) * 9.6 * ease(0, 13, z + 1),
@@ -239,29 +243,18 @@ export function harbour(s, x, z, noise) {
         0.5 * max(0, off - 9) * ease(4, 16, z) +
         rough * ease(3, 9, off),
       sea = brink(x) + wander - z;
-    let top = 32;
-    if (far) {
-      const [[west], [east]] = [
-        endsOf(far, offset).west,
-        endsOf(far, offset).east,
-      ];
-      top -= 11 * ease(west - 9, west + 2, x) + 3 * ease(west, east, x);
-    }
-    y = terraced(
-      min(off <= 0 ? low : bank, top),
-      13,
-      noise(x * 0.16, z * 0.16, s.seed + 12),
-    );
+    const top = behind + 31 - 3 * ease(36, 48, x) - 5 * ease(48, 84, x);
+    y = fields(min(off <= 0 ? low : bank, top));
     // Slabs that lean towards the water under the belvedere.
     const flat = slabs(x, z, sea) + 0.25 * noise(x * 0.7, z * 0.5, s.seed + 22);
-    if (!far) y = min(y, flat);
+    if (!line) y = min(y, flat);
     else {
       // Beyond them a second cove, and the headland where the line ends.
-      const { west, east } = endsOf(far, offset),
+      const { west, east } = endsOf(line, offset),
         shore =
           west[1] +
           3 +
-          (east[1] - west[1] + 5) * ease(east[0] - 1, east[0] + 2.5, x) +
+          (east[1] - west[1] + 9) * ease(east[0] - 1, east[0] + 2.5, x) +
           wander -
           z;
       // Towards the hill the slabs give way to the cliff the line comes out of.
@@ -269,11 +262,19 @@ export function harbour(s, x, z, noise) {
         y,
         flat +
           30 *
-            ease(west[0] - 7, west[0] + 2, x) *
-            ease(west[1] + 3, west[1] - 7, z),
+            max(
+              ease(west[0] - 7, west[0] + 2, x) *
+                ease(west[1] + 3, west[1] - 7, z),
+              ease(east[0] - 1, east[0] + 2.5, x),
+              // Inland the valley climbs and closes behind the village.
+              ease(-17, -30, z),
+            ),
       );
-      if (x > west[0] - 2.5) y = min(y, bluff(shore));
-      y = cove(far, offset, x, z, y, s.seed, noise);
+      // Under water the bed goes over into that of the cove without a step.
+      const face = max(-24, bluff(shore));
+      if (face < y && (y < -1.2 || x > west[0] - 2.5))
+        y += (face - y) * (y < -1.2 ? ease(west[0] - 9, west[0] - 1.5, x) : 1);
+      y = cove(line, offset, x, z, y, s.seed, fields, noise);
     }
   }
   // The sea bed shelves away.

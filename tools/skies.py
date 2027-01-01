@@ -14,7 +14,7 @@ from PIL import Image, ImageFilter
 
 W, H, SEAM = 1536, 768, 220
 # Clouds that are read as clouds keep their edges.
-SHARP = {"sunset", "sea", "moonlit"}
+SHARP = {"sunset", "sea", "moonlit", "summer"}
 # The meadow would lend its green to everything in front of it.
 COLOUR = {"meadow": 0.62, "lake": 0.9}
 out = Path(__file__).resolve().parent.parent / "src/render/skies"

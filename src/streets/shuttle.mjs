@@ -1,57 +1,41 @@
-// A small train that goes to and fro between the two open stretches of a line.
+// A small train that crosses the open stretch of a line: it comes out of one
+// tunnel, stops at the station, goes into the other and after a while returns.
 // Everything here is arithmetic: where the line runs, in the open and inside the
 // hill, and where the train is at a given second. `src/props/train.js` draws it.
 import { fromLine, middle, sizeOf } from "./railway.mjs";
-const { atan2, hypot, max, min } = Math;
+const { atan2, cos, hypot, max, min, sin } = Math;
 
 // Shorter than a real car for its height: a toy, and it has to fit a village.
 export const stock = { cars: 3, long: 14.6, gap: 0.35, tall: 4.35, wide: 1.42 };
-// Seconds at each end, metres a second, and how briskly it starts and stops.
-export const pace = { wait: 11, speed: 7.2, push: 0.75 };
+// Seconds at the station and in the hill, metres a second, and how briskly it
+// starts and stops.
+export const pace = { wait: 12, rest: 5, speed: 7.2, push: 0.75 };
 
-// The line from one end to the other, measured in metres along it.
+// The line from one end to the other, measured in metres along it. Out of sight it
+// turns inland and goes down a little, to stay under lanes and cellars.
 export function course(line) {
-  const { far } = line,
-    a = middle(line),
-    b = middle(far),
-    put = (part, u, v) => {
-      const [x, z] = fromLine(part, u, v);
-      return [x, part.y, z];
+  const k = sizeOf(line),
+    train = (stock.cars * (stock.long + stock.gap) - stock.gap) * k,
+    hidden = train + 4,
+    straight = 5,
+    dip = 12,
+    v = middle(line),
+    dark = (side, d) => {
+      const r = line.bend[side < 0 ? 0 : 1],
+        a = max(0, d - straight) / r,
+        t = min(1, max(0, d - 3) / 16),
+        [x, z] = fromLine(
+          line,
+          (side < 0 ? line.from : line.to) +
+            side * (min(d, straight) + r * sin(a)),
+          v - r * (1 - cos(a)),
+        );
+      return [x, line.y - dip * t * t * (3 - 2 * t), z];
     },
-    points = [put(line, line.from, a)];
-  const P = put(line, line.to + line.bore[1], a),
-    // The end it comes out of, and the one it heads for.
-    [hidden, last] = far.on
-      ? [far.from - 2, far.to]
-      : [far.to + far.bore[1], far.from],
-    Q = put(far, hidden, b),
-    // Which way it heads at the two points where the curve begins and ends.
-    way = (from, to) => {
-      const l = hypot(to[0] - from[0], to[2] - from[2]);
-      return [(to[0] - from[0]) / l, (to[2] - from[2]) / l];
-    },
-    [px, pz] = way(points[0], P),
-    [qx, qz] = way(Q, put(far, last, b)),
-    // It dips on the way, to stay under the lanes: nobody sees how steeply.
-    dip = far.on ? 17 : 2,
-    reach = 1.15 * hypot(Q[0] - P[0], Q[2] - P[2]),
-    n = 48;
-  for (let i = 0; i <= n; i++) {
-    const t = i / n,
-      t2 = t * t,
-      t3 = t2 * t,
-      h1 = 2 * t3 - 3 * t2 + 1,
-      h2 = t3 - 2 * t2 + t,
-      h3 = 3 * t2 - 2 * t3,
-      h4 = t3 - t2,
-      ease = t2 * (3 - 2 * t);
-    points.push([
-      h1 * P[0] + reach * (h2 * px + h4 * qx) + h3 * Q[0],
-      P[1] + (Q[1] - P[1]) * ease - dip * (4 * t * (1 - t)) ** 2,
-      h1 * P[2] + reach * (h2 * pz + h4 * qz) + h3 * Q[2],
-    ]);
-  }
-  points.push(put(far, last, b));
+    points = [],
+    n = 40;
+  for (let i = n; i >= 0; i--) points.push(dark(-1, (hidden * i) / n));
+  for (let i = 0; i <= n; i++) points.push(dark(1, (hidden * i) / n));
   const mile = [0];
   for (let i = 1; i < points.length; i++) {
     const [p, q] = [points[i - 1], points[i]];
@@ -62,55 +46,64 @@ export function course(line) {
     s = min(length, max(0, s));
     let i = 1;
     while (i < mile.length - 1 && mile[i] < s) i++;
-    const k = (s - mile[i - 1]) / (mile[i] - mile[i - 1] || 1);
+    const t = (s - mile[i - 1]) / (mile[i] - mile[i - 1] || 1);
     return points[i].map(
-      (v, j) => points[i - 1][j] + (v - points[i - 1][j]) * k,
+      (a, j) => points[i - 1][j] + (a - points[i - 1][j]) * t,
     );
   }
-  const k = sizeOf(line),
-    train = (stock.cars * (stock.long + stock.gap) - stock.gap) * k,
-    near = line.to - line.from,
-    there = far.to - far.from;
+  const open = [mile[n], mile[n + 1]];
   return {
     at,
     length,
     train,
-    // Where its head stands at the two stops; the head is the end towards `far`.
-    // In the middle of a stretch that is longer than the train.
+    // The part of it that lies in the open.
+    open,
+    // Where its head stands at the three stops; the head is the end towards `to`.
     stops: [
-      max(train + 1.2, (near + train) / 2),
-      length - (far.on ? max(2.1, (there - train) / 2) : 2.1),
-    ],
-    // The parts of it that lie in the open.
-    open: [
-      [0, near],
-      [length - there, length],
+      open[0] - 1.5,
+      (open[0] + open[1] + train) / 2,
+      min(length, open[1] + train + 1.5),
     ],
   };
 }
 
-// Seconds from one stop to the other.
-export const ride = ({ stops: [a, b] }) =>
-  (b - a) / pace.speed + pace.speed / pace.push;
-// Where the head is after `t` seconds, and whether the train moves. It starts
-// from the first stop, about to leave.
+// Seconds over a distance, from standing to standing.
+// A short stretch ends before the train has reached its full speed.
+const top = (d) => min(pace.speed, Math.sqrt(pace.push * d));
+export const ride = (d) => d / top(d) + top(d) / pace.push;
+// One round, from the middle of a wait at the station: on to the right, back,
+// on to the left, back.
+const legs = ({ stops: [a, b, c] }) => [
+  [b, c, pace.rest],
+  [c, b, pace.wait],
+  [b, a, pace.rest],
+  [a, b, pace.wait],
+];
+export const round = (line) =>
+  legs(line).reduce((t, [p, q, wait]) => t + ride(Math.abs(q - p)) + wait, 0);
+// Where the head is after `t` seconds, and whether the train moves.
 export function headAt(line, t) {
-  const [a, b] = line.stops,
-    d = b - a,
-    run = ride(line),
-    turn = 2 * (run + pace.wait);
-  t = (((t + 0.5 * pace.wait) % turn) + turn) % turn;
-  const back = t >= turn / 2,
-    u = (back ? t - turn / 2 : t) - pace.wait;
-  if (u <= 0) return [back ? b : a, false];
-  const ramp = pace.speed / pace.push,
-    gone =
-      u < ramp
-        ? 0.5 * pace.push * u * u
-        : u > run - ramp
-          ? d - 0.5 * pace.push * (run - u) ** 2
-          : pace.speed * (u - ramp / 2);
-  return [back ? b - gone : a + gone, true];
+  const whole = round(line);
+  t = (((t - pace.wait / 2) % whole) + whole) % whole;
+  for (const [p, q, wait] of legs(line)) {
+    const d = Math.abs(q - p),
+      run = ride(d),
+      speed = top(d),
+      ramp = speed / pace.push;
+    if (t < run) {
+      const gone =
+        t < ramp
+          ? 0.5 * pace.push * t * t
+          : t > run - ramp
+            ? d - 0.5 * pace.push * (run - t) ** 2
+            : speed * (t - ramp / 2);
+      return [p + Math.sign(q - p) * gone, true];
+    }
+    t -= run;
+    if (t < wait) return [q, false];
+    t -= wait;
+  }
+  return [line.stops[1], false];
 }
 
 // Each car rides on two points of the line: [x, y, z, yaw], from the head back.

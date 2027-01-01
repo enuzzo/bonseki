@@ -4,6 +4,7 @@
 // it. Ivy, placed by embankment.mjs: strands that hang over the edge of a wall.
 import * as T from "three";
 import branchesURL from "./scrub/branches.webp";
+import liguriaURL from "./scrub/liguria.webp";
 import ivyURL from "./scrub/ivy.webp";
 import { winter, seasons } from "../weather/winter";
 import { plateGLSL, plateInto } from "../land/plate.mjs";
@@ -135,6 +136,14 @@ const looks = {
         vec3 leafColour=mix(frond.rgb,dry,clamp(.2+.35*leafTone+.5*(patchy-.5),0.,.6))*(.62+.3*leafTone);
         // Inside the dome the branches shade one another.
         float inner=mix(.2,1.,smoothstep(.12,.95,leafDeep));`,
+  },
+  // The wet, green scrub of the Ligurian coast.
+  maquis: {
+    url: liguriaURL,
+    shape: dome,
+    colour: `float patchy=texture2D(noiseMap,leafP.xz*.043).r;
+        vec3 leafColour=frond.rgb*mix(vec3(.62,.86,.72),vec3(1.04,1.,.66),smoothstep(.3,.75,patchy))*(.66+.34*leafTone);
+        float inner=mix(.24,1.,smoothstep(.12,.9,leafDeep));`,
   },
   ivy: {
     url: ivyURL,

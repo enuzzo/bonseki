@@ -33,13 +33,13 @@ const book = learnBook(
   file.buffer.slice(file.byteOffset, file.byteOffset + file.length),
 );
 assert.equal(bookOf("macigno"), book);
-assert.equal(book.count, 2);
+assert.equal(book.count, 3);
 for (let i = 0; i < 400; i++) {
   const r = book.relief(i * 0.137 - 20, i * 0.071 - 9);
   assert(r >= 0 && r <= 1);
 }
 // Mirrored upwards: no step where one square ends and the next begins.
-for (let u = 0; u < 2; u += 0.03)
+for (let u = 0; u < 3; u += 0.03)
   for (const v of [-1, 0, 1, 2])
     assert(
       Math.abs(book.relief(u, v - 1e-4) - book.relief(u, v + 1e-4)) < 0.02,

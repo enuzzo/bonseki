@@ -7,6 +7,7 @@ import { skyline } from "./weather.mjs";
 import meadow from "./skies/meadow.webp";
 import lake from "./skies/lake.webp";
 import evening from "./skies/evening.webp";
+import summer from "./skies/summer.webp";
 import sea from "./skies/sea.webp";
 import moonlit from "./skies/moonlit.webp";
 import roofs from "./skies/roofs.webp";
@@ -28,6 +29,11 @@ const horizons = [
   },
   { day: [roofs, 0.16], gold: [lake, 0.7], night: [city, 0.8] },
   { day: [workshop, 1.25], gold: [workshop, 0.7], night: [workshop, 0.035] },
+  {
+    day: [summer, 0.72],
+    gold: [sunset, 1.25, 0.202],
+    night: [moonlit, 0.62, 0.2565],
+  },
 ];
 export const stages = [
   "Tinta unita",
@@ -35,6 +41,7 @@ export const stages = [
   "Mare",
   "Città",
   "Laboratorio",
+  "Mare d’estate",
 ];
 
 export const behind = `

@@ -42,6 +42,15 @@ export const films = [
     saturation: 1.08,
     shadow: [0, -0.002, 0.006],
   },
+  {
+    // A July noon by the sea: clean whites, colours that sing.
+    name: "Riviera",
+    ...daylight,
+    stops: 0.14,
+    contrast: 1.2,
+    saturation: 1.2,
+    shadow: [-0.002, 0, 0.006],
+  },
 ];
 export const lookOf = (film) => ({ ...neutral, ...films[film ?? 0] });
 

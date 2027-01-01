@@ -1,8 +1,10 @@
-// Riomaggiore seen from the sea: the red house on its wall, the lane where the
-// boats sleep, the belvedere over the harbour, and the station squeezed between two
-// tunnels. Fewer houses than the real one, each after a real one, with its own
-// colour. Front first, then the hill; metres, the sea towards +z.
+// Riomaggiore seen from the sea: wild rocks, then the red house on its wall, the lane
+// where the boats sleep, the belvedere over the harbour, and the station squeezed
+// between two tunnels, over one great arch. Fewer houses than the real one, each
+// after a real one, with its own colour. Front first, then the hill; the sea lies
+// towards +z. The village is written in metres of its own, and moved as a whole.
 import { home } from "../streets/lot.mjs";
+import { fromLine } from "../streets/railway.mjs";
 
 // Plaster, read on photographs in an even light.
 const red = 0xc74632,
@@ -73,8 +75,6 @@ const houses = () => {
     house(37, -28.5, -25, 6, 7, 4, rose, SLATE, 2),
     house(28, -29.5, -10, 5.5, 7, 4, yellow, TILES, 1),
     house(36, -37.5, -15, 6.5, 7, 3, cream, SLATE, 1),
-    // The station, and the house on the pier before the tunnel.
-    house(-30.4, -24.3, 36, 11, 6, 2, pink, SLATE, 3),
   ];
 };
 const wall = (foot, top = 0, rail = 0, arches = [], deep = 4) => ({
@@ -162,7 +162,7 @@ const quays = [
       [40.4, 9.6, 11.4],
       [31.2, 9.6, 11.4],
     ],
-    walls: [wall(-1, 2, 1), null, null, wall(0, 2, 1)],
+    walls: [wall(-1, 2, 1), wall(-1, 2, 1), null, wall(0, 2, 1)],
   },
 ];
 const stairs = [
@@ -248,19 +248,111 @@ const things = [
   ["cafe_table", 36.3, 20.2, 10],
 ];
 
+// Where the middle of the village stands on the plate: it leaves room on the right.
+const SHIFT = -30;
+const moved = (x) => Math.round(100 * (x + SHIFT)) / 100;
+
+// The line over the cove: a few metres in the open, a tunnel at each end.
+const LONG = 30,
+  TURN = -22;
+const line = (() => {
+  const a = (-TURN * Math.PI) / 180,
+    u = 46 + SHIFT + (Math.cos(a) * LONG) / 2,
+    v = -12.5 + (Math.sin(a) * LONG) / 2;
+  return {
+    y: 9,
+    size: 0.64,
+    turn: TURN,
+    from: u - LONG / 2,
+    to: u + LONG / 2,
+    front: v + 3.2,
+    back: v - 7,
+    foot: -3.5,
+    tracks: [v],
+    arches: [[u + 2.5, 6.4, 1.9, 5.7]],
+    bore: [6, 5],
+    through: 1,
+    bend: [18, 9],
+  };
+})();
+const centre = (line.from + line.to) / 2;
+// A point beside the line, from its middle and from its track, towards the sea.
+const beside = (u, v) =>
+  fromLine(line, centre + u, line.tracks[0] + v).map(
+    (n) => Math.round(100 * n) / 100,
+  );
+
+// The station is a pink house no bigger than the others, behind the platform; a
+// turret of stone stands beside the arch, with a yellow hut on top.
+const station = () => {
+  const [x, z] = beside(1.5, -10.6),
+    [a, b] = beside(-8.6, 5.4);
+  return [
+    house(x, z, TURN, 8.5, 5.5, 2, pink, TILES, 3),
+    house(a, b, TURN, 3.4, 3.2, 1, yellow, TILES, 1),
+  ];
+};
+const patch = (corners, y) =>
+  corners.map(([u, v]) => {
+    const [x, z] = beside(u, v);
+    return [x, y, z];
+  });
+const turret = {
+  at: patch(
+    [
+      [-11, 8.6],
+      [-6.2, 8.6],
+      [-6.2, 3.1],
+      [-11, 3.1],
+    ],
+    9.3,
+  ),
+  walls: [
+    wall(-4, 1, 0, [[2.4, 0.95, 4.6]], 2.5),
+    wall(-4, 1),
+    null,
+    wall(-4, 1),
+  ],
+};
+// Under the arch: what the fishermen keep out of the sun.
+const cove = [
+  ["gozzo_blue", 1.1, -1.1, 8],
+  ["gozzo_over", 4.1, -1.3, -10],
+  ["gozzo_short", 5.6, 12, 30, -0.42],
+  ["gozzo_blue", -0.4, 9.5, 64, -0.42],
+  ["dinghy", -3.6, 14, 110, 0, 1.15, 3],
+  ["dinghy", 8.4, 17.5, 20, 0, 1.15, 1],
+  ["buoys", 3.4, 16, 20],
+  ["buoys", -6, 19, 60],
+  ["fishing_nets", 2.6, 0.6, 40],
+  ["fish_crates", 6.3, -0.6, 10],
+  ["oars", 2.7, -2.6, 80],
+  // Shade and colour around the station.
+  ["umbrella_pine_a", 10.4, -14.2, 40],
+  ["bright_tree_a", -4.6, -11.6, 10, 0, 0.95],
+  ["lemon_tree_a", 7.2, -8.6, 0, 0, 0.9],
+  ["lemon_tree_a", -4.3, -8.4, 70, 0, 0.8],
+  ["broom_a", 8.8, -8.7, 20, 0, 0.9],
+  ["bougainvillea_a", 1.5, -13.7, TURN + 180, 0, 1],
+].map(([name, u, v, ...rest]) => [name, ...beside(u, v), ...rest]);
+
 export const riomaggiore = () => ({
   type: 2,
-  stage: 2,
+  stage: 5,
+  film: 2,
   bed: 2,
-  width: 90,
-  length: 84,
+  width: 124,
+  length: 96,
   landform: 7,
+  offset: SHIFT,
   islands: 1,
   seed: 21,
-  depth: 6,
+  depth: 11,
+  // The vineyards on the hill.
+  fields: { from: 13, tall: 1.9 },
   relief: 12,
   rock: 3,
-  growth: 82,
+  growth: 92,
   density: 40,
   treeKind: 5,
   wind: 7,
@@ -269,141 +361,40 @@ export const riomaggiore = () => ({
   hour: 15.6,
   sunTurn: 155,
   season: 2,
-  cloud: 14,
-  clarity: 80,
+  cloud: 6,
+  clarity: 92,
   litRooms: 20,
-  // The pine beside the last house, as on the real hill.
-  garden: [[11, -11, -24, 1.65, 3, 77]],
-  houses: houses(),
-  quays,
-  stairs,
-  things,
-  slipway: { top: [20.1, 3.6, 0.8], toe: [16.9, -1.4, 20], width: 6 },
-  // A small line, smaller than the real one: it comes out of the rock into the
-  // cove, goes under the high houses, and ends beside the tables of the belvedere.
-  railway: {
-    y: 10.5,
-    size: 0.64,
-    turn: 36,
-    from: -37.35,
-    to: -12.65,
-    front: -10.8,
-    back: -21,
-    foot: -3,
-    tracks: [-14],
-    arches: [
-      [-21.9, 5.8, 3.2],
-      [-34, 1.8, 5],
-    ],
-    bore: [6, 11],
-    far: {
-      y: 8.95,
-      size: 0.64,
-      turn: 90,
-      halt: 1,
-      from: 20.6,
-      to: 63.6,
-      front: 2.1,
-      back: -2.65,
-      foot: -2,
-      tracks: [-0.5],
-      arches: [
-        [24.4, 2.2, 3.4],
-        [30.2, 2.2, 3.4],
-        [36, 2.2, 3.4],
-      ],
-      bore: [0, 9],
-    },
-  },
-});
-
-// The same village on a longer plate, with a second cove on its right: the line
-// crosses it in full view of the sea and ends against the next headland.
-// A stretch of line from its end nearest the village, turned by `turn` degrees.
-const reach = (x, z, turn, long, way, rest) => {
-  const a = (Math.abs(turn) * Math.PI) / 180,
-    u = x + (way * Math.cos(a) * long) / 2,
-    v = z + (Math.sin(a) * long) / 2;
-  return {
-    size: 0.64,
-    turn,
-    from: u - long / 2,
-    to: u + long / 2,
-    front: v + 3.2,
-    back: v - 7,
-    tracks: [v],
-    ...rest,
-    arches: rest.arches.map(([d, ...arch]) => [u + d, ...arch]),
-  };
-};
-export const wide = ({
-  width = 144,
-  offset = -15,
-  left = 40,
-  right = 36,
-} = {}) => {
-  const s = riomaggiore(),
-    moved = (x) => Math.round(10 * (x + offset)) / 10,
-    line = reach(-15 + offset, -21.26, 32, left, -1, {
-      y: 10.5,
-      foot: -3,
-      arches: [
-        [9.5, 6.2, 2.9],
-        [-5.5, 6.2, 2.9],
-        [-16, 2.4, 5],
-      ],
-      bore: [6, 11],
-    }),
-    far = reach(46 + offset, -12.5, -22, right, 1, {
-      y: 9,
-      foot: -3,
-      on: 1,
-      arches: [
-        [-10.5, 5, 2.7],
-        [1, 5, 2.7],
-        [12.5, 5, 2.7],
-      ],
-      bore: [6, 5],
-    }),
-    a = (32 * Math.PI) / 180,
-    // The station stands behind the middle of the line.
-    u = (line.from + line.to) / 2 + 3,
-    d = 11.5;
-  const station = {
-    ...s.houses.at(-1),
-    x: Math.round(10 * (u - 3 + 3 * Math.cos(a) - d * Math.sin(a))) / 10,
-    z:
-      Math.round(10 * (line.tracks[0] - 3 * Math.sin(a) - d * Math.cos(a))) /
-      10,
-    angle: 32,
-  };
-  return {
-    ...s,
-    width,
-    offset,
-    garden: s.garden.map(([k, x, ...rest]) => [k, moved(x), ...rest]),
-    houses: [
-      ...s.houses.slice(0, -1).map((h) => ({ ...h, x: moved(h.x) })),
-      station,
-    ],
-    quays: s.quays.map((q, i) => ({
+  // Silver in front of the cut, violet over the seagrass, bream near the rocks.
+  schools: [
+    ["sardine", 110, -28, 40, 19, 2.6, -3.9],
+    ["mackerel", 34, 28, 40, 23, 2, -4.6],
+    ["bream", 16, -2, 40, 14, 2.4, -6.6],
+    ["damsel", 50, 42, 38.5, 9, 3.4, -6.4],
+  ],
+  houses: [...houses().map((h) => ({ ...h, x: moved(h.x) })), ...station()],
+  quays: [
+    ...quays.map((q) => ({
       ...q,
-      at: q.at.map(([x, y, z]) => [x + offset, y, z]),
-      walls:
-        i === s.quays.length - 1
-          ? [q.walls[0], wall(-1, 2, 1), null, q.walls[3]]
-          : q.walls,
+      at: q.at.map(([x, y, z]) => [moved(x), y, z]),
     })),
-    stairs: s.stairs.map((f) => ({
-      ...f,
-      points: f.points.map(([x, y, z]) => [x + offset, y, z]),
-    })),
-    things: s.things.map(([name, x, ...rest]) => [name, x + offset, ...rest]),
-    slipway: {
-      ...s.slipway,
-      top: [s.slipway.top[0] + offset, ...s.slipway.top.slice(1)],
-      toe: [s.slipway.toe[0] + offset, ...s.slipway.toe.slice(1)],
-    },
-    railway: { ...line, far },
-  };
-};
+    turret,
+  ],
+  stairs: stairs.map((f) => ({
+    ...f,
+    points: f.points.map(([x, y, z]) => [moved(x), y, z]),
+  })),
+  things: [
+    ...things.map(([name, x, ...rest]) => [name, moved(x), ...rest]),
+    ...cove,
+    // The pines beside the last house, as on the real hill.
+    ["umbrella_pine_a", moved(-12.5), -22, 15, 0, 1.05],
+    ["umbrella_pine_b", moved(-19), -27, 200],
+    ["umbrella_pine_b", moved(74), -18, 80, 0, 0.9],
+  ],
+  slipway: {
+    top: [moved(20.1), 3.6, 0.8],
+    toe: [moved(16.9), -1.4, 20],
+    width: 6,
+  },
+  railway: line,
+});

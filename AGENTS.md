@@ -35,21 +35,27 @@ Its granite is the model for the rock of the other places: real scans laid over 
 front stays walkable, on rock levelled or filled with concrete, and natural boulders remain on the brink, as at Partington
 Point. Moss and earth sit in the cracks.
 
-Riomaggiore (`src/places/riomaggiore.mjs`) has its railway. enuzzo chose the real layout (2027-01-01) and asked for a small
-caricature, not a survey: fewer houses, each after a real one with its real colour (`paint`, `trim` in a house), and the
-key things in their place. These are the red house with white corners and arched doors, the slipway with its boats, the belvedere
-with its stair, the bare rocks where people bathe (different on the two sides), and a train that visibly enters the rock *under*
-the houses. Its rock is Macigno, thin beds standing upright (`src/land/strata.mjs`), read from photographs because no scan has
-them; the ground is `src/land/harbour.mjs`. The line, the slipway and the terraces are primitives of their own
-(`src/streets/railway.mjs`, `slipway.mjs`, `quay.mjs`): the ground makes room for them, and opens where the train goes
-underground. `things` in a state sets single objects down by hand (`src/props/things.mjs`).
+Riomaggiore (`src/places/riomaggiore.mjs`) is a small caricature of the real layout (enuzzo, 2027-01-01), not a survey: few
+houses, each after a real one with its real colour (`paint`, `trim`), and the key things in their place: the red house with
+white corners, the slipway with its boats, the belvedere with its stair, the bare rocks where people bathe. On the left of the
+town only rocks; on the right a tiny station over one single arch, where the train is swallowed by the hill at both ends. Its
+mood is an order too: "it shines and it really is saturated, realistic but very alive", emerald and cobalt, green country
+behind the town, joy everywhere. Photographs that set the colours are in `$PAYLOAD_DIR/traguardi/riomaggiore-colori/`.
 
-Its train is a small one, and it moves (enuzzo, 2027-01-01: "better something charming than something hyper-realistic", size and
-shape are ours). The line is built at 0.64 (`size`), turned into the hill (`turn`), and comes out again beside the tables of the
-belvedere (`far`); `src/streets/shuttle.mjs` is its timetable, `src/props/train.js` draws it over the picture of the village,
-which is not redrawn. No house may stand in its way: `tests/unit/shuttle-test.mjs` walks the whole line.
+- Ground in `src/land/harbour.mjs`. `fields` cuts a hill into terraces with dry-stone walls, some fallen
+  (`src/streets/drystone.mjs`); `src/plants/vineyard.mjs` plants vines and trees on them (`src/props/trees`).
+- Rock: three scanned cliffs of Poly Haven on beds standing upright (`src/land/strata.mjs`, sheet made by `tools/strata.py`).
+  enuzzo refused the version drawn from photographs: the texture was not credible. Use scans.
+- Sea: a rock with `lush` gets emerald shallows, pale sand and seagrass. `schools` are shoals of fish worked out from the clock
+  (`src/life/schools.mjs`), larger than life on purpose. Where there are schools, the cut side of the plate
+  does not refract like the surface (`src/water/refraction.mjs`, `openSide`), or nothing that swims would be seen through it.
+  Not yet for the reef: a coral near the edge stretches at middle heights, until the bed is drawn twice.
+- The line, the slipway and the terraces of stone are primitives (`src/streets/railway.mjs`, `slipway.mjs`, `quay.mjs`). The
+  train is charming before it is realistic: built at 0.64 (`size`), it runs on the timetable of `src/streets/shuttle.mjs` and is
+  drawn by `src/props/train.js` over the picture of the village, which is not redrawn. `tests/unit/shuttle-test.mjs` walks the
+  whole line, so no house can stand in its way. `things` sets single objects down by hand (`src/props/things.mjs`).
 
-Its house is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones
+The house at Big Sur is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones
 studied in the payload; enuzzo asked for it (2026-12-31) because the glass octagon of Partington Point looked like a hut. The water
 is traced ray by ray inside its box (`src/buildings/pool.js`) and is drawn in every frame, on layer 1; the rock under and
 beside the basin is cut away in `cladding.mjs` (`reach`). The hill wears scrub made of photographed branches

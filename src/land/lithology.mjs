@@ -48,6 +48,8 @@ export const macigno = {
   strike: 12,
   // Tufts take hold between the beds, more than in a wall of granite.
   tufts: 2.4,
+  // Rain and sun together: the scrub is green and in flower (plants/scrub.js).
+  lush: true,
   lean: 14,
 };
 

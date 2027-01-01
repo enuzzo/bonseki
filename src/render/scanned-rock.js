@@ -10,25 +10,26 @@ import { tactile, rockStage } from "./material.js";
 import { winter, seasons } from "../weather/winter";
 import { skin } from "./surfaces.js";
 
-const FACES = 2;
 // The photographs of each rock, and how its scans reach the colour of the site.
 const rocks = {
   // From the brown of Namaqualand to a grey granite with rose and ochre in it.
   granite: {
     pictures: [graniteColour, graniteDetail],
+    faces: 2,
     tone: "mix(vec3(grey)*vec3(.99,1.,1.02),stone,.38)*2.05",
   },
-  // Brown sandstone, bleached on the ribs, nearly black between them.
+  // Sandstone: grey where rain runs, ochre where the sun has baked it.
   macigno: {
     pictures: [macignoColour, macignoDetail],
+    faces: 3,
     // Darker towards the sea, where salt and lichen have blackened it.
-    tone: "mix(vec3(grey)*vec3(1.05,1.,.9),stone,.6)*mix(.56,1.12,smoothstep(0.,13.,rise+3.*(wide.g-.5)))",
+    tone: "mix(mix(vec3(grey)*vec3(.97,1.,1.03),stone,.35),stone*vec3(1.2,1.03,.72),smoothstep(.34,.7,wide.b+.1*(hand.r-.5)))*mix(.62,1.28,smoothstep(.5,6.,rise+4.*(wide.g-.5)))",
     // Read in two directions, see land/strata.mjs.
     beds: true,
   },
 };
-function sheet(data, side, beds) {
-  const t = new T.DataArrayTexture(data, side, side, 2 * FACES);
+function sheet(data, side, faces, beds) {
+  const t = new T.DataArrayTexture(data, side, side, 2 * faces);
   t.minFilter = T.LinearMipmapLinearFilter;
   t.magFilter = T.LinearFilter;
   t.anisotropy = 8;
@@ -40,13 +41,13 @@ function sheet(data, side, beds) {
   t.needsUpdate = true;
   return t;
 }
-async function pixels(url, side) {
+async function pixels(url, side, faces) {
   const im = new Image();
   im.src = url;
   await im.decode();
   const c = document.createElement("canvas");
   c.width = side;
-  c.height = side * FACES;
+  c.height = side * faces;
   const g = c.getContext("2d", { willReadFrequently: true });
   g.imageSmoothingQuality = "high";
   g.drawImage(im, 0, 0, c.width, c.height);
@@ -56,21 +57,22 @@ async function pixels(url, side) {
 export function scannedRock(u, arrived, name = "granite") {
   const {
     pictures: [colourURL, detailURL],
+    faces,
     tone,
     beds,
   } = rocks[name];
   // Grey stone, flat and open, until the photographs are here.
-  const even = new Uint8Array(4 * 2 * FACES).fill(128);
-  for (let i = 4 * FACES + 2; i < even.length; i += 4) even[i] = 255;
-  const scan = { value: sheet(even, 1) };
+  const even = new Uint8Array(4 * 2 * faces).fill(128);
+  for (let i = 4 * faces + 2; i < even.length; i += 4) even[i] = 255;
+  const scan = { value: sheet(even, 1, faces) };
   const side = matchMedia("(pointer: coarse)").matches ? 1024 : 2048;
-  Promise.all([pixels(colourURL, side), pixels(detailURL, side)])
+  Promise.all([pixels(colourURL, side, faces), pixels(detailURL, side, faces)])
     .then(([colour, detail]) => {
       const all = new Uint8Array(colour.length + detail.length);
       all.set(colour);
       all.set(detail, colour.length);
       scan.value.dispose();
-      scan.value = sheet(all, side, beds);
+      scan.value = sheet(all, side, faces, beds);
       arrived?.();
     })
     .catch((e) => console.warn("Fotografie della roccia non caricate", e));
@@ -129,8 +131,8 @@ export function scannedRock(u, arrived, name = "granite") {
         ${
           beds
             ? `vec2 at=sheetUV,joint=vec2(faceTone,sheetUV.y);
-        vec3 stone=texture(scan,vec3(at,mod(floor(at.x),2.))).rgb,detail=texture(scan,vec3(at,mod(floor(at.x),2.)+2.)).rgb;
-        vec3 stone2=texture(scan,vec3(joint,mod(floor(joint.x),2.))).rgb,detail2=texture(scan,vec3(joint,mod(floor(joint.x),2.)+2.)).rgb;
+        vec3 stone=texture(scan,vec3(at,mod(floor(at.x),${faces}.))).rgb,detail=texture(scan,vec3(at,mod(floor(at.x),${faces}.)+${faces}.)).rgb;
+        vec3 stone2=texture(scan,vec3(joint,mod(floor(joint.x),${faces}.))).rgb,detail2=texture(scan,vec3(joint,mod(floor(joint.x),${faces}.)+${faces}.)).rgb;
         // Where the two meet, what stands higher covers what lies deeper.
         float turned=smoothstep(.42,.58,faceKind+.5*(detail2.z-detail.z)*(1.-abs(2.*faceKind-1.)));
         stone=pow(mix(stone,stone2,turned),vec3(2.2));
@@ -140,7 +142,7 @@ export function scannedRock(u, arrived, name = "granite") {
         lean.y*=mod(floor(sheetUV.y),2.)*2.-1.;`
             : `vec2 at=vec2(sheetUV.x,1.-sheetUV.y);
         vec3 stone=pow(texture(scan,vec3(at,faceKind)).rgb,vec3(2.2));
-        vec3 detail=texture(scan,vec3(at,faceKind+${FACES}.)).rgb;
+        vec3 detail=texture(scan,vec3(at,faceKind+${faces}.)).rgb;
         vec2 lean=detail.xy*2.-1.;`
         }
         float cavity=detail.z;
@@ -160,7 +162,7 @@ export function scannedRock(u, arrived, name = "granite") {
         // Iron and lichen: thin, in patches, never under the reach of the spray.
         float dry=smoothstep(1.2,3.6,rise+2.*(wide.b-.5));
         float lichen=dry*smoothstep(.5,.78,hand.r+.55*(grain.b-.5)+.3*(ROUND(rockP*.9).r-.5))*smoothstep(.44,.62,wide.b+.12*level);
-        rock=mix(rock,vec3(.44,.25,.07)*(.6+.8*grain.r),.42*lichen);
+        rock=mix(rock,vec3(.44,.25,.07)*(.6+.8*grain.r),${beds ? ".2" : ".42"}*lichen);
         float pale=dry*smoothstep(.52,.8,hand.g+.55*(grain.r-.5)+.3*(ROUND(rockP*.9).g-.5))*(1.-lichen);
         rock=mix(rock,vec3(.44,.45,.4),.26*pale);
         // Soil gathers in what is hollow, level or close to the ground around it.

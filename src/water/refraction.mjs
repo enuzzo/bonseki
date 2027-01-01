@@ -31,8 +31,9 @@ export function throughWater(material, uniforms) {
     shader.uniforms.coastal = uniforms.beach;
     shader.uniforms.waveScale = uniforms.amp;
     shader.uniforms.refractBed = uniforms.refractBed;
+    shader.uniforms.openSide = uniforms.openSide;
     shader.vertexShader =
-      "uniform float datum,refractBed,coastal,waveScale;\n" +
+      "uniform float datum,refractBed,openSide,coastal,waveScale;\n" +
       shader.vertexShader.replace(
         "#include <project_vertex>",
         `#include <project_vertex>
@@ -59,6 +60,14 @@ export function throughWater(material, uniforms) {
         }
         float edge=plateMargin(physical.xz);
         float w=smoothstep(.04,min(10.,.68+sub*1.14),edge)*refractBed;
+        // Only the free surface lifts what lies below it. A ray that comes in
+        // through the cut side of the plate goes straight on. Near the edge a
+        // point can be seen both ways but is drawn once, so what stands there
+        // stretches between the two: only places with schools ask for it.
+        vec2 entry=mix(cameraPosition.xz,physical.xz,airHeight/(airHeight+sub));
+        float steep=airHeight/max(.1,distance(cameraPosition.xz,physical.xz));
+        float lifted=max(smoothstep(-.4,2.5,plateMargin(entry)),smoothstep(.27,.42,steep));
+        w*=mix(1.,lifted,openSide);
         mvPosition+=viewMatrix[1]*((sub-d)*w);
         gl_Position=projectionMatrix*mvPosition;
       }`,
