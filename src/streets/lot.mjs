@@ -64,6 +64,12 @@ export function home(c, x = c.x, z = c.z, id = c.id) {
     ...(c.shop && (c.style === 1 || c.style === 2) && Math.abs(c.corner) === 1
       ? { corner: Math.sign(c.corner) }
       : {}),
+    // One of the studio's own signs, hidden on the wall away from the corner.
+    ...(c.shop &&
+    (c.style === 1 || c.style === 2) &&
+    [1, 2, 3].includes(c.dairy)
+      ? { dairy: c.dairy }
+      : {}),
     finish: clamp(round(finite(c.finish, 0)), 0, finishes.length - 1),
     w: side(c.w),
     d: side(c.d),

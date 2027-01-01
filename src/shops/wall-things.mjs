@@ -191,6 +191,22 @@ export function emblem(g, trade, x, y, z, scale = 1) {
   return true;
 }
 
+// Three signs of a dairy that carries the studio's emblem like a family crest:
+// a lit disc on a bracket, an enamel one, an enamel plate. x runs along the
+// wall, 0 is the front of the shop.
+export function dairy(g, which, side) {
+  const [name, along, y] = [
+    ["milk_lamp", 0.3, 2.2],
+    ["milk_round", 1.35, 1.62],
+    ["milk_plate", 0.95, 1.5],
+  ][which - 1];
+  g.object(name, side * along, y, 0, 0, 1, g.random());
+  if (which === 1)
+    g.at(side * along, y, 0.5, PI / 2, () =>
+      g.panelLight(0, 0, 0, 0xffc890, 3.2, 3, 0.62, 0.62, true),
+    );
+}
+
 // The split curtain in the doorway, on its own rod.
 const cloths = "yakitori denki coffee record ramen photo yoichi".split(" ");
 export function noren(g, trade, y, z, scale) {

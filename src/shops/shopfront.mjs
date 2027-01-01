@@ -27,6 +27,7 @@ import {
   chochin,
   blade,
   disc,
+  dairy,
   FASCIA,
   ICON,
   awning,
@@ -396,6 +397,10 @@ export function storefront(g, h, k, site) {
         });
     }
   });
+  if (h.dairy) {
+    const s = -(h.corner || -1);
+    g.at(s * (a - 0.075), 0, b, (s * PI) / 2, () => dairy(g, h.dairy, s));
+  }
   rooftop(g, h, k, level);
   if (h.corner) {
     const s = h.corner;

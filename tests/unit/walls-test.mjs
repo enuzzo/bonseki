@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { MAT, joinery } from "../../src/buildings/joinery.mjs";
 import { dress } from "../../src/shops/dress.mjs";
+import { readState } from "../../src/app/project-file.mjs";
+import { neonQuarter, varyShops } from "../../src/places/yokocho.mjs";
+import { home } from "../../src/streets/lot.mjs";
 
 // A wall knows how far each point stands above its foot and how tall it is.
 const near = (a, b) => assert(Math.abs(a - b) < 1e-4, `${a} is not ${b}`);
@@ -28,3 +31,18 @@ for (let shop = 1; shop <= 8; shop++)
       assert.notEqual(coat.lining, MAT.tiled);
       if ([1, 3, 5].includes(shop)) assert.equal(coat.lining, MAT.cedar);
     }
+
+// The dairy hangs its three signs in the alleys, they survive a saved project
+// and a change of trades, and a house without a shop has none.
+const alleys = neonQuarter(),
+  signs = (houses) =>
+    houses
+      .map((h) => h.dairy)
+      .filter(Boolean)
+      .sort();
+assert.deepEqual(signs(alleys.houses), [1, 2, 3]);
+assert.deepEqual(signs(readState(alleys).houses), [1, 2, 3]);
+assert.deepEqual(signs(varyShops(alleys.houses, 5)), [1, 2, 3]);
+const shop = alleys.houses.find((h) => h.dairy);
+assert.equal(home({ ...shop, shop: 0 }).dairy, undefined);
+assert.equal(home({ ...shop, dairy: 9 }).dairy, undefined);

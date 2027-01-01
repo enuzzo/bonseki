@@ -75,7 +75,7 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   map, then `tools/rooms_layers.py`. Pictures and prompts are in `$PAYLOAD_DIR/stanze/`. Homes differ on purpose
   (enuzzo, 2026-12-31): rich and poor, tidy and not, each with its own lamps, some lit by day when it rains.
 - Good textures everywhere are a dogma (enuzzo, 2026-12-31): no surface that a camera can come near stays a plain colour.
-- Surfaces are photographs too: `tools/surfaces.py` makes the nineteen layers of `src/render/surfaces/` from the pictures
+- Surfaces are photographs too: `tools/surfaces.py` makes the twenty layers of `src/render/surfaces/` from the pictures
   and scans in `$PAYLOAD_DIR/materia/`. They carry only what departs from the average, so the colour still comes from the
   place. All live in one array: a new layer costs memory, never a texture unit. Thirty-one scans already chosen for Tokyo,
   the desert, the river village and Liguria wait in `materia/libreria/`.
@@ -110,6 +110,8 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   `glow` beside the set in `props.js` say how strong and of what colour. The light it throws on the street is separate
   (`g.panelLight`, `g.source`). What stands at the walls and hangs from the fronts of the alleys is in
   `src/shops/wall-things.mjs`; every character of a sign is read before it goes in.
+- Three signs of a dairy hide in the gaps between the shops of the alleys: the studio's emblem worn like a family crest, an
+  Easter egg of enuzzo's (2027-01-01). `dairy` in a house says which one hangs on its side wall. Keep them hard to find.
 - An object called `name_a` wears `name_far_a`, when the set has one, beyond `NEAR` metres from the camera. Ask for the
   light version in the brief of whatever repeats a hundred times.
 - A cherry of the canal has the foot of an old tree (`src/plants/cherry-bole.mjs`) and stands in a bed of clipped azaleas

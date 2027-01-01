@@ -143,8 +143,15 @@ export function storefronts(seed = 900) {
   return { paths, houses: distributeGames(houses) };
 }
 export function neonQuarter(seed = 900) {
-  const { houses, paths } = storefronts(seed),
+  const { houses: shops, paths } = storefronts(seed),
     marks = [];
+  // The old dairy left three signs in the gaps between the houses: the lamp
+  // beside the coffee house, the enamel disc on black boards, the plate at the
+  // end of the inner alley.
+  const dairy = { 18: 1, 6: 2, 15: 3 };
+  const houses = shops.map((h) =>
+    dairy[h.id] ? home({ ...h, dairy: dairy[h.id] }) : h,
+  );
   for (let x = -21; x <= 21; x += 7)
     for (let z = -19.5; z <= 19.5; z += 6.5) {
       marks.push(
@@ -152,6 +159,10 @@ export function neonQuarter(seed = 900) {
         [x, z, 7, 0, 6, 0.86, 0.48, 0, 2],
       );
     }
+  // Between the houses nothing is a lawn: gravel, as behind every shop.
+  for (let x = -17.5; x <= 17.5; x += 5)
+    for (let z = -15.5; z <= 15.5; z += 5.16)
+      marks.push([x, z, 4.4, 0, 6, 1, 0.3, 0, 3]);
   // Two shores support the outgoing roads on earth. On the other
   // two banks the grade survey builds a deck over the water instead.
   const quay = (x, z, r = 5.1) =>

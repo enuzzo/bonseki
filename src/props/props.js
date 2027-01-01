@@ -18,6 +18,8 @@ import roadsideColour from "./roadside-colour.webp";
 import roadsideRelief from "./roadside-relief.webp";
 import clothsColour from "./cloths-colour.webp";
 import clothsRelief from "./cloths-relief.webp";
+import dairyColour from "./dairy-colour.webp";
+import dairyRelief from "./dairy-relief.webp";
 import fasciasColour from "./fascias-colour.webp";
 import fasciasRelief from "./fascias-relief.webp";
 import signsColour from "./signs-colour.webp";
@@ -73,6 +75,13 @@ const files = {
     shapes: new URL("./cloths.bin", import.meta.url),
     colour: clothsColour,
     relief: clothsRelief,
+  },
+  dairy: {
+    shapes: new URL("./dairy.bin", import.meta.url),
+    colour: dairyColour,
+    relief: dairyRelief,
+    lamps: "1.15",
+    glow: "1.,.92,.78",
   },
   fascias: {
     shapes: new URL("./fascias.bin", import.meta.url),

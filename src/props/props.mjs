@@ -105,6 +105,8 @@ export const sets = {
     "noren_yoichi",
     "shutter",
   ],
+  // The three signs of a dairy that wears the studio's emblem.
+  dairy: ["milk_lamp", "milk_plate", "milk_round"],
   fascias: [
     "fascia_bar",
     "fascia_camera",

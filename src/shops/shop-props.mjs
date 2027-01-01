@@ -9,6 +9,7 @@ import {
   condenser,
   crate,
   cycle,
+  dairy,
   disc,
   drinks,
   emblem,
@@ -404,6 +405,7 @@ export {
   board,
   condenser,
   cycle,
+  dairy,
   clockFace,
 };
 
