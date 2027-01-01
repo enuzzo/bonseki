@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { neonQuarter } from "../../src/places/yokocho.mjs";
 import { frame, home, regulars } from "../../src/streets/lot.mjs";
-import { kitchen } from "../../src/shops/serving.mjs";
+import { COOK, cooks, kitchen } from "../../src/shops/serving.mjs";
 import { placesAtBar } from "../../src/shops/orders.mjs";
 import { joinery } from "../../src/buildings/joinery.mjs";
 import {
@@ -105,6 +105,71 @@ for (const who of regulars) {
         jump = Math.max(jump, Math.abs(first[3 * i + c] - last[3 * i + c]));
   assert(jump < 0.03, `${who} starts again with a jump of ${jump}`);
 }
+// The cook stands still on his board while he works, both tools stay in his
+// hands and apart from each other, and his round closes.
+{
+  const file = fs.readFileSync(
+      new URL("../../src/people/cook.bin", import.meta.url),
+    ),
+    f = unpackFigure(
+      file.buffer.slice(file.byteOffset, file.byteOffset + file.length),
+    ),
+    // The last four joints: ladle, noodles, strainer, what is poured.
+    [LADLE, , STRAINER] = [4, 3, 2, 1].map((n) => f.joints - n),
+    of = (test) =>
+      [...Array(f.count).keys()].filter(
+        (i) => f.weight[4 * i] === 255 && test(f.joint[4 * i]),
+      ),
+    ladle = of((j) => j === LADLE),
+    strainer = of((j) => j === STRAINER),
+    body = [...Array(f.count).keys()].filter(
+      (i) => f.weight[4 * i] < 255 || f.joint[4 * i] < LADLE,
+    ),
+    shape = (k) => posed(f, k, f.place, f.joint, f.weight),
+    first = shape(0),
+    gap = (s, a, b) =>
+      Math.hypot(...[0, 1, 2].map((c) => s[3 * a + c] - s[3 * b + c]));
+  assert(!f.seated && f.motion.every(Number.isFinite));
+  assert(ladle.length > 300 && strainer.length > 1000);
+  for (let k = 0; k < f.frames; k += 25) {
+    const now = shape(k),
+      low = Math.min(...body.map((i) => now[3 * i + 1]));
+    assert(Math.abs(low) < 0.02, `the cook stands at ${low}`);
+    soles(now).forEach(([x, z], i) => {
+      const [a, b] = soles(first)[i];
+      assert(Math.hypot(x - a, z - b) < 0.03, `the cook slides at ${k}`);
+    });
+    for (const tool of [ladle, strainer]) {
+      // The handle is a bare tube: points only where it begins and ends.
+      const [least, most] = [Math.min, Math.max].map((end) =>
+          [0, 1, 2].map((c) => end(...tool.map((j) => now[3 * j + c]))),
+        ),
+        close = body.filter(
+          (i) =>
+            [0, 1, 2].every(
+              (c) =>
+                now[3 * i + c] > least[c] - 0.05 &&
+                now[3 * i + c] < most[c] + 0.05,
+            ) && tool.some((j) => gap(now, i, j) < 0.05),
+        );
+      assert(close.length > 80, `a tool flies at ${k}: ${close.length}`);
+    }
+    for (const a of ladle)
+      for (let n = 0; n < strainer.length; n += 5)
+        assert(gap(now, a, strainer[n]) > 0.02, `the tools clash at ${k}`);
+  }
+  const last = shape(f.frames - 1),
+    jump = Math.max(
+      ...body.map((i) =>
+        gap(
+          [...first.slice(3 * i, 3 * i + 3), ...last.slice(3 * i, 3 * i + 3)],
+          0,
+          1,
+        ),
+      ),
+    );
+  assert(jump < 0.06, `the cook starts again with a jump of ${jump}`);
+}
 for (const kind of Object.keys(kinds)) {
   const { cover, parts } = umbrella(kind);
   for (const g of [cover, ...parts]) {
@@ -134,8 +199,16 @@ assert(bars.length >= 2);
 for (const h of bars) {
   const g = joinery(1, true);
   kitchen(g, h, { oak: 0x553311, pine: 0x775533 }, h.shop === 5 ? 4 : 0);
-  const { guests } = g.finish(),
+  const everybody = g.finish().guests,
+    guests = everybody.filter(([, , , , who]) => who !== "cook"),
     { seats } = placesAtBar(h);
+  // Noodles have a cook, on his board between the fire and the bar.
+  const [cook] = everybody.filter(([, , , , who]) => who === "cook");
+  assert.equal(!!cook, h.shop === 5);
+  if (cook) {
+    assert.equal(cook[1], COOK.y);
+    assert(cook[2] < -1.6 && cook[2] > -h.d / 2, `the cook is at ${cook[2]}`);
+  }
   assert.equal(guests.length, h.guests.length);
   for (const [x, y, z, turn, who] of guests) {
     const [n] = h.guests.find(([, w]) => w === who);
@@ -151,7 +224,11 @@ kitchen(
   { oak: 1, pine: 1 },
   4,
 );
-assert(!noodles.finish().guests, "noodles without a bowl");
+assert(
+  noodles.finish().guests.every(([, , , , who]) => who === "cook"),
+  "noodles without a bowl",
+);
+assert(!cooks({ ...ramen, guests: undefined }, 4), "nobody to cook for");
 assert.equal(
   home({ ...ramen, guests: [[9, "elder"], [1, "cat"], "x"] }).guests,
   undefined,

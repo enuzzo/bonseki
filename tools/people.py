@@ -78,6 +78,9 @@ CLOTH = {
     "tabi": ("#e2e1dc", 1, 0.95),
 }
 
+# What is put on over the clothes painted on a body: woven too, in the colour it comes with.
+OVER = {"cuff": 1, "apron": 1, "apron_tie": 1, "towel": 1, "cap": 1}
+
 
 def read(i):
     a = gltf["accessors"][i]
@@ -191,7 +194,7 @@ for n, node in enumerate(nodes):
         x, y, w, h = seat(p["material"], U)
         rows["P"].append(P)
         rows["U"].append(np.stack([x + U[:, 0] * w, y + U[:, 1] * h], 1))
-        rows["N"].append(np.column_stack([N * 127, np.full(len(P), CLOTH.get(title, (0, 0))[1] or (1 if title.startswith("mat") else 0))]))
+        rows["N"].append(np.column_stack([N * 127, np.full(len(P), CLOTH.get(title, (0, 0))[1] or OVER.get(title, 0) or (1 if title.startswith("mat") else 0))]))
         rows["J"].append(J)
         rows["W"].append(W / W.sum(1, keepdims=True))
         faces["hair" if "opacity" in title else "solid"].append(read(p["indices"]).ravel() + count)
@@ -282,7 +285,7 @@ for k in range(1, frames):
     Q[k] *= np.where((Q[k] * Q[k - 1]).sum(-1, keepdims=True) < 0, -1, 1)
 near = np.searchsorted(used, J).clip(0, len(used) - 1)
 span = float(np.ceil(abs(T).max() * 10) / 10)
-about = {"count": count, "solid": len(solid), "hair": len(hair), "joints": motion.shape[1], "frames": frames, "rate": RATE, "span": span, "height": round(float(P[:, 1].max()), 3), **({} if "grip" in held else {"seated": True})}
+about = {"count": count, "solid": len(solid), "hair": len(hair), "joints": motion.shape[1], "frames": frames, "rate": RATE, "span": span, "height": round(float(P[:, 1].max()), 3), **({} if "grip" in held or held.get("standing") else {"seated": True})}
 head = json.dumps(about, separators=(",", ":")).encode()
 head += b" " * (-(len(head) + 4) % 4)
 parts = [

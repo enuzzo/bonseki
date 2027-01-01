@@ -113,7 +113,8 @@ export function ladles(g, variant) {
     }
   });
 }
-export function stockpots(g) {
+// A cook at work holds the ladle that otherwise waits in the broth.
+export function stockpots(g, busy = false) {
   g.isolated(27, () => {
     for (let j = -1; j < 2; j++) {
       const x = j * 0.464,
@@ -177,15 +178,16 @@ export function stockpots(g) {
         disk(g, x, y - 0.027, z, r - 0.0035, stock, 0xd28929, 20);
         // The wooden shaft crosses the lip on the serving side. Keep its
         // lower end immersed, even from a low oblique angle.
-        g.rod(
-          [x + 0.076, y - 0.113, z + 0.062],
-          [x + 0.214, y + 0.147, z + 0.165],
-          0.016,
-          wood,
-          0x9b4824,
-          7,
-          1.31,
-        );
+        if (!busy)
+          g.rod(
+            [x + 0.076, y - 0.113, z + 0.062],
+            [x + 0.214, y + 0.147, z + 0.165],
+            0.016,
+            wood,
+            0x9b4824,
+            7,
+            1.31,
+          );
         // The broth never stops: its steam climbs past the lanterns to the eaves.
         g.smoke(x, y - 0.025, z, "broth");
       } else {

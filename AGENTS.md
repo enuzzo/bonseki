@@ -144,6 +144,11 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   (`src/shops/serving.mjs`) seats them through the builder (`g.guest`), and the one who eats needs a bowl in front. What they
   hold (chopsticks, noodles, phone, cup) is packed with them as joints of its own. A black suit is a hole at night: charcoal
   at least. Cropped hair needs no locks, the picture of the head has it.
+- Where somebody eats noodles somebody cooks them (enuzzo, 2027-01-01): `cooks` and `cook` in `src/shops/serving.mjs`. His round
+  of 30 seconds (he stirs, drains high above his head, fills the bowl, pours, looks at his guests) was made for the exact places
+  of pot, bowl and duckboard in `COOK`: move one and the clip must be made again. The best view is from the corner street.
+- Whoever is inside a house is lit by that house's own lamps, from six sides (`indoors` in `people.js`, the light the steam
+  gets): without it a face over a counter was nearly black.
 - An object called `name_a` wears `name_far_a`, when the set has one, beyond `NEAR` metres from the camera. Ask for the
   light version in the brief of whatever repeats a hundred times.
 - A cherry of the canal has the foot of an old tree (`src/plants/cherry-bole.mjs`) and stands in a bed of clipped azaleas
@@ -155,7 +160,8 @@ materials. Rules only decide where a thing stands, how many there are, how it is
 - Steam and smoke come from one tool (enuzzo, 2027-01-01: "more than realistic", and tunable for every occasion):
   `g.smoke(x, y, z, "broth", { height: 2 })`, with recipes and ranges in `src/air/smoke.mjs`. What moves is a real fluid,
   solved once in Blender and lit from five sides (`tools/steam.py`), so the lamps of the place light it. Tune it by eye at
-  `/src/air/bench.html` on the development server. Photographs and what they teach: `$PAYLOAD_DIR/vapore/`.
+  `/src/air/bench.html` on the development server. It fades on what stands still by reading the solid scene, and hides behind people through
+  the depth of the frame: it needs both. Photographs and what they teach: `$PAYLOAD_DIR/vapore/`.
 - A paper lantern is a volume, not a disc: brightest where the paper faces the eye, with its bamboo dark against the light
   (`paperLamp` in `props.js`).
 - `src/render/lamps.js` holds the small lamps (spots, lanterns, fires), each with a place in space, forty at most.

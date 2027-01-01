@@ -1,7 +1,7 @@
 import { turned } from "../buildings/turned.mjs";
 import { stool } from "./shop-props.mjs";
 import { MAT } from "../buildings/joinery.mjs";
-import { ramen } from "./donburi.mjs";
+import { broth, ramen } from "./donburi.mjs";
 import { ladles, stockpots } from "./stockpot.mjs";
 import { charcoal, yakitori } from "./roaster.mjs";
 import {
@@ -35,6 +35,32 @@ import {
 function bowl(g, x, y, z, variant) {
   g.pad(x, y, z, 0.171, 0.16, 0.91, 0.08);
   g.isolated(9, () => ramen(g, x, y, z, variant));
+}
+// Where somebody eats noodles, somebody cooks them: between the fire and the
+// bar, on a duckboard, in profile to the street. His round was made for these
+// places (pot, bowl, board), so none of them moves without him.
+export const COOK = { x: 0.58, y: 0.12, z: -2.06, bowl: [0.02, -1.27] };
+export const cooks = (h, t) =>
+  t === 4 && h.d >= 3.78 && h.w >= 4.5 && !!h.guests?.length;
+function cook(g, p, variant) {
+  const x = p + COOK.x;
+  for (let i = -3; i <= 3; i++)
+    g.box(x - 0.06, 0.103, COOK.z + i * 0.13, 1.15, 0.034, 0.1, wood, 0x8a6a48);
+  for (const s of [-1, 1])
+    g.box(
+      x - 0.06 + s * 0.44,
+      0.043,
+      COOK.z,
+      0.07,
+      0.086,
+      0.88,
+      wood,
+      0x6d5138,
+    );
+  const [dx, z] = COOK.bowl;
+  g.pad(p + dx, 1.0075, z, 0.171, 0.16, 0.91, 0.08);
+  g.isolated(9, () => broth(g, p + dx, 1.0075, z, variant));
+  g.guest(x, COOK.y, COOK.z, -PI / 2, "cook");
 }
 function cup(g, x, z, col = 0xffefcf) {
   g.pad(x, 1.0075, z, 0.092, 0.092, 0.84, 0.105);
@@ -280,6 +306,7 @@ export function kitchen(g, h, k, t) {
   g.box(0, 0.872, z + 0.27, h.w - 0.452, 0.052, 0.658, metal, 0xb9ac95);
   const p = -0.209 * h.w;
   cooker(g, h, k, t, z, p);
+  if (cooks(h, t)) cook(g, p, h.variant);
   pass(g, h, k, t, ledge);
   shelves(g, h, k, t, z, p);
   const work = h.w * 0.31;
@@ -378,7 +405,7 @@ function cooker(g, h, k, t, z, p) {
           brass,
           6,
         );
-      if (ramen) stockpots(g);
+      if (ramen) stockpots(g, cooks(h, t));
       else charcoal(g, h.variant);
       ladles(g, h.variant);
     }

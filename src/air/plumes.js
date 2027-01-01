@@ -106,6 +106,10 @@ void main(){
   deep=form.x*.2;
   beat=time*${RATE}.*skin.y+push.w*64.;
   gl_Position=projectionMatrix*viewMatrix*vec4(place,1.);
+  // Whoever moves hides it, and is found only in the depth of the frame. Held a
+  // little nearer, so that on what stands still it fades by itself, see \`room\`.
+  vec4 near=projectionMatrix*viewMatrix*vec4(place+.5*deep*normalize(cameraPosition-place),1.);
+  gl_Position.z=near.z/near.w*gl_Position.w;
 }`;
 
 const fragmentShader = `
@@ -202,7 +206,6 @@ export function airborne(root, un) {
         vertexShader,
         fragmentShader,
         transparent: true,
-        depthTest: false,
         depthWrite: false,
         side: T.DoubleSide,
       }),

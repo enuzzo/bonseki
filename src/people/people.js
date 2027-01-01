@@ -6,6 +6,7 @@
 import * as T from "three";
 import { unpackFigure, posed, woven, soles, held } from "./people.mjs";
 import { umbrella } from "./umbrellas.mjs";
+import { lightAround } from "../air/smoke.mjs";
 import { beadGLSL } from "../props/showroom.js";
 import { plateGLSL, plateInto } from "../land/plate.mjs";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -19,6 +20,8 @@ import readerColour from "./reader-colour.webp";
 import readerRelief from "./reader-relief.webp";
 import elderColour from "./elder-colour.webp";
 import elderRelief from "./elder-relief.webp";
+import cookColour from "./cook-colour.webp";
+import cookRelief from "./cook-relief.webp";
 import overColour from "./umbrellas-colour.webp";
 import overRelief from "./umbrellas-relief.webp";
 import weave from "./weave.webp";
@@ -37,6 +40,7 @@ const files = {
     readerRelief,
   ],
   elder: [new URL("./elder.bin", import.meta.url), elderColour, elderRelief],
+  cook: [new URL("./cook.bin", import.meta.url), cookColour, cookRelief],
 };
 
 const moving = `
@@ -84,6 +88,10 @@ vec3 streetLight(vec3 p,out vec3 from){
 `;
 
 const still = { value: 0 };
+// The lamps of a house light whoever is inside it, from six sides, as they light
+// the steam. Taken where the face and the hands are, this high above the floor.
+const LIT_AT = 1.3;
+const unlit = new Float32Array(18);
 
 export function crowd(scene, un, dress, matter, redraw) {
   const loader = new T.TextureLoader(),
@@ -197,6 +205,7 @@ export function crowd(scene, un, dress, matter, redraw) {
         beat: figure.beat,
         weave: shared.weave,
         through: { value: through },
+        indoors: { value: figure.indoors },
       });
       // Who is under an umbrella stays dry, and gathers no snow.
       if (!carried) s.uniforms.rain = s.uniforms.snow = still;
@@ -214,7 +223,7 @@ export function crowd(scene, un, dress, matter, redraw) {
           .replace("propUp=position.y", "propUp=posed_.y")
           .replace("vec4(position,1.)", "vec4(posed_,1.)");
       s.fragmentShader =
-        "varying vec3 vWoven; uniform sampler2D weave; uniform float through;\n" +
+        "varying vec3 vWoven; uniform sampler2D weave; uniform float through; uniform vec3 indoors[6];\n" +
         s.fragmentShader
           // A lock seen from behind is lit like the rest of the head.
           .replace(
@@ -231,7 +240,10 @@ export function crowd(scene, un, dress, matter, redraw) {
           )
           .replace(
             "// The glass and the paper of a lamp, lit from inside.",
-            `// Oiled paper lets through half of what falls on its other side.
+            `vec3 side=inverseTransformDirection(normal,viewMatrix),share=side*side;
+            totalEmissiveRadiance+=matter*(share.x*indoors[side.x>0.?0:1]+share.y*indoors[side.y>0.?2:3]+share.z*indoors[side.z>0.?4:5])
+              *rooms*(1.-smoothstep(.05,.84,naturalLight));
+            // Oiled paper lets through half of what falls on its other side.
             if(through>0.&&textureSize(streetGlow,0).z>1){
               float cells=.5*float(textureSize(streetGlow,0).z);
               vec3 flux=texture(streetGlow,vec3(plateUV(propP.xz),.5*clamp(propP.y-sea,.5,cells-.5)/cells)).rgb;
@@ -385,7 +397,12 @@ export function crowd(scene, un, dress, matter, redraw) {
         kit = kits[i],
         over = kind && once("over-" + kind, () => shapes(kind)),
         // No two breathe together.
-        figure = { motion: kit.motion, beat: { value: 0 }, lag: 37.7 * i },
+        figure = {
+          motion: kit.motion,
+          beat: { value: 0 },
+          lag: 37.7 * i,
+          indoors: row.indoors ?? unlit,
+        },
         world = new T.Group(),
         materials = [];
       const show = (geometry, material) => {
@@ -467,19 +484,34 @@ export function crowd(scene, un, dress, matter, redraw) {
     // Who sits in the houses, each in the frame of its own house.
     seat(plots) {
       const next = [];
-      for (const obj of plots.values())
-        for (const [x, y, z, turn, who] of obj.userData.guests ?? [])
+      for (const obj of plots.values()) {
+        const { guests, fixtures } = obj.userData;
+        if (!guests) continue;
+        const spot = new T.Vector3(),
+          lamps = (fixtures ?? []).map(([x, y, z, ...rest]) => [
+            ...spot.set(x, y, z).applyMatrix4(obj.matrixWorld),
+            ...rest,
+          ]);
+        for (const [x, y, z, turn, who] of guests) {
+          const at = new T.Matrix4()
+            .makeRotationY(turn)
+            .setPosition(x, y, z)
+            .premultiply(obj.matrixWorld);
+          spot.setFromMatrixPosition(at);
           next.push({
             who,
-            at: new T.Matrix4()
-              .makeRotationY(turn)
-              .setPosition(x, y, z)
-              .premultiply(obj.matrixWorld),
+            at,
+            indoors: lightAround(spot.x, spot.y + LIT_AT, spot.z, lamps),
           });
+        }
+      }
       const same =
         next.length === seated.length &&
         next.every(
-          (g, i) => g.who === seated[i].who && g.at.equals(seated[i].at),
+          (g, i) =>
+            g.who === seated[i].who &&
+            g.at.equals(seated[i].at) &&
+            g.indoors.every((v, k) => v === seated[i].indoors[k]),
         );
       if (!same) {
         seated = next;

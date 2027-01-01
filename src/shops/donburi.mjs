@@ -220,6 +220,14 @@ function egg(g, x, y, z, a) {
       g.face(prev[0], prev[k - 1], prev[k], null, MAT.sauce, 0xff6600);
   });
 }
+// A bowl with its broth and nothing else: the rest is in the cook's hands.
+export function broth(g, x, y, z, variant) {
+  const light = variant % 3 === 1;
+  g.at(x, y, z, 0, () => {
+    donburi(g, 0, 0, 0, light ? 0x35485d : bone, light ? 0xd29337 : red, true);
+    disk(g, 0, 0.086, 0, 0.0975, MAT.broth, 0xffe6c6, 36, +light, variant);
+  });
+}
 export function ramen(g, x, y, z, variant, held = false) {
   const light = variant % 3 === 1;
   g.at(x, y, z, 0, () => {
