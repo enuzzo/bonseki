@@ -186,7 +186,7 @@ export function populate({
   // Bare rock comes after houses and roads, which were laid on the ground as it
   // was modelled, and before everything that grows, which stands on the rock.
   const rock = (rockOf(s)?.scan ? clad : cliff)(s, surfaceAt, blocked, (x, z) =>
-    inMouth(s.railway, x, z),
+    inMouth(s.railway, x, z, 1.4),
   );
   if (rock.mesh) surfaceAt = rock.stand;
   if (rock.tops) breakers(rock.tops, grid, terrain, s.level, p);

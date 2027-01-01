@@ -23,6 +23,7 @@ import { lampLit, lampUniforms, setLamps } from "./lamps.js";
 import { rockFace } from "./rock-face.js";
 import { foliage } from "../plants/scrub.js";
 import { showProps } from "../props/props.js";
+import { littleTrain } from "../props/train.js";
 import { swimmers } from "../life/waterlife";
 import { annualFall } from "../plants/petals";
 import { snowfall } from "../weather/snowfall";
@@ -1335,6 +1336,7 @@ export function oceanLab(
   const thicket = foliage(scene, un, dress, redraw, "scrub");
   const ivy = foliage(scene, un, dress, redraw, "ivy");
   const belongings = showProps(scene, un, dress, redraw);
+  const train = littleTrain(scene, un, belongings.kit, redraw);
   const boundsOf = (g) => {
     if (!g.boundingBox) g.computeBoundingBox();
     return [...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray()];
@@ -1462,6 +1464,7 @@ export function oceanLab(
     canvas.dataset.scrub = String(thicket.set(plants));
     canvas.dataset.ivy = String(ivy.set(strands));
     canvas.dataset.props = String(belongings.set(things));
+    train.set(s.railway);
     canvas.dataset.lamps = String(setLamps(un, lamps));
     canvas.dataset.rock = String((cliff?.mesh?.index.length ?? 0) / 3);
     grove++;
@@ -1737,6 +1740,11 @@ export function oceanLab(
         "garden",
         "houses",
         "paths",
+        "stairs",
+        "railway",
+        "slipway",
+        "quays",
+        "things",
         "treeKind",
         "treeSize",
         "sway",
@@ -2635,6 +2643,7 @@ export function oceanLab(
     const wind = liveFoliage && props.visible && un.airForce.value;
     canopy.select(camera, grove, dirty, props.visible);
     if (props.visible) belongings.select(camera);
+    train.advance(Math.max(0, dt), !reveal && props.visible);
     if (dirty) {
       verge.select(camera, props.visible && !sculpting());
       // verge has already updated the view matrix.
@@ -2969,6 +2978,7 @@ export function oceanLab(
         for (let i = 0; i < frames; i++, clock += 1000 / 60) frame(clock);
       },
       resume: visibility,
+      train: train.at,
     };
   }
   return api;

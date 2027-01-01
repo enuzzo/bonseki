@@ -2,6 +2,8 @@
 // a cove where the railway comes into the open, a headland with low rocks at its
 // foot, a stream that is now a lane, a harbour a few boats wide, and a ramp of
 // rock on its right that ends over the sea. Metres, the sea towards +z.
+import { alongLine, fromLine } from "../streets/railway.mjs";
+
 const { abs, hypot, max, min } = Math;
 
 const ease = (a, b, v) => {
@@ -148,15 +150,30 @@ export function harbour(s, x, z, noise) {
     min(hill, crest(x)) + rough * ease(8, 14, deep),
     bluff(cliff(x) + wander - z),
   );
-  // Behind the arches, a beach at the head of the cove.
-  if (x > -37.6 && x < -12.4)
-    y = min(
-      y,
-      z > -16
-        ? -2.2 + 0.55 * max(0, -z - 5)
-        : 14.6 +
-            1.05 * max(0, -z - 29.5) * (1 + 0.3 * noise(x * 0.2, 4, s.seed)),
-    );
+  // Behind the arches, a beach at the head of the cove. The cove opens straight
+  // to the sea, whichever way the line over it turns.
+  const line = s.railway;
+  if (line) {
+    const [u, v] = alongLine(line, x, z),
+      back = line.front - v,
+      [west] = fromLine(line, line.from, line.front),
+      [east] = fromLine(line, line.to, line.front);
+    if (
+      back > 0
+        ? u > line.from - 0.1 && u < line.to + 0.4
+        : x > west - 0.1 && x < east + 0.4
+    )
+      y = min(
+        y,
+        back < line.front - line.back - 1.5
+          ? -2.2 + 0.55 * max(0, back - 4)
+          : line.y +
+              1 +
+              1.05 *
+                max(0, back - (line.front - line.back) - 8.5) *
+                (1 + 0.3 * noise(x * 0.2, 4, s.seed)),
+      );
+  }
   // Above the cliffs the hill was cut into steps for the vines.
   y = terraced(y, 15.5, noise(x * 0.16, z * 0.16, s.seed + 12));
   // Low rocks, good to lie on.

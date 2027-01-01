@@ -44,6 +44,11 @@ them; the ground is `src/land/harbour.mjs`. The line, the slipway and the terrac
 (`src/streets/railway.mjs`, `slipway.mjs`, `quay.mjs`): the ground makes room for them, and opens where the train goes
 underground. `things` in a state sets single objects down by hand (`src/props/things.mjs`).
 
+Its train is a small one, and it moves (enuzzo, 2027-01-01: "better something charming than something hyper-realistic", size and
+shape are ours). The line is built at 0.64 (`size`), turned into the hill (`turn`), and comes out again beside the tables of the
+belvedere (`far`); `src/streets/shuttle.mjs` is its timetable, `src/props/train.js` draws it over the picture of the village,
+which is not redrawn. No house may stand in its way: `tests/unit/shuttle-test.mjs` walks the whole line.
+
 Its house is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones
 studied in the payload; enuzzo asked for it (2026-12-31) because the glass octagon of Partington Point looked like a hut. The water
 is traced ray by ray inside its box (`src/buildings/pool.js`) and is drawn in every frame, on layer 1; the rock under and

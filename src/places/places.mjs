@@ -193,8 +193,8 @@ export const places = [
   place(
     "riomaggiore",
     "Riomaggiore",
-    [40, 24, 86],
-    [10, 13, -4],
+    [44, 28, 92],
+    [13, 11, -4],
     [13, 11, -2],
     riomaggiore(),
   ),

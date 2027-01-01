@@ -427,23 +427,29 @@ export function showProps(scene, un, dress, repaint) {
     }
   }
 
+  // The photographs and the shapes of a set, for whoever draws them elsewhere.
+  function ask(name) {
+    known[name] ??= {
+      asked: fetchSet(name).then((kit) => {
+        known[name].ready = kit;
+        draw();
+        repaint?.();
+        return kit;
+      }),
+    };
+    return known[name].asked;
+  }
+
   return {
     select,
+    kit: ask,
     set(list) {
       current = list ?? null;
       const wanted = new Set();
       for (let i = 0; i < (current?.length ?? 0); i += STRIDE)
         wanted.add(thing(current[i]).set);
       for (const name of wanted)
-        known[name] ??= {
-          asked: fetchSet(name)
-            .then((kit) => {
-              known[name].ready = kit;
-              draw();
-              repaint?.();
-            })
-            .catch((e) => console.warn("Oggetti non caricati", name, e)),
-        };
+        ask(name).catch((e) => console.warn("Oggetti non caricati", name, e));
       draw();
       return (current?.length ?? 0) / STRIDE;
     },

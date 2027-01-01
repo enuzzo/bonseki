@@ -53,8 +53,8 @@ const houses = () => {
     house(33.8, -10.8, -90, 5, 8, 5, sand, SLATE, 1),
     house(33.8, -6, -90, 4.5, 8, 5, rose, FLAT, 2),
     house(33.8, -1.5, -90, 4.5, 8, 5, cream, SLATE, 1),
-    house(36.9, 3, -90, 4.5, 8, 4, coral, FLAT, 2),
-    house(37.2, 8.3, -90, 6, 8, 3, straw, SLATE, 1),
+    house(36.3, 3, -90, 4.5, 7, 4, coral, FLAT, 2),
+    house(36.4, 8.3, -90, 6, 7, 3, straw, SLATE, 1),
     // The hill behind the red house, over the tunnel.
     house(3.4, 0, 70, 5, 6, 3, sand, SLATE, 1),
     house(4.6, -6.6, 60, 6, 6.5, 4, cream, FLAT, 1),
@@ -70,12 +70,11 @@ const houses = () => {
     house(10, -37, 15, 6.5, 7, 4, cream, SLATE, 1),
     // The other side.
     house(33, -19.5, -30, 6, 7, 4, orange, SLATE, 1),
-    house(39.6, -18, -35, 6, 7, 4, straw, FLAT, 1),
     house(37, -28.5, -25, 6, 7, 4, rose, SLATE, 2),
     house(28, -29.5, -10, 5.5, 7, 4, yellow, TILES, 1),
     house(36, -37.5, -15, 6.5, 7, 3, cream, SLATE, 1),
     // The station, and the house on the pier before the tunnel.
-    house(-23.5, -25.3, 0, 13, 8, 2, pink, SLATE, 3),
+    house(-30.4, -24.3, 36, 11, 6, 2, pink, SLATE, 3),
   ];
 };
 const wall = (foot, top = 0, rail = 0, arches = [], deep = 4) => ({
@@ -159,8 +158,8 @@ const quays = [
   {
     at: [
       [34.2, 9.6, 21.5],
-      [44.7, 9.6, 23.5],
-      [44.7, 9.6, 11.4],
+      [40.4, 9.6, 22.7],
+      [40.4, 9.6, 11.4],
       [31.2, 9.6, 11.4],
     ],
     walls: [wall(-1, 2, 1), null, null, wall(0, 2, 1)],
@@ -238,15 +237,15 @@ const things = [
   // Agaves behind the brick parapet.
   ["agave_attenuata", 32.2, 13.9, 0, 0, 1.2],
   ["agave_attenuata", 33.4, 16.6, 120, 0, 1.4],
-  ["terracotta_pots_a", 44, 13.4, 0],
-  ["terracotta_pots_a", 42.4, 13.2, 40],
+  ["terracotta_pots_a", 39.6, 12.6, 0],
+  ["terracotta_pots_a", 37.8, 12.4, 40],
   // The bar over the harbour.
-  ["umbrella", 35.6, 16, 0],
-  ["umbrella", 38.8, 16.8, 20],
-  ["umbrella", 42, 17.6, 40],
-  ["cafe_table", 35.7, 16.9, 30],
-  ["cafe_table", 38.7, 17.7, 80],
-  ["cafe_table", 41.8, 18.5, 10],
+  ["umbrella", 35, 15.4, 0],
+  ["umbrella", 38, 16.4, 20],
+  ["umbrella", 36.4, 19.4, 40],
+  ["cafe_table", 35.1, 16.3, 30],
+  ["cafe_table", 37.9, 17.3, 80],
+  ["cafe_table", 36.3, 20.2, 10],
 ];
 
 export const riomaggiore = () => ({
@@ -280,19 +279,40 @@ export const riomaggiore = () => ({
   stairs,
   things,
   slipway: { top: [20.1, 3.6, 0.8], toe: [16.9, -1.4, 20], width: 6 },
+  // A small line, smaller than the real one: it comes out of the rock into the
+  // cove, goes under the high houses, and ends beside the tables of the belvedere.
   railway: {
-    y: 13.6,
-    from: -37.5,
-    to: -12.8,
-    front: -1,
+    y: 10.5,
+    size: 0.64,
+    turn: 36,
+    from: -37.35,
+    to: -12.65,
+    front: -10.8,
     back: -21,
     foot: -3,
-    tracks: [-6.2, -10.2],
+    tracks: [-14],
     arches: [
-      [-22, 6.6, 3.2],
-      [-34.2, 1.9, 5.5],
+      [-21.9, 5.8, 3.2],
+      [-34, 1.8, 5],
     ],
-    bore: [8, 11],
-    train: [0, -33, 1],
+    bore: [6, 11],
+    far: {
+      y: 8.95,
+      size: 0.64,
+      turn: 90,
+      halt: 1,
+      from: 20.6,
+      to: 63.6,
+      front: 2.1,
+      back: -2.65,
+      foot: -2,
+      tracks: [-0.5],
+      arches: [
+        [24.4, 2.2, 3.4],
+        [30.2, 2.2, 3.4],
+        [36, 2.2, 3.4],
+      ],
+      bore: [0, 9],
+    },
   },
 });

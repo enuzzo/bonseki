@@ -3,7 +3,7 @@ import { initial, springLimit } from "./setup.mjs";
 import { distances, pitches, plate, sides } from "../land/plate.mjs";
 import { home } from "../streets/lot.mjs";
 import { stairLimit } from "../streets/stairs.mjs";
-import { archLimit } from "../streets/railway.mjs";
+import { archLimit, fromLine } from "../streets/railway.mjs";
 import { quayLimit } from "../streets/quay.mjs";
 import { kindOf } from "../props/props.mjs";
 import { hues } from "../props/things.mjs";
@@ -182,9 +182,13 @@ function flight(f, p) {
     points,
   };
 }
-function railway(f, p) {
+function railway(f, p, far = false) {
   check(object(f), "ferrovia");
-  const of = (v, half) => within(v, half, "ferrovia");
+  const of = (v, half) =>
+      f.turn
+        ? number(v, -2 * half, 2 * half, "ferrovia")
+        : within(v, half, "ferrovia"),
+    size = number(f.size ?? 1, 0.4, 1, "ferrovia");
   const line = {
     y: number(f.y, 1, 60, "ferrovia"),
     from: of(f.from, p.hx),
@@ -204,13 +208,27 @@ function railway(f, p) {
   };
   check(line.to - line.from >= 10 && line.tracks.length, "ferrovia");
   for (const z of line.tracks)
-    check(z < line.front - 3 && z > line.back + 3, "ferrovia");
+    check(z < line.front - 2 * size && z > line.back + 2 * size, "ferrovia");
   for (const [x, half, spring] of line.arches)
     check(
       x - half > line.from && x + half < line.to && spring + half < line.y,
       "ferrovia",
     );
-  if (f.bore) line.bore = tuple(f.bore, 2, 2, 400, "ferrovia");
+  if (size !== 1) line.size = size;
+  if (f.halt) line.halt = 1;
+  if (f.coat) line.coat = number(f.coat, 0, 3, "ferrovia", true);
+  if (f.bore) line.bore = tuple(f.bore, 2, 0, 400, "ferrovia");
+  if (f.turn) {
+    line.turn = number(f.turn, -180, 180, "ferrovia");
+    // A turned line says how long its tunnels are, and its corners are on the plate.
+    check(line.bore, "ferrovia");
+    for (const x of [line.from, line.to])
+      for (const z of [line.front, line.back]) {
+        const [a, b] = fromLine(line, x, z);
+        within(a, p.hx, "ferrovia");
+        within(b, p.hz, "ferrovia");
+      }
+  }
   if (f.train) {
     check(Array.isArray(f.train) && f.train.length === 3, "ferrovia");
     line.train = [
@@ -218,6 +236,10 @@ function railway(f, p) {
       of(f.train[1], p.hx),
       number(f.train[2], 0, 1, "ferrovia", true),
     ];
+  }
+  if (f.far) {
+    check(!far, "ferrovia");
+    line.far = railway(f.far, p, true);
   }
   return line;
 }
