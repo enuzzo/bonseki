@@ -7,6 +7,7 @@ import { MAT } from "./joinery.mjs";
 import { rooms, scatter } from "./rooms.mjs";
 import { frame } from "../streets/lot.mjs";
 import { dimensionsOf } from "../streets/stature.mjs";
+import { AWAKE, awake } from "../props/things.mjs";
 const { PI, abs, ceil, cos, floor, hypot, max, min, round, sin, tan } = Math;
 
 // Read on photographs of the village in an even light.
@@ -411,7 +412,8 @@ export function riviera(g, h, site) {
     const leaves = ["a", "b", "c", "a", "d", "b", "e", "d"],
       brown = h.trim !== 4 && dice(197) < 0.16,
       shut = leaves[floor(8 * (o.k < 0.35 ? o.k / 0.35 : (o.k - 0.35) / 0.65))],
-      kind = o.kind === "balcony" && shut === "e" ? "d" : shut;
+      kind = o.kind === "balcony" && shut === "e" ? "d" : shut,
+      flung = kind === "d" || kind === "e";
     g.object(
       (brown && "abc".includes(kind) ? "persiana_brown_" : "persiana_") +
         (brown && "bc".includes(kind) ? "a" : kind),
@@ -420,9 +422,9 @@ export function riviera(g, h, site) {
       deep,
       0,
       scale,
-      chance,
+      flung && awake(home?.[o.j]?.seed ?? chance) ? AWAKE + chance : chance,
     );
-    if (kind === "d" || kind === "e") {
+    if (flung) {
       // The room behind shows between the bars of the casement.
       const e = 0.35 * scale,
         zz = deep - 0.17 * scale;

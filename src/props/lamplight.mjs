@@ -19,6 +19,10 @@ const kinds = {
   porch: { reach: 5, hue: [1, 0.62, 0.3], power: 1.1 },
   // On a pole beside the line, whiter.
   platform: { reach: 7, hue: [1, 0.74, 0.44], power: 3.5 },
+  // Under the coping of a harbour wall, raking the rocks and the slipway: white.
+  flood: { reach: 9.9, hue: [0.95, 0.98, 0.86], power: 6.5 },
+  // A string of bulbs over the tables of a terrace, as one light.
+  festoon: { reach: 7.5, hue: [1, 0.69, 0.4], power: 2.6 },
   // A bulb inside a cellar that opens on the quay.
   cellar: { reach: 5, hue: [1, 0.72, 0.36], power: 3 },
 };

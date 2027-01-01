@@ -110,7 +110,8 @@ export function growScrub(s, height, barren, blocked, foot) {
         h * scale * (0.85 + 0.3 * rand(12)),
         -min(0.7, max(-0.7, 0.45 * ex)) + 0.1 * cos(turn),
         -min(0.7, max(-0.7, 0.45 * ez)) + 0.1 * sin(turn),
-        kind + 0.999 * rand(13),
+        // What lives on bare rock is grey with salt: the dark end of the shades.
+        kind + (cracked && lush ? 0.2 : 0.999) * rand(13),
       );
       if (kind !== 6) foot(x, z, 0.12 + 0.75 * wideness, 0.62);
     }

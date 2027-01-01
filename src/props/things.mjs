@@ -18,7 +18,13 @@ export const hues = [
   [0.74, 0.76, 0.78],
   // Leaves that a dry summer has dulled.
   [0.8, 0.7, 0.72],
+  // An open window with somebody at home: its curtains glow after dark.
+  [1, 1, 1.05],
 ];
+export const AWAKE = hues.length - 1;
+// Which of the windows that stand open are lit, by the number of the room behind
+// (the shader of the rooms, buildings/rooms.js, follows the same rule).
+export const awake = (seed) => seed > 0.26 && seed < 0.72;
 
 export function loose(s, ground, shade) {
   const slip = s.slipway,

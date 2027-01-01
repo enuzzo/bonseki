@@ -69,11 +69,19 @@ front of a door has an iron rail (`rail` of a wall in `quays`). The hill is roug
   whole line, so no house can stand in its way. `things` sets single objects down by hand (`src/props/things.mjs`).
 - Its evening is the blue hour: `twilight` in the state (`blueHour` in `src/render/daylight.mjs`) keeps the sky blue while the lamps
   burn, and `other` lets the wind drop, so that the water holds the lights. Hand lanterns (`lantern_a`), platform lamps and the
-  cellars behind the arches give real light: 39 lamps of the 40 the shader takes, so a new one has to replace another.
+  cellars behind the arches give real light: 43 lamps of the 48 the shader takes (`most` in `lamps.js`).
   Photographs in `traguardi/riomaggiore-notte/`.
 - Walls and cement of a harbour are dirty (enuzzo, 2027-01-01: "a little too clean to be credible"): mended stones, patches of
   render, runs from the coping, weed at the water line, all in `src/buildings/village.js`; bushes in the cracks are
   `src/plants/crevices.mjs`.
+- After dark the lanes give back their light: a lamp of a street (reach over 10 m) also lights the fronts from below, faintly and less red
+  than itself (`src/render/lamps.js`), or roofs float in the dark. Raised above .2 it drowns the blue. Two white floodlights rake the
+  wall under the red house, as in the photographs; a window with somebody home glows through its curtains (`awake` in `things.mjs`).
+- A scan seen from a metre is read a second time, five times smaller, and fades into the first with distance
+  (`src/render/scanned-rock.js`). Ochre and lichen come from broad noise: small spots look like a leopard.
+- Blocks of a breakwater are checked: none hangs in the air (`breakwater-test`).
+- Stone pines (set `stonepines`) are cushions of short sprays that point outwards, each card with its front away from the heart. Cards
+  wrapped round a cushion look like boxes, and a card turned the wrong way is black. The table of a bar is the set `trattoria`.
 - Boats and gear (sets `boats` and `quayside`) are worn like the walls, and no two boats that lie side by side are alike: `ashore`
   in the place puts one on its cradles. What floats needs its outline in `src/water/hulls.mjs`, or the sea is drawn inside it.
 - What people leave at their doors (set `doorstep`) is the table `doorsteps` of the place: house, thing, metres along its front and out from
@@ -221,7 +229,7 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   `/src/air/bench.html` on the development server. Photographs and what they teach: `$PAYLOAD_DIR/vapore/`.
 - A paper lantern is a volume, not a disc: brightest where the paper faces the eye, with its bamboo dark against the light
   (`paperLamp` in `props.js`).
-- `src/render/lamps.js` holds the small lamps (spots, lanterns, fires), each with a place in space, forty at most.
+- `src/render/lamps.js` holds the small lamps (spots, lanterns, fires), each with a place in space, forty-eight at most.
 
 ## Goals for later
 

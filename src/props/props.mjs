@@ -402,6 +402,24 @@ export const sets = {
     "vine_row_far_a",
     "vine_row_far_b",
   ],
+  stonepines: [
+    "stone_pine_a",
+    "stone_pine_b",
+    "stone_pine_c",
+    "stone_pine_far_a",
+    "stone_pine_far_b",
+    "stone_pine_far_c",
+  ],
+  trattoria: [
+    "festoon_a",
+    "festoon_pole_a",
+    "olive_pot_a",
+    "trattoria_parasol_a",
+    "trattoria_parasol_b",
+    "trattoria_table_a",
+    "trattoria_table_b",
+    "trattoria_table_c",
+  ],
   washing: [
     "wash_line_a",
     "wash_line_b",
@@ -711,7 +729,9 @@ const at = (world, x, y, z) => {
 const flames = {
   lantern_a: { kind: "street", up: -0.15, out: 1.05 },
   street_lamp_a: { kind: "sodium", up: 6.85, out: 1.5 },
-  wall_lamp_a: { kind: "porch", up: 0, out: 0.16 },
+  // The same one, larger, is the floodlight of a harbour.
+  wall_lamp_a: { kind: "porch", up: 0, out: 0.16, large: "flood" },
+  festoon_a: { kind: "festoon", up: 2.2, out: 0 },
   candle_lantern_a: { kind: "lantern", up: 0.2, out: 0 },
   platform_lamp: { kind: "platform", up: 2.9, out: 0.3 },
 };
@@ -737,9 +757,11 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
     const lamp = flames[thing[0]];
     if (!lamp) continue;
     const [, x, y, z, turn, scale = 1] = thing,
-      { kind, up, out } = lamp;
+      flood = lamp.large && scale > 1.2,
+      { kind, up } = lamp,
+      out = flood ? 0.75 : lamp.out;
     light.put(
-      kind,
+      flood ? lamp.large : kind,
       x + scale * out * Math.sin(turn),
       y + scale * up,
       z + scale * out * Math.cos(turn),

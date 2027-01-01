@@ -146,6 +146,8 @@ const looks = {
         vec3 leafColour=frond.rgb*mix(vec3(.5,.62,.56),vec3(.92,.8,.58),smoothstep(.3,.75,patchy))*(.6+.4*leafTone);
         float straw=step(5.5,leafKind)*step(leafKind,6.5);
         leafColour=mix(leafColour,dot(frond.rgb,vec3(.35,.5,.15))*vec3(1.5,1.16,.56),straw*(.45+.5*leafTone));
+        // Samphire and the like, on bare rock: fleshy, grey with salt.
+        leafColour=mix(leafColour,dot(frond.rgb,vec3(.3,.5,.2))*vec3(.78,.84,.6),.72*(1.-smoothstep(.2,.24,leafTone))*(1.-straw));
         float inner=mix(.24,1.,smoothstep(.12,.9,leafDeep));`,
   },
   ivy: {

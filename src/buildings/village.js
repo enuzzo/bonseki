@@ -417,6 +417,15 @@ if(village){
     float scale=smoothstep(.12,.2,broad.y+.16*pat.g+.22*low+.34*poor-.33);
     diffuseColor.rgb=mix(diffuseColor.rgb,ground*torn.rgb,.85*scale);
     lean=mix(lean,lift,scale);
+    // The picture of a wall has a texel every five millimetres; from a metre away
+    // the sand of the lime and its hair cracks take over.
+    if(w<.006){
+      vec2 sand;
+      vec4 lime=skinOf(cut*3.7+key,0,broad.x+.5,sand);
+      float close=1.-smoothstep(.002,.006,w);
+      diffuseColor.rgb*=mix(vec3(1.),lime.rgb,.8*close);
+      lean+=.45*close*sand;
+    }
     // Bare: old lime, render, and the stones of the wall.
     // The picture only says where; plaster breaks along its own grain, also where
     // a better kept stretch of wall begins.
@@ -442,12 +451,12 @@ if(village){
       float crumb=.6*texture2D(patina,cut*.21,2.).r+.4*texture2D(patina,cut*.045,1.).g-.5;
       diffuseColor.rgb*=mix(vec3(.88,.95,1.02),vec3(1.14,1.02,.86),smoothstep(-.3,.3,slow.g+.5*mid.b))*(1.+.5*slow.r);
       // Render thrown over the worst stretches, and lost again at its edges.
-      float thrown=slow.b+.4*mid.r+.6*crumb-.14,thin=max(.03,1.2*fwidth(thrown));
+      float thrown=slow.b+.4*mid.r+.38*crumb-.14,thin=max(.055,1.2*fwidth(thrown));
       float coat=smoothstep(-thin,thin,thrown);
       vec2 trowel;
       vec4 mortar=skinOf(cut,32,broad.y+.5,trowel);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.395,.33)*mortar.rgb*(1.+.8*mid.g),.8*coat);
-      lean=mix(lean,trowel,coat)-.006*vec2(dFdx(coat),dFdy(coat));
+      lean=mix(lean,trowel,coat)-.0022*vec2(dFdx(coat),dFdy(coat));
       // Runs of soot and rust under the coping; damp and weed near the water.
       vec4 past=stains(vec2(cut.x,clamp(1.-up/13.,.12,1.)));
       diffuseColor.rgb*=mix(vec3(1.),past.rgb,.12+.6*smoothstep(-.06,.22,slow.g-.5*slow.r));

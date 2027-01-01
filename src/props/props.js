@@ -85,6 +85,10 @@ import railwayColour from "./railway-colour.webp";
 import railwayRelief from "./railway-relief.webp";
 import roofsColour from "./roofs-colour.webp";
 import roofsRelief from "./roofs-relief.webp";
+import stonepinesColour from "./stonepines-colour.webp";
+import stonepinesRelief from "./stonepines-relief.webp";
+import trattoriaColour from "./trattoria-colour.webp";
+import trattoriaRelief from "./trattoria-relief.webp";
 import treesColour from "./trees-colour.webp";
 import treesRelief from "./trees-relief.webp";
 import washingColour from "./washing-colour.webp";
@@ -262,6 +266,22 @@ const files = {
     relief: roofsRelief,
     cut: true,
   },
+  stonepines: {
+    shapes: new URL("./stonepines.bin", import.meta.url),
+    colour: stonepinesColour,
+    relief: stonepinesRelief,
+    leaves: true,
+    near: 60,
+  },
+  trattoria: {
+    shapes: new URL("./trattoria.bin", import.meta.url),
+    colour: trattoriaColour,
+    relief: trattoriaRelief,
+    cut: true,
+    // The string of bulbs and the candles.
+    lamps: "1.5",
+    glow: "1.,.7,.36",
+  },
   trees: {
     shapes: new URL("./trees.bin", import.meta.url),
     colour: treesColour,
@@ -296,6 +316,8 @@ const files = {
     near: 30,
     // The bulb of the street lantern.
     lamps: "1.1",
+    // White cloth in the atlas: the curtains of whoever is at home.
+    cloth: [0.203, 0.602, 0.304, 1],
   },
   winterhouse: {
     shapes: new URL("./winterhouse.bin", import.meta.url),
@@ -383,6 +405,7 @@ export function showProps(scene, un, dress, repaint, prepare) {
         tired: mark,
         glow = "1.,.8,.55",
         mirror,
+        cloth,
         cut = leaves,
       } = f,
       relief = { value: null },
@@ -444,7 +467,7 @@ export function showProps(scene, un, dress, repaint, prepare) {
             f.sea
               ? `float above=propP.y-sea+.22*(fine.r-.5)+.12*sin(propP.x*1.7+propP.z*2.3);
           // A black band that the waves keep wet, weed just below it.
-          diffuseColor.rgb*=mix(vec3(.3,.31,.26),vec3(1.),smoothstep(.02,.6,above));
+          diffuseColor.rgb*=mix(vec3(.3,.31,.26),vec3(1.),smoothstep(.02,.85,above));
           diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.5,1.9,1.2),diffuseColor.rgb,smoothstep(-.9,-.1,above));
           roughnessFactor=mix(.34,roughnessFactor,smoothstep(.05,.5,above));`
               : ""
@@ -515,6 +538,12 @@ export function showProps(scene, un, dress, repaint, prepare) {
             }
             // The glass and the paper of a lamp, lit from inside.
             ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(${glow})*smoothstep(.965,.99,fine.b)*min(paperLit,1.)*rooms*(1.-smoothstep(.05,.84,naturalLight))*1.5;
+            ${
+              cloth
+                ? `vec2 weave=step(vec2(${cloth.slice(0, 2)}),vMapUv)*step(vMapUv,vec2(${cloth.slice(2)}));
+            totalEmissiveRadiance+=weave.x*weave.y*step(1.025*vColor.r,vColor.b)*diffuseColor.rgb*vec3(1.5,.78,.3)*rooms*(1.-smoothstep(.05,.84,naturalLight));`
+                : ""
+            }
           }`,
           );
     };

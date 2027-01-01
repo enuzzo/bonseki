@@ -3,7 +3,7 @@
 // as along the ground. They cost nothing by day, when the loop is not entered.
 import * as T from "three";
 import { LAMP } from "../props/lamplight.mjs";
-export const most = 40;
+export const most = 48;
 
 export function lampUniforms() {
   return {
@@ -89,6 +89,15 @@ export function lampLit(material, un) {
             if(i>=lampCount)break;
             vec3 way=(viewMatrix*vec4(lampAt[i].xyz,1.)).xyz+vViewPosition;
             float far=dot(way,way),reach=lampAt[i].w;
+            // A lamp in a lane lights its own wall, and the wall lights the others: what
+            // comes back is soft, goes far and dies towards the roofs and the sea.
+            if(reach>10.&&i!=keyLamp){
+              float broad=1.-far/(reach*reach*6.);
+              if(broad>0.){
+                float below=dot(way,viewMatrix[1].xyz);
+                gathered+=lampHue[i]*vec3(.85,1.06,1.5)*(.2*broad*broad*(.45+.55*max(0.,dot(normal,way*inversesqrt(far+1e-4))))*(1.-smoothstep(3.,8.,below))/(far*.16+9.));
+              }
+            }
             if(far>reach*reach)continue;
             float fade=1.-far/(reach*reach);
             // Small shades, not points: what faces a little away is lit too.

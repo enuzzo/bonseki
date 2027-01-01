@@ -91,7 +91,7 @@ export function layBeds(s, p, record, under, ceiling, spared) {
       bare[j * nx + i] =
         max(
           bare[j * nx + i],
-          (1 - smooth(3.4, 5.2, q[0] - s.level)) *
+          (1 - smooth(5.6, 7.4, q[0] - s.level)) *
             smooth(-1.4, -0.7, q[0] - s.level),
         ) * (spared ? 1 - spared(x, z) : 1);
       // Above the cliffs there are fields: rock shows only where it is sheer.
@@ -130,9 +130,11 @@ export function layBeds(s, p, record, under, ceiling, spared) {
           group =
             0.62 * groundNoise(m * 0.42, y0 * 0.05, s.seed + 1) +
             0.38 * groundNoise(m * 1.35, row * 7.3, s.seed + 2);
-        return (
+        // Never thinner than this, or the ground shows through the crests.
+        return max(
+          0.2,
           worn * deep * book.relief(m / span / thick, v) +
-          worn * (proud / thick) * (0.4 + 0.46 * group)
+            worn * (proud / thick) * (0.4 + 0.46 * group),
         );
       };
       const out =

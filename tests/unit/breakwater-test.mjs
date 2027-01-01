@@ -26,6 +26,23 @@ for (const [name, x, y, z, , scale, , , luck] of heap) {
 }
 assert.deepEqual(heap, boulders(s, p, ground));
 // The ridge only ever raises the bed, and only where the heap is.
+// No block hangs in the air: below each that stands clear of the water there is
+// another one, or the ground.
+const hanging = heap.filter(([, x, y, z, , scale]) => {
+  const foot = y - 0.45 * scale;
+  return (
+    foot > s.level + 0.15 &&
+    ground(x, z) < foot - 0.6 &&
+    !heap.some(
+      ([, a, b, c, , big]) =>
+        b < y - 0.2 &&
+        b + 0.75 * big > foot - 0.3 &&
+        Math.hypot(a - x, c - z) < 0.75 * (big + scale),
+    )
+  );
+});
+assert.equal(hanging.length, 0, hanging.length + " blocks hang in the air");
+
 const bare = { ...s, breakwater: null };
 for (let x = -p.hx; x < p.hx; x += 3)
   for (let z = -p.hz; z < p.hz; z += 3) {

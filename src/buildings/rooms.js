@@ -239,10 +239,14 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
  float use=office||shop?.5+.4*gloom:.8*early;
  if(flung)use=max(use,.6*step(.45,r.w));
  float lit=litRooms*home*mix(use,1.,night);
+ // By the sea people sit outside: half of the open windows are dark (the rule is awake() in
+ // props/things.mjs).
+ if(flung)lit*=1.-night*step(.72,seed);
  vec4 taste=dice(vec3(seed*389.,layer*3.+1.,room.y*11.));
  vec3 hue=office?mix(vec3(1.,.97,.9),vec3(.9,.99,1.08),r.y):bulb(taste.x,r.y);
  // From one small lamp in a corner to every light in the house.
  float power=taste.y<.22?.3+.2*r.x:taste.y>.86?1.35:.62+.6*r.x*r.x;
+ if(flung)power=mix(power,1.5+.9*r.x,night);
  vec3 lamp=hue*lit*(shop?1.5:office?.95+.35*r.x:power);
  // A screen left on in the dark.
  vec3 glare=(!office&&home<.5&&r.w>.72)?vec3(.16,.3,.62)*(.5+r.x)*night*litRooms:vec3(0.);

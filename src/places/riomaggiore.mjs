@@ -312,6 +312,9 @@ const things = [
   ["lantern_a", 7.55, 5.86, -20, 2.7],
   ["lantern_a", 15.05, 5.55, 70, 3.7],
   ["lantern_a", 34.6, 11.62, 0, 2.5],
+  // Two floodlights under the coping of the terrace, over the rocks and the slip.
+  ["wall_lamp_a", 6.96, 8.36, -20, -0.7, 1.3],
+  ["wall_lamp_a", 10.53, 9.65, -20, -0.7, 1.3],
   // Boats in the lane, side by side, and on the slipway: no two alike.
   ...ashore("boat_blue_a", 23.6, -2, 80),
   ...ashore("boat_cover_b", 24, -4.3, 84),
@@ -326,10 +329,10 @@ const things = [
   ["kayak_heap", 28.5, 3, 90],
   // The street: a boat that found no other place, tables, pots at the doors.
   ...ashore("boat_over_b", 24.6, -14.6, 84),
-  ["bar_umbrella", 24.3, -19.4, 10, 0, 1, 4],
-  ["bar_table", 24.3, -20.4, 50],
-  ["bar_umbrella", 24.2, -23.6, 40, 0, 1, 4],
-  ["bar_table", 24.3, -24.5, 10],
+  ["trattoria_parasol_a", 24.3, -19.3, 80, 0, 0.8],
+  ["trattoria_table_c", 24.4, -20.6, 75],
+  ["trattoria_parasol_a", 24.2, -23.5, 95, 0, 0.8],
+  ["trattoria_table_c", 24.3, -24.8, 100],
   ["pots_wall_b", 27, -18, -90],
   // Where it ends, a door among flowers.
   ["oleander_a", 24, -38.3, 40, 0, 0.8],
@@ -374,18 +377,26 @@ const things = [
   ["agave_attenuata", 32.2, 13.9, 0, 0, 1.2],
   ["agave_attenuata", 33.4, 16.6, 120, 0, 1.4],
   ["pots_wall_a", 39.4, 12.7, 0],
-  ["oleander_a", 33.1, 12.4, 30],
+  ["olive_pot_a", 33.1, 12.5, 30],
   ["oleander_a", 38.9, 14.2, 200, 0, 0.9],
   // Oleanders in tubs, along the houses of the lane.
   ["oleander_a", 23.4, -17.4, 70, 0, 0.85],
   ["oleander_a", 27.3, -25.2, 160, 0, 0.9],
   // The bar over the harbour.
-  ["bar_umbrella", 35, 15.4, 0, 0, 1, 4],
-  ["bar_umbrella", 38, 16.4, 20, 0, 1, 4],
-  ["bar_umbrella", 36.4, 19.4, 40, 0, 1, 4],
-  ["bar_table", 35.1, 16.3, 30],
-  ["bar_table", 37.9, 17.3, 80],
-  ["bar_table", 36.3, 20.2, 10],
+  // Two strings of bulbs from pole to pole, the tables under them, and a parasol
+  // for whoever comes at noon.
+  ["festoon_a", 36.5, 14.9, 0],
+  ["festoon_pole_a", 33.5, 14.9, 0],
+  ["festoon_pole_a", 39.5, 14.9, 180],
+  ["festoon_a", 36.8, 18.5, 2],
+  ["festoon_pole_a", 33.8, 18.6, 0],
+  ["festoon_pole_a", 39.8, 18.4, 180],
+  ["trattoria_table_b", 35.3, 16.7, 20],
+  ["trattoria_table_a", 38, 16.6, -65],
+  ["trattoria_parasol_a", 36.1, 20.3, 12],
+  ["trattoria_table_a", 37.6, 20.3, 100],
+  ["trattoria_parasol_b", 35.4, 12.5, 0],
+  ["olive_pot_a", 39.6, 21.6, 200, 0, 0.9],
 ];
 // What people leave at their doors, by house: [house, thing, metres along its front
 // from the middle, metres out of the wall, lift, turn]. On a lane that climbs, what
@@ -506,7 +517,7 @@ const cove = [
   // Whoever comes back after dark finds a lamp on.
   ["platform_lamp", 2.5, -3.4, TURN, 0, 0.75],
   // Shade and colour around the station.
-  ["umbrella_pine_a", 10.4, -14.2, 40],
+  ["stone_pine_a", 10.4, -14.2, 40],
   ["bright_tree_a", -4.6, -11.6, 10, 0, 0.95],
   ["lemon_tree_a", 7.2, -8.6, 0, 0, 0.9],
   ["lemon_tree_a", -4.3, -8.4, 70, 0, 0.8],
@@ -582,9 +593,14 @@ export const riomaggiore = () => ({
     ...atDoors(houses().map((h) => ({ ...h, x: moved(h.x) }))),
     ...cove,
     // The pines beside the last house, as on the real hill.
-    ["umbrella_pine_a", moved(-12.5), -22, 15, 0, 1.05],
-    ["umbrella_pine_b", moved(-19), -27, 200],
-    ["umbrella_pine_b", moved(74), -18, 80, 0, 0.9],
+    ["stone_pine_a", moved(-12.5), -22, 15, 0, 1.05],
+    ["stone_pine_b", moved(-19), -27, 200],
+    ["stone_pine_c", moved(-14.6), -17.4, 130],
+    ["stone_pine_b", moved(74), -18, 80, 0, 0.9],
+    // And against the sky, where both hills end.
+    ["stone_pine_a", -33.5, -41, 250],
+    ["stone_pine_c", -28, -42.5, 60],
+    ["stone_pine_b", 22.5, -42, 20],
   ],
   slipway: {
     top: [moved(20.1), 3.6, 0.8],
