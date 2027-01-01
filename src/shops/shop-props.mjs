@@ -19,6 +19,8 @@ import {
   meters,
   noren,
   passage,
+  closing,
+  shutter,
 } from "./wall-things.mjs";
 const { min, max, floor, round, sin, cos, PI } = Math;
 const { wood, metal, lining, moss, sign, print, paper } = MAT;
@@ -389,6 +391,8 @@ export {
   meters,
   noren,
   passage,
+  closing,
+  shutter,
   blade,
   disc,
   zinc,

@@ -127,6 +127,8 @@ if(ceiling)kind=14.;
 if(stepped)kind=10.;
 if(wetCap||outdoorCase)kind=7.;
 bool walled=kind>75.5&&kind<80.5;
+// What lies on the floor of a shop, or closes it.
+bool laid=kind>80.5&&kind<84.5;
 vec2 p=faceUV.xy;
 // The grain runs in the plane of the wall. One oblique cut for all of them
 // drew it into diagonal streaks on every wall that faces sideways.
@@ -341,6 +343,7 @@ else if(kind==74.){
 }
 else if(kind==75.){wears=10;cut=faceUV.xy+key*vec2(0.,7.31);}
 else if(walled){wears=int(kind)-62;cut=vec2(faceUV.x,-faceUV.y*(kind==79.?.969:1.));}
+else if(laid){wears=int(kind)-61;cut=vec2(faceUV.x,-faceUV.y);}
 vec2 lean=vec2(0.);
 if(wears>=0){
   vec4 seen=skinOf(cut,wears,darkPat.x+.5,lean);
@@ -375,6 +378,11 @@ if(walled){
     diffuseColor.rgb*=mix(vec3(1.),pow(past.rgb,vec3(1.5)),much);
     shine*=1.+much*(1.-past.a);
   }
+}
+if(laid){
+  // Feet polish the middle of a floor and leave the dust along the walls.
+  shine=(kind==82.?4.2:kind==83.?3.:kind==84.?2.2:1.3)*(.75+.5*darkPat.g+.3*pat.r);
+  diffuseColor.rgb*=.93+.2*darkPat.r+.16*pat.g;
 }
 if(quay){
   // What rain, tide and algae have written on the wall of a canal.
@@ -917,12 +925,12 @@ export function facade(un, commercial = false, dryCourt = false) {
         #else
         outgoingLight+=diffuseColor.rgb*vec3(1.,.51,.196)*.72*bounce*litRooms*(.74+.26*key);
         #endif
-      }else if(daylight<.83&&(kind==1.||kind==14.||kind==19.||kind==20.||kind==0.||kind==17.||kind==2.)){
+      }else if(daylight<.83&&(laid||kind==1.||kind==14.||kind==19.||kind==20.||kind==0.||kind==17.||kind==2.)){
         float warm=1.-smoothstep(.043,.83,daylight);
         float spillGround=texture2D(roomPools,plateUV(houseP.xz)).r;
         float up=smoothstep(.04,.97,n.y);
         float wash=spillGround*(.064+.498*up);
-        float shelter=kind==1.||kind==14.||kind==19.?.037:.012;
+        float shelter=laid||kind==1.||kind==14.||kind==19.?.037:.012;
         outgoingLight+=diffuseColor.rgb*vec3(1.,.451,.146)*warm*litRooms*(shelter+wash);
       }
       // Timber under a slab: lit by the rooms below it and by small lamps let

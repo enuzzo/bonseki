@@ -39,6 +39,8 @@ import {
   meters,
   noren,
   passage,
+  closing,
+  shutter,
 } from "./shop-props.mjs";
 
 import { kitchen } from "./serving.mjs";
@@ -353,6 +355,8 @@ export function storefront(g, h, k, site) {
         label(g, j * L, 1.117, -0.158, L - 0.045, 2.167, 0, exposedGlass);
         if (j !== 0) g.box(j * L, 0.162, -0.147, L, 0.277, 0.073, metal, iron);
       }
+      if ((t === 1 || t === 6) && v % 4 === 0)
+        closing(g, L, 2.3, -0.1, L - 0.05);
       for (const s of [-1, 1])
         g.box(s * L * 0.5, 1.124, -0.132, 0.068, 2.243, 0.094, metal, iron);
       g.box(L * 0.5 - 0.085, 0.991, -0.026, 0.028, 0.602, 0.062, metal, brass);
@@ -439,6 +443,11 @@ export function storefront(g, h, k, site) {
         gasMeter(g, z - s * 0.72, 0.95);
       });
       condenser(g, s * h.d * 0.246, 1.588, 0, 0.78, true);
+      // Behind the open corner of a deep shop: the door of its store, shut.
+      if (h.style !== 1 && h.d > 6.9 && (t === 3 || v % 3))
+        g.isolated(0, () =>
+          shutter(g, s * (3.97 - h.d / 2), 0.02, 1.5, 2.02, v),
+        );
       g.box(
         s * h.d * 0.346,
         1.368,

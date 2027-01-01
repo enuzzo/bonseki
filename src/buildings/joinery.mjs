@@ -86,6 +86,11 @@ export const MAT = {
   corrugated: 78,
   tiled: 79,
   cedar: 80,
+  // Floors of a shop, laid by `floor`, and the slats of a closed one.
+  floorboards: 81,
+  terrazzo: 82,
+  mosaic: 83,
+  slats: 84,
 };
 const { cos, sin, hypot, PI } = Math;
 const cross = (a, b) => [

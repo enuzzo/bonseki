@@ -1,6 +1,7 @@
 import { teaLantern, cottonRail, porchSteps } from "./tea-door.mjs";
 import { shopEditions } from "../shops/editions.mjs";
 import { storefront } from "../shops/shopfront.mjs";
+import { dress } from "../shops/dress.mjs";
 import { lighthouse } from "./faro.mjs";
 import { mansion } from "./mansion.mjs";
 import { skyscraper } from "./skyscraper.mjs";
@@ -78,6 +79,21 @@ function lampion(g, x, y, z, h = 0.44, c = 0xffcb76) {
   // A plain one of ochre paper at a private door.
   g.object("chochin_round", x, y + h * 0.62, z, x, (h * 1.05) / 0.45, 0.4);
 }
+// The floor of a shop, inside its threshold. In squares of half a metre, because
+// each corner takes the light of the lamps above it.
+function shopFloor(g, w, d, [material, colour]) {
+  const m = ceil(w / 0.5),
+    n = ceil(d / 0.5),
+    at = (i, j) => [w * (i / m - 0.5), 0.006, d * (0.5 - j / n)];
+  for (let i = 0; i < m; i++)
+    for (let j = 0; j < n; j++) {
+      const four = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+      g.face(...four, material, colour, {
+        id: 0.5,
+        mapAt: four.map(([x, , z]) => [x, -z]),
+      });
+    }
+}
 // Foundation is inset a few centimetres. The mass seen on a steep bank
 // breaks open into braced piles anchored individually on the rock below.
 function substructure(g, h, site, k, gate) {
@@ -154,6 +170,8 @@ function substructure(g, h, site, k, gate) {
     style === 0 || style === 3 ? stone : deck,
     style === 0 || style === 3 ? 0xc7b99f : k.pine,
   );
+  if (h.shop)
+    g.isolated(0, () => shopFloor(g, w - 0.2, d - 0.2, dress(h).under));
   if (site.dock) {
     // Dock cantilever is carried by two diagonal brackets. A steel
     // ladder dips below the waterline in place of a floating tread.

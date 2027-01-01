@@ -75,13 +75,13 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   map, then `tools/rooms_layers.py`. Pictures and prompts are in `$PAYLOAD_DIR/stanze/`. Homes differ on purpose
   (enuzzo, 2026-12-31): rich and poor, tidy and not, each with its own lamps, some lit by day when it rains.
 - Good textures everywhere are a dogma (enuzzo, 2026-12-31): no surface that a camera can come near stays a plain colour.
-- Surfaces are photographs too: `tools/surfaces.py` makes the twenty layers of `src/render/surfaces/` from the pictures
+- Surfaces are photographs too: `tools/surfaces.py` makes the twenty-four layers of `src/render/surfaces/` from the pictures
   and scans in `$PAYLOAD_DIR/materia/`. They carry only what departs from the average, so the colour still comes from the
-  place. All live in one array: a new layer costs memory, never a texture unit. Thirty-one scans already chosen for Tokyo,
+  place. All live in one array: a new layer costs memory, never a texture unit. Twenty-seven scans already chosen for Tokyo,
   the desert, the river village and Liguria wait in `materia/libreria/`.
 - A wall is set with `g.wall`: it knows its foot and its top, so rain runs from the coping and damp climbs from the street.
   Every shop is dressed for its trade in `src/shops/dress.mjs` (enuzzo, 2026-12-31: "each one is special"): boards, iron,
-  stucco or glazed tiles outside, cedar inside wherever people sit and eat.
+  stucco or glazed tiles outside, cedar inside wherever people sit and eat, and a floor of its own (`under`).
 - Behind the model stands a photographed horizon, out of focus (`src/render/backdrop.js`; pictures in `$PAYLOAD_DIR/cieli/`,
   made by `tools/skies.py`). A sky with a sun in it is turned until that sun stands where ours does. Glass and water mirror it through a uniform array, because their shaders have no free
   texture unit: count the samplers before adding one, the limit is 16.

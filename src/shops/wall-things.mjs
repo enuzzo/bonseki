@@ -264,6 +264,41 @@ export function awning(g, colour, x, y, z, w) {
   for (const i of [0, n]) g.object("awning_end", ...at(i), 0, 1, 0.5);
 }
 
+// A rolling shutter pulled down for the night, in its guides, under the box it
+// rolls into. y is the pavement, x the middle.
+const painted = [0x8fa0a8, 0xb9ad90, 0x6f8f83, 0x9a8f8a];
+export function shutter(g, x, y, w, h, variant) {
+  const { metal, slats } = MAT,
+    colour = painted[variant % painted.length],
+    shift = variant * 0.37;
+  g.box(x, y + h / 2, 0.02, w, h, 0.03, slats, colour, 1, ([u, v]) => [
+    u + shift,
+    v + shift,
+  ]);
+  for (const s of [-1, 1])
+    g.box(
+      x + s * (w / 2 + 0.02),
+      y + h / 2,
+      0.035,
+      0.06,
+      h,
+      0.07,
+      metal,
+      0x6d6f6e,
+    );
+  g.box(x, y + h + 0.12, 0.09, w + 0.14, 0.26, 0.2, metal, colour);
+  g.box(x, y + 0.04, 0.045, w, 0.075, 0.035, metal, 0x85898a);
+  // The handle and the lock that holds it to the ground.
+  g.box(x, y + 0.42, 0.045, 0.14, 0.03, 0.022, metal, 0x3c3e40);
+  g.box(x, y + 0.1, 0.07, 0.07, 0.05, 0.03, metal, 0x9a8750);
+}
+// The same, half lowered over a window: the shop closes soon.
+export function closing(g, x, y, z, w) {
+  const n = Math.max(1, Math.round(w)),
+    at = (i) => [x + w * (i / n - 0.5), y, z];
+  for (let i = 0; i < n; i++) g.bay("shutter", at(i), at(i + 1), 1);
+}
+
 // A dyed cloth stretched from the eave to a bamboo pole on the pavement.
 export function banner(g, x, y, z) {
   g.object("banner_long", x, y + 2.18, z, 0, 1, g.random());

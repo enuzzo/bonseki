@@ -23,6 +23,8 @@ SCANS = "wood_textured_concrete wood_planks_grey sakura_bark".split()
 WALLS = "white_stucco_02 japanese_wooden_wall corrugated_iron_02".split()
 BOARDS = ["japanese_cedar_planks"]
 GROUND = ["concrete_pavement_02"]
+# Floors of the shops and the shutter of a closed one, with how much of their own colour they keep.
+FLOORS = {"old_wooden_floor_03": 1, "terrazzo_tiles": 1, "rounded_square_tiled_wall": 0.25, "painted_metal_shutter": 1}
 SIDE = 1024
 BAND = 0.2  # how much of the picture is spent on closing it
 
@@ -80,9 +82,14 @@ def sheet(path):
 
 
 def scanned(folder, name, hue=1):
-    if not (folder / f"{name}-diffuse.jpg").exists():
-        folder = folder / "scansioni"
-    c = Image.open(folder / f"{name}-diffuse.jpg").convert("RGB").resize((SIDE, SIDE), Image.LANCZOS)
+    places = [folder, folder / "scansioni"]
+    found = next((p for p in places if (p / f"{name}-diffuse.jpg").exists()), None)
+    if found:
+        colour, height = found / f"{name}-diffuse.jpg", found / f"{name}-displacement.jpg"
+    else:
+        found = folder / "libreria/scelte" / name
+        colour, height = found / f"{name}_diff_2k.jpg", found / f"{name}_disp_2k.jpg"
+    c = Image.open(colour).convert("RGB").resize((SIDE, SIDE), Image.LANCZOS)
     lit = np.log((np.asarray(c, float) / 255) ** 2.2 + 0.004)
     # Only the broadest shade goes: streaks and stains are what a scan is for.
     lit -= soften(lit, SIDE / 5)
@@ -90,7 +97,7 @@ def scanned(folder, name, hue=1):
     lit = grey[..., None] + hue * (lit - grey[..., None])
     ratio = np.exp(np.clip(lit, -1.6, 0.69))
     ratio /= ratio.mean((0, 1))
-    h = Image.open(folder / f"{name}-displacement.jpg").convert("F").resize((SIDE, SIDE), Image.LANCZOS)
+    h = Image.open(height).convert("F").resize((SIDE, SIDE), Image.LANCZOS)
     h = np.asarray(h, float)[..., None]
     h = (h - soften(h, SIDE / 14))[..., 0]
     relief = 0.5 + 0.5 * np.tanh(h / (3 * h.std()))
@@ -200,6 +207,7 @@ def main(folder, out="src/render/surfaces"):
     pairs.append(tiles(Path(folder) / "piastrelle.png"))
     pairs += [scanned(Path(folder), n, 0.4) for n in BOARDS]
     pairs += [scanned(Path(folder), n) for n in GROUND]
+    pairs += [scanned(Path(folder), n, hue) for n, hue in FLOORS.items()]
     # Two columns, read downwards: a WebP ends at 16383 pixels.
     if len(pairs) % 2:
         pairs.append([np.full_like(p, 128) for p in pairs[0]])
