@@ -83,6 +83,8 @@ export const initial = {
   stairs: [],
   // A railway between two tunnels, see src/streets/railway.mjs.
   railway: null,
+  // Where boats are pulled out of the water, see src/streets/slipway.mjs.
+  slipway: null,
   template: defaultHome,
   litRooms: 85,
   lanterns: 85,

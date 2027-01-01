@@ -174,6 +174,8 @@ function flight(f, p) {
     width: number(f.width, 0.6, 6, "scala"),
     foot: number(f.foot ?? f.width, 0.6, 12, "scala"),
     lit: number(f.lit ?? 1, 0, 1, "scala", true),
+    // Stone steps of an old village, where others are cast in concrete.
+    ...(f.stone ? { stone: 1 } : {}),
     points,
   };
 }
@@ -214,6 +216,22 @@ function railway(f, p) {
     ];
   }
   return line;
+}
+function slipway(f, p) {
+  check(object(f), "scivolo");
+  const [top, toe] = [f.top, f.toe].map((v) => {
+    check(Array.isArray(v) && v.length === 3, "scivolo");
+    return [
+      within(v[0], p.hx, "scivolo"),
+      number(v[1], -30, 60, "scivolo"),
+      within(v[2], p.hz, "scivolo"),
+    ];
+  });
+  check(
+    Math.hypot(toe[0] - top[0], toe[2] - top[2]) > 2 && top[1] > toe[1],
+    "scivolo",
+  );
+  return { top, toe, width: number(f.width, 1.5, 20, "scivolo") };
 }
 function rock(f, p) {
   check(Array.isArray(f) && f.length === 6, "roccia");
@@ -349,6 +367,7 @@ export function readState(src) {
     flight(f, p),
   );
   out.railway = src.railway ? railway(src.railway, p) : null;
+  out.slipway = src.slipway ? slipway(src.slipway, p) : null;
   let length = 0;
   out.paths = unique(
     list(src.paths ?? [], room(96), "percorsi").map((way) => {

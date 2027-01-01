@@ -639,7 +639,8 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
       light.put("spot", a, max(surfaceAt(a, b), y) + 0.14, b);
     }
   }
-  for (const stair of s.stairs ?? []) dress(stair, surfaceAt, put, light);
+  for (const stair of s.stairs ?? [])
+    if (!stair.stone) dress(stair, surfaceAt, put, light);
   for (const stair of s.stairs ?? [])
     if (stair.lit !== 0)
       for (const p of pieces(stair))

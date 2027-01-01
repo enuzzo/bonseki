@@ -2,6 +2,7 @@ import { plate } from "../land/plate.mjs";
 import { frame, noPlant } from "./lot.mjs";
 import { onStairs } from "./stairs.mjs";
 import { onRailway } from "./railway.mjs";
+import { onSlipway } from "./slipway.mjs";
 const { min, max, sqrt, hypot, floor, ceil, abs } = Math;
 export const roadDefaults = {
   width: 1.55,
@@ -247,7 +248,8 @@ export function pathObstacles(s) {
   const p = plate(s),
     sites = noPlant(s.houses),
     steps = onStairs(s.stairs),
-    line = onRailway(s.railway);
+    line = onRailway(s.railway),
+    slip = onSlipway(s.slipway);
   const roads = s.paths?.length ? roadArea(s.paths, p) : null;
   // Whoever asks for a free spot also has to know where the plate ends.
   return Object.assign(
@@ -255,6 +257,7 @@ export function pathObstacles(s) {
       sites(x, z, r) ||
       steps(x, z, r) ||
       line(x, z, r) ||
+      slip(x, z, r) ||
       !!roads?.(x, z, min(2.2, r) + 0.027),
     { plate: p },
   );

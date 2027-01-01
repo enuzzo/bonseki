@@ -35,6 +35,10 @@ Its granite is the model for the rock of the other places: real scans laid over 
 front stays walkable, on rock levelled or filled with concrete, and natural boulders remain on the brink, as at Partington
 Point. Moss and earth sit in the cracks.
 
+Riomaggiore is being built with its railway. Its rock is Macigno, thin beds standing upright (`src/land/strata.mjs`), read from
+photographs because no scan has them. The line and the slipway are primitives of their own (`src/streets/railway.mjs`,
+`slipway.mjs`): the ground makes room for them, and opens where the train goes underground.
+
 Its house is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones
 studied in the payload; enuzzo asked for it (2026-12-31) because the glass octagon of Partington Point looked like a hut. The water
 is traced ray by ray inside its box (`src/buildings/pool.js`) and is drawn in every frame, on layer 1; the rock under and

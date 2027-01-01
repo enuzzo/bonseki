@@ -8,6 +8,7 @@ import { courtPacket } from "../buildings/courtyard.mjs";
 import { pathObstacles } from "../streets/ways.mjs";
 import { castStairs } from "../streets/stairs.mjs";
 import { castRailway, inMouth } from "../streets/railway.mjs";
+import { castSlipway } from "../streets/slipway.mjs";
 import { frame } from "../streets/lot.mjs";
 import { reach } from "../buildings/coast-house.mjs";
 import { connections } from "../streets/crossing.mjs";
@@ -113,7 +114,7 @@ export function populate({
   const foot = contactField(1024, p);
   const shadeFoot = foot.put;
   const spill =
-    s.houses?.length || s.stairs?.length || s.railway
+    s.houses?.length || s.stairs?.length || s.railway || s.slipway
       ? contactField(256, p)
       : null;
   const district = buildDistrict(
@@ -130,6 +131,9 @@ export function populate({
   );
   district.push(...castStairs(s.stairs, surfaceAt, shadeFoot, known));
   district.push(...castRailway(s.railway, p, surfaceAt, known, shadeFoot));
+  district.push(
+    ...castSlipway(s.slipway, surfaceAt, s.level, known, shadeFoot),
+  );
   const ways = connections(
     s,
     surfaceAt,
