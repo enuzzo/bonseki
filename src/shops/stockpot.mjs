@@ -187,7 +187,7 @@ export function stockpots(g) {
           1.31,
         );
         // The broth never stops: its steam climbs past the lanterns to the eaves.
-        g.vapour(x, y - 0.025, z, 0.42, 1.12);
+        g.smoke(x, y - 0.025, z, "broth");
       } else {
         turned(
           g,

@@ -123,6 +123,10 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   (`src/shops/arcade-games.mjs`), steam over the broth, a lightning sign that stutters now and then (`src/props/flicker.mjs`).
   The solid scene is painted only when something changes: what moves without pause goes on layer 1, like the steam; what
   changes seldom asks for a repaint.
+- Steam and smoke come from one tool (enuzzo, 2027-01-01: "more than realistic", and tunable for every occasion):
+  `g.smoke(x, y, z, "broth", { height: 2 })`, with recipes and ranges in `src/air/smoke.mjs`. What moves is a real fluid,
+  solved once in Blender and lit from five sides (`tools/steam.py`), so the lamps of the place light it. Tune it by eye at
+  `/src/air/bench.html` on the development server. Photographs and what they teach: `$PAYLOAD_DIR/vapore/`.
 - A paper lantern is a volume, not a disc: brightest where the paper faces the eye, with its bamboo dark against the light
   (`paperLamp` in `props.js`).
 - `src/render/lamps.js` holds the small lamps (spots, lanterns, fires), each with a place in space, forty at most.

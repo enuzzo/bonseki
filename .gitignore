@@ -18,6 +18,8 @@
 !/src/**/*.jsx
 !/src/**/*.css
 !/src/visit/ingresso.html
+!/src/air/bench.html
+!/src/air/plumes/*.webp
 !/src/app/houses.png
 !/src/app/plants.png
 !/src/buildings/rooms/*.webp
@@ -44,6 +46,9 @@
 !/tools/scans.py
 !/tools/scrub.py
 !/tools/skies.py
+!/tools/steam.py
+!/tools/steam_light.py
+!/tools/steam_sim.py
 !/tools/surfaces.py
 !/tools/takes.py
 !/tools/rooms_layers.py

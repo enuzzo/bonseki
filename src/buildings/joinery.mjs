@@ -1,3 +1,4 @@
+import { smoke as rising } from "../air/smoke.mjs";
 import { Color } from "three";
 import { packed } from "./rooms.mjs";
 
@@ -142,8 +143,10 @@ export function joinery(seed = 1, detail = false) {
   const sources = [],
     steam = [],
     games = [];
-  function vapour(x, y, z, width, height) {
-    steam.push([...put([x, y, z]), width, height]);
+  // Steam or smoke from a mouth: a recipe of src/air/smoke.mjs, and what is
+  // different here.
+  function smoke(x, y, z, recipe, changes) {
+    steam.push([...put([x, y, z]), rising(recipe, changes)]);
   }
   // A game on the tube of a cabinet: its middle, which way is right, and which one.
   function game(x, y, z, kind) {
@@ -644,7 +647,7 @@ export function joinery(seed = 1, detail = false) {
     };
   }
   return {
-    vapour,
+    smoke,
     game,
     source,
     panelLight,

@@ -4,7 +4,7 @@ import { festival, kanbanRows } from "../shops/mise.mjs";
 import { kanban } from "../shops/kanban";
 import { pantry } from "../shops/pantry";
 import { kitchenLight } from "../shops/kitchen-light";
-import { cookingSteam } from "../shops/cooking-steam";
+import { airborne } from "../air/plumes";
 import { arcadeScreens } from "../shops/arcade-screens";
 import { litPlane } from "../render/lit-plane";
 import { lampLit } from "../render/lamps.js";
@@ -1190,7 +1190,7 @@ export function settlement(scene, un, canvas, view, furnish) {
   const root = new T.Group();
   scene.add(root);
   const surveyLights = beacons(root, un);
-  const cook = cookingSteam(root, un),
+  const rise = airborne(root, un),
     play = arcadeScreens(root, un);
   let illuminated;
   const skin = (mesh) =>
@@ -1413,7 +1413,7 @@ export function settlement(scene, un, canvas, view, furnish) {
       illuminated.dispose();
       illuminated = null;
     }
-    cook(plots);
+    rise(plots);
     play(plots);
     canvas.dataset.houses = String(entries.filter(({ h }) => !h.stair).length);
     canvas.dataset.stairs = String(entries.filter(({ h }) => h.stair).length);

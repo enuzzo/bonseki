@@ -24,6 +24,9 @@ const fixed = new Set([
   "tools/scans.py",
   "tools/scrub.py",
   "tools/skies.py",
+  "tools/steam.py",
+  "tools/steam_light.py",
+  "tools/steam_sim.py",
   "tools/surfaces.py",
   "tools/takes.py",
   "src/sound/takes.mp3",
@@ -40,6 +43,8 @@ const fixed = new Set([
 const paths = [
   /^src\/[a-z]+\/[\w-]+(?:\.worker)?\.(?:mjs|js|jsx|css)$/i,
   /^src\/visit\/ingresso\.html$/,
+  /^src\/air\/bench\.html$/,
+  /^src\/air\/plumes\/(?:pot|bowl|plume)-(?:body|sides|flow)\.webp$/,
   /^src\/buildings\/rooms\/(?:shell|things|masks|relight)\.webp$/,
   /^src\/plants\/scrub\/(?:branches|ivy)\.webp$/,
   /^src\/render\/skies\/[a-z]+\.webp$/,

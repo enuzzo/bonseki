@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Banco del fumo · Bonseki</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0c0d0f;
+        color: #e9e6df;
+        font:
+          15px/1.4 system-ui,
+          sans-serif;
+      }
+      body {
+        display: grid;
+        grid-template-columns: 1fr 340px;
+      }
+      canvas {
+        width: 100%;
+        height: 100vh;
+        display: block;
+        touch-action: none;
+      }
+      aside {
+        height: 100vh;
+        overflow: auto;
+        padding: 18px 20px 40px;
+        box-sizing: border-box;
+        background: #16181b;
+      }
+      h1 {
+        font-size: 19px;
+        margin: 0 0 12px;
+      }
+      .set {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0 0 14px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: #262a2f;
+        border: 1px solid #3a4047;
+        border-radius: 8px;
+        padding: 8px 12px;
+        min-height: 40px;
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        background: #e9e6df;
+        color: #16181b;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #ffb35c;
+        outline-offset: 2px;
+      }
+      label {
+        display: block;
+        margin: 0 0 11px;
+      }
+      label span {
+        display: flex;
+        justify-content: space-between;
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+        color: #ffb35c;
+      }
+      input {
+        width: 100%;
+        accent-color: #ffb35c;
+        margin: 4px 0 0;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: #0c0d0f;
+        padding: 10px;
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      @media (max-width: 760px) {
+        body {
+          grid-template-columns: 1fr;
+        }
+        canvas {
+          height: 56vh;
+        }
+        aside {
+          height: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+    <aside>
+      <h1>Banco del fumo</h1>
+      <div class="set" id="recipes"></div>
+      <div class="set" id="lights"></div>
+      <div id="sliders"></div>
+      <pre id="text"></pre>
+      <button id="copy">Copia la ricetta</button>
+    </aside>
+    <script type="module" src="./bench.js"></script>
+  </body>
+</html>

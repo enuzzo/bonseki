@@ -1056,7 +1056,7 @@ function checkMesh(h, m) {
   if (h.shop === 5 || h.shop === 3 || h.shop === 1) assert(m.steam?.length > 0);
   else assert(!m.steam);
   for (const jet of m.steam ?? []) {
-    const [x, y, z, w, H] = jet;
+    const [x, y, z, { mouth: w, height: H }] = jet;
     assert(
       Math.abs(x) < h.w / 2 &&
         Math.abs(z) < h.d / 2 &&

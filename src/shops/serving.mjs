@@ -257,7 +257,7 @@ export function kitchen(g, h, k, t) {
     } else if (j % 2 === 0) {
       if (t === 0) yakitori(g, x, 1.0075, ledge + 0.085, h.variant + j);
       else bowl(g, x, 1.0075, ledge + 0.085, h.variant + j);
-      if (t === 4) g.vapour(x, 1.138, ledge + 0.085, 0.125, 0.31);
+      if (t === 4) g.smoke(x, 1.138, ledge + 0.085, "bowl");
     }
     if (j % 2 === 1) condiments(g, x, 1.0075, ledge - 0.09, cafe);
     cup(g, x + 0.24, ledge + 0.13);
