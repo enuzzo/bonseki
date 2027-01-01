@@ -159,7 +159,8 @@ const quays = [
       [20.4, 6.5, -13.6],
     ],
     walls: [null, null, null, null],
-    tile: 0.9,
+    tile: 0.5,
+    rough: 2,
   },
   // The street that goes on into the village, over the covered stream.
   ...[
@@ -167,6 +168,8 @@ const quays = [
     [23, 27.7, 7, -17],
     [23, 27.4, 9.8, -32],
     [23.4, 27.2, 12, -38],
+    // Level with the door of the house that closes it.
+    [23.2, 27.9, 12.4, -39.2],
   ].flatMap(([a, b, y, z], i, all) => {
     if (!i) return [];
     const [c, d, h, w] = all[i - 1];
@@ -179,7 +182,8 @@ const quays = [
           [a, y, z],
         ],
         walls: [null, null, null, null],
-        tile: 0.9,
+        tile: 0.46,
+        rough: 2,
       },
     ];
   }),
@@ -310,6 +314,12 @@ const things = [
   ["cafe_table", 24.3, -24.5, 10],
   ["pots_wall_b", 27, -18, -90],
   ["pots_wall_a", 23.5, -27.6, 90],
+  // Where it ends, a door among flowers.
+  ["oleander_a", 24, -38.3, 40, 0, 0.8],
+  ["lemon_tree_a", 27.2, -38.2, 0, 0, 0.55],
+  ["pots_wall_a", 26.9, -36.6, -90],
+  ["pots_wall_b", 23.6, -34.6, 90],
+  ["pots_wall_b", 27.3, -23.4, -90],
   ["pots_wall_a", 27, -30.4, -90],
   ["dinghy", 26.6, -12.4, 80],
   ["fishing_nets", 21.2, -0.6, 40],

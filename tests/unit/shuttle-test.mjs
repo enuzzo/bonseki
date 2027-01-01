@@ -30,7 +30,7 @@ const s = readState({ ...initial, ...riomaggiore() }),
 assert.deepEqual(readState(structuredClone(s)).railway, line);
 for (const wrong of [
   { size: 0.1 },
-  { coat: 9 },
+  { nose: 2 },
   { bore: undefined },
   { turn: 400 },
   { bend: [1, 9] },

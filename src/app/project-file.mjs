@@ -218,7 +218,7 @@ function railway(f, p) {
       "ferrovia",
     );
   if (size !== 1) line.size = size;
-  if (f.coat) line.coat = number(f.coat, 0, 3, "ferrovia", true);
+  if (f.nose) line.nose = number(f.nose, 0, 1, "ferrovia", true);
   if (f.bore) line.bore = tuple(f.bore, 2, 0, 400, "ferrovia");
   if (f.turn) {
     line.turn = number(f.turn, -180, 180, "ferrovia");
@@ -286,7 +286,7 @@ function quay(f, p) {
   return {
     at,
     tile: number(f.tile ?? 1.1, 0.3, 4, name),
-    ...(f.rough ? { rough: 1 } : {}),
+    ...(f.rough ? { rough: number(f.rough, 1, 2, name, true) } : {}),
     walls: f.walls.map((w) =>
       w
         ? {

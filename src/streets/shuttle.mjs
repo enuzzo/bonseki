@@ -6,7 +6,7 @@ import { fromLine, middle, sizeOf } from "./railway.mjs";
 const { atan2, cos, hypot, max, min, sin } = Math;
 
 // Shorter than a real car for its height: a toy, and it has to fit a village.
-export const stock = { cars: 3, long: 14.6, gap: 0.35, tall: 4.35, wide: 1.42 };
+export const stock = { cars: 3, long: 14.6, gap: 0.12, tall: 4.85, wide: 1.42 };
 // Seconds at the station and in the hill, metres a second, and how briskly it
 // starts and stops.
 export const pace = { wait: 12, rest: 5, speed: 7.2, push: 0.75 };

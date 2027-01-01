@@ -32,13 +32,21 @@ for (const [wide, tall, layer, width, seed] of [
   [3.1, 2.6, 15, 9.3, 0.5],
   [0.6, 0.8, 11, 6, 0.999],
 ]) {
-  const { size, kind } = R.packed({ layer, width, seed }, wide, tall, 0.3);
-  const back = R.unpacked(size, Math.fround(kind));
-  assert.equal(back.layer, layer);
-  assert(Math.abs(back.wide - wide) < 0.011);
-  assert(Math.abs(back.tall - tall) < 0.011);
-  assert(Math.abs(back.width - width) < 0.051);
-  assert(Math.abs(back.seed - seed) < 0.002);
+  for (const open of [false, true]) {
+    const { size, kind } = R.packed(
+      { layer, width, seed, open },
+      wide,
+      tall,
+      0.3,
+    );
+    const back = R.unpacked(size, Math.fround(kind));
+    assert.equal(back.open, open);
+    assert.equal(back.layer, layer);
+    assert(Math.abs(back.wide - wide) < 0.011);
+    assert(Math.abs(back.tall - tall) < 0.011);
+    assert(Math.abs(back.width - width) < 0.051);
+    assert(Math.abs(back.seed - seed) < 0.002);
+  }
 }
 
 // Rooms fill the whole front, and two neighbours never look alike.

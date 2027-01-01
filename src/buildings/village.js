@@ -400,11 +400,19 @@ if(village){
     diffuseColor.rgb=mix(diffuseColor.rgb,ground*torn.rgb,.85*scale);
     lean=mix(lean,lift,scale);
     // Bare: old lime, render, and the stones of the wall.
-    float bare=smoothstep(.3,.7,old.a+.25*pat.r*step(.05,old.a))*smoothstep(-.03,.03,broad.y+.45*poor-.17);
+    // The picture only says where; plaster breaks along its own grain, also where
+    // a better kept stretch of wall begins.
+    float crumb=.6*texture2D(patina,cut*.21+key,2.).r+.4*texture2D(patina,cut*.045+key,1.).g-.5;
+    float kept=1.-smoothstep(-.12,.1,broad.y+.45*poor-.17);
+    float brink=old.a-.9*kept+.7*crumb*smoothstep(.02,.2,old.a);
+    float thin=max(.07,1.2*fwidth(brink)),bare=smoothstep(.5-thin,.5+thin,brink);
+    // Around a hole the paint has gone first and its edge stands in light.
+    float rim=smoothstep(.22,.46,brink)*(1.-bare);
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(ground,vec3(.62,.57,.49),.72),.6*rim);
     vec2 rock;
     vec4 rubble=skinOf(cut,25,broad.x+.5,rock);
     diffuseColor.rgb=mix(diffuseColor.rgb,old.rgb*mix(vec3(1.),rubble.rgb,.5),bare);
-    lean=mix(lean,rock,bare)-.011*vec2(dFdx(bare),dFdy(bare));
+    lean=mix(lean,rock,bare)-.01*vec2(dFdx(bare),dFdy(bare));
     shine*=1.-.4*bare;
   }else if(kind==82.){
     diffuseColor.rgb*=1.+.5*broad.x;

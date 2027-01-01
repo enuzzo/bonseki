@@ -63,6 +63,8 @@ repeated at the same spot, black faces in the renders, which usually come from t
 - **Good**: bring it in. **Too bright or gaudy**: bring it in with a `tone.json`. **Wrong in form**: a new job, with a better brief.
 - Single objects may be dropped. What counts is whether each thing we place passes.
 - The last word is a frame of the engine, beside the photograph, at the same angle and light. A good Cycles render proves little.
+- When a set is good but not from near, a second closed job does it: give back its own `build.py`, frames of the engine at two
+  metres, and a numbered list of defects, with everything else declared approved (the blue train, 2027-01-01: ten minutes).
 
 ## Into the engine
 

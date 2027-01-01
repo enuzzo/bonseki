@@ -63,3 +63,40 @@ for (const wrong of [
   { quays: [{ at: [[0, 1, 0]], walls: [] }] },
 ])
   assert.throws(() => readState({ ...s, ...wrong }));
+
+// The stones of an old lane lie flat, side by side, and none leaves its bed.
+const bed = {
+  at: [
+    [0, 2, 8],
+    [5, 2, 8],
+    [5, 3, 0],
+    [0, 3, 0],
+  ],
+  tile: 0.46,
+  rough: 2,
+  walls: [null, null, null, null],
+};
+const [{ mesh: stones }] = castQuays([bed]),
+  spots = [];
+let covered = 0;
+for (let i = 0; i < stones.indices.length; i += 3) {
+  const [q, r, t] = [0, 1, 2].map((k) =>
+    stones.vertices.slice(
+      13 * stones.indices[i + k],
+      13 * stones.indices[i + k] + 3,
+    ),
+  );
+  for (const [x, y, z] of [q, r, t]) {
+    assert(x > -0.01 && x < 5.01 && z > -0.01 && z < 8.01, "a stone outside");
+    const high = deck([bed], Math.min(4.99, Math.max(0.01, x)), z);
+    if (Number.isFinite(high)) assert(Math.abs(y - high) < 0.06, "a step");
+  }
+  const area = (r[0] - q[0]) * (t[2] - q[2]) - (r[2] - q[2]) * (t[0] - q[0]);
+  assert(area <= 1e-6, "a stone upside down");
+  covered -= area / 2;
+  spots.push(q);
+}
+assert(
+  spots.length > 300 && covered > 40 * 1.75,
+  "gaps in the lane " + covered,
+);

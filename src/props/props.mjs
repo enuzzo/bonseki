@@ -405,6 +405,7 @@ export const sets = {
     "balcony_stone_a",
     "balcony_stone_far_a",
   ],
+  train: ["coach_a", "loco_a", "loco_b", "pilot_a", "pilot_b"],
 };
 const order = Object.entries(sets).flatMap(([set, names]) =>
   names.map((name) => ({ set, name })),

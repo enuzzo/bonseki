@@ -36,8 +36,9 @@ def read(i):
     v = gltf["bufferViews"][a["bufferView"]]
     w, kind = WIDE[a["type"]], np.dtype(KIND[a["componentType"]])
     at = v.get("byteOffset", 0) + a.get("byteOffset", 0)
-    assert v.get("byteStride", w * kind.itemsize) == w * kind.itemsize
-    return np.frombuffer(data, kind, a["count"] * w, at).reshape(-1, w)
+    step = v.get("byteStride", w * kind.itemsize)
+    # Some exporters weave the attributes together: every row is then `step` bytes from the last.
+    return np.ndarray((a["count"], w), kind, data, at, (step, kind.itemsize)).copy()
 
 
 # panes.json beside the set: glass that the engine draws itself, with a room behind it.

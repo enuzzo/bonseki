@@ -77,6 +77,18 @@ export const USES = {
     "corridoio",
   ),
   shop: at("caffe", "bottega", "bottega", "biblioteca"),
+  // An old village on the Ligurian coast.
+  coast: at(
+    "cucina-vecchia",
+    "salotto-modesto",
+    "pranzo-semplice",
+    "cucina",
+    "camera-elegante",
+    "pranzo",
+    "cucina-vecchia",
+    "salotto-modesto",
+    "camera-modesta",
+  ),
   villa: at(
     "salotto-ricco",
     "cucina-moderna",
@@ -116,7 +128,8 @@ export function rooms(n, bay, use, dice, fn, wide = 4.4) {
 }
 
 // What a pane carries to the shader, in the four numbers glass has to spare.
-// x is measured from the middle of the room, y from its floor, in metres.
+// x is measured from the middle of the room, y from its floor, in metres. An
+// `open` window has real curtains, or none: the shader draws nothing before it.
 export function packed(room, wide, tall, id) {
   const {
     layer = USES.home[floor(scatter(id, 7) * USES.home.length)],
@@ -128,16 +141,18 @@ export function packed(room, wide, tall, id) {
   const kind =
     layer +
     32 * min(255, round(width * 10)) +
+    (room?.open ? 8192 : 0) +
     0.998 * min(1, max(0, room?.seed ?? id));
   return { x, y, size, kind };
 }
 export function unpacked(size, kind) {
-  const whole = floor(kind);
+  const whole = floor(kind) % 8192;
   return {
     wide: (size % 1024) / 50,
     tall: floor(size / 1024) / 50,
     layer: whole % 32,
     width: floor(whole / 32) / 10,
-    seed: (kind - whole) / 0.998,
+    open: kind >= 8192,
+    seed: (kind - floor(kind)) / 0.998,
   };
 }

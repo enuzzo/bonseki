@@ -27,6 +27,7 @@ const reach = {
   poles: 9.1,
   bridges: 5.2,
   railway: 13.1,
+  train: 7.4,
   trees: 11.9,
 };
 const read = (path) => {

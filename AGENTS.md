@@ -49,6 +49,9 @@ front of a door has an iron rail (`rail` of a wall in `quays`). The hill is roug
   (`traguardi/riomaggiore-facciate/`), two pictures of whole walls over the paint (surface layers 26 and 27, `fronted`; where the
   paint is gone their alpha says so), and three sets by Codex: `balconies`, `blooms`, `joinery`. `wear` says how poor a house is,
   `plinth` gives it a foot of grey render. Nothing that hangs may reach the house next door: `riviera-test` checks it.
+- Everything there must hold up from a metre away, flowers first (enuzzo, 2027-01-01). Lanes are laid with `rough: 2` of a quay:
+  courses of uneven stones and a gutter on edge. A door over a sloping lane gets its own steps. Behind its windows are the
+  photographed rooms (`USES.coast`); `open: true` tells `rooms.js` that the curtains are modelled, so it draws none.
 - Ground in `src/land/harbour.mjs`. `fields` cuts a hill into terraces with dry-stone walls, some fallen
   (`src/streets/drystone.mjs`); `src/plants/vineyard.mjs` plants vines and trees on them (`src/props/trees`).
 - The tongue of blocks that shelters the harbour is `breakwater` (`src/land/breakwater.mjs`): a line, a ridge of ground under it
@@ -60,8 +63,9 @@ front of a door has an iron rail (`rail` of a wall in `quays`). The hill is roug
   does not refract like the surface (`src/water/refraction.mjs`, `openSide`), or nothing that swims would be seen through it.
   Not yet for the reef: a coral near the edge stretches at middle heights, until the bed is drawn twice.
 - The line, the slipway and the terraces of stone are primitives (`src/streets/railway.mjs`, `slipway.mjs`, `quay.mjs`). The
-  train is charming before it is realistic: built at 0.64 (`size`), it runs on the timetable of `src/streets/shuttle.mjs` and is
-  drawn by `src/props/train.js` over the picture of the village, which is not redrawn. `tests/unit/shuttle-test.mjs` walks the
+  train is the blue regional one of the Cinque Terre (enuzzo chose it on 2027-01-01), set `train` by Codex: locomotive, coach and
+  driving trailer, cars shorter than real ones, at 0.64 (`size`), with two noses to choose from (`nose`). It runs on the timetable of
+  `src/streets/shuttle.mjs` and is drawn by `src/props/train.js` over the picture of the village, which is not redrawn. `tests/unit/shuttle-test.mjs` walks the
   whole line, so no house can stand in its way. `things` sets single objects down by hand (`src/props/things.mjs`).
 
 The house at Big Sur is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones

@@ -7,7 +7,8 @@
 //          arches as in the railway: [metres along, half width, springing]
 //          top    0 a kerb, 1 a low wall to sit on, 2 a parapet coped with brick
 //          rail   1 for an iron one
-//   tile   the side of a slab; rough: 1 for stones of no shape, laid in mortar
+//   tile   the side of a slab; rough: 1 for stones of no shape, laid in mortar,
+//          2 for an old lane: courses of stones no two of which are as long
 import { joinery, MAT } from "../buildings/joinery.mjs";
 import { arcade } from "./railway.mjs";
 const { hypot, max, min, round, ceil } = Math;
@@ -101,9 +102,18 @@ function build(quay, seed) {
     rows = max(1, round(deep / tile)),
     cols = max(1, round(wide / (tile * 1.25)));
   // What shows in the joints.
-  const [a, b, c, d] = p.map(([x, y, z]) => [x, y - 0.035, z]);
-  g.face(a, b, c, null, MAT.boarded, 0x6f695f);
-  g.face(a, c, d, null, MAT.boarded, 0x6f695f);
+  const old = quay.rough === 2,
+    bed = old ? 0x8b8268 : 0x6f695f,
+    [a, b, c, d] = p.map(([x, y, z]) => [x, y - (old ? 0.027 : 0.035), z]);
+  g.face(a, b, c, null, old ? MAT.masonry : MAT.boarded, bed);
+  g.face(a, c, d, null, old ? MAT.masonry : MAT.boarded, bed);
+  if (quay.rough === 2) {
+    lane(g, spot, wide, deep, tile);
+    quay.walls.forEach((wall, i) => {
+      if (wall) raise(g, wall, f.sides[i], p[i], p[(i + 1) % 4], 50 + 23 * i);
+    });
+    return g.finish();
+  }
   const jog = quay.rough ? 0.3 : 0;
   // Corners shared by neighbours, pushed about when the stones are rough.
   const knots = Array.from({ length: rows + 1 }, (_, j) =>
@@ -157,6 +167,76 @@ function build(quay, seed) {
     if (wall) raise(g, wall, f.sides[i], p[i], p[(i + 1) % 4], 50 + 23 * i);
   });
   return g.finish();
+}
+
+// Courses of sandstone across an old lane, with a gutter of stones on edge down
+// its middle. Feet have rounded the corners and sunk some of them.
+const greys = [0x8b867d, 0x969085, 0x7f7b74, 0x8f8778, 0x9b9487, 0x86827c];
+function lane(g, spot, wide, deep, tile) {
+  const stone = (s0, s1, t0, t1, gap, sink) => {
+    const cut = min(
+        0.008 + 0.03 * g.random() ** 2,
+        (s1 - s0) * wide * 0.2,
+        (t1 - t0) * deep * 0.2,
+      ),
+      a = s0 + gap / wide,
+      b = s1 - gap / wide,
+      c = t0 + gap / deep,
+      d = t1 - gap / deep,
+      tip = () => 0.004 * g.random(),
+      at = (s, t) => {
+        const v = spot(s, t);
+        return [v[0], v[1] - sink - tip(), v[2]];
+      },
+      u = cut / wide,
+      w = cut / deep,
+      tint = {
+        shade: 0.74 + 0.4 * g.random(),
+        u: 9 * g.random(),
+      },
+      col = greys[Math.floor(greys.length * g.random())],
+      // Eight corners: a slab and its two clipped ends.
+      q = [
+        at(a + u * g.random(), c),
+        at(b - u * g.random(), c),
+        at(b, c + w),
+        at(b, d - w),
+        at(b - u * g.random(), d),
+        at(a + u * g.random(), d),
+        at(a, d - w),
+        at(a, c + w),
+      ];
+    g.face(q[7], q[2], q[3], q[6], MAT.coping, col, tint);
+    g.face(q[0], q[1], q[2], q[7], MAT.coping, col, tint);
+    g.face(q[6], q[3], q[4], q[5], MAT.coping, col, tint);
+  };
+  const middle = 0.5,
+    drain = 0.17 / wide;
+  for (const [from, to] of [
+    [0, middle - drain],
+    [middle + drain, 1],
+  ])
+    for (let t = 0; t < 0.999;) {
+      const row = (tile * (0.75 + 0.5 * g.random())) / deep,
+        next = 1 - t - row < (0.5 * tile) / deep ? 1 : t + row;
+      for (let s = from; s < to - 1e-4;) {
+        const long = (tile * (0.9 + 1.1 * g.random())) / wide,
+          end = to - s - long < (0.6 * tile) / wide ? to : s + long;
+        stone(s, end, t, next, 0.006 + 0.008 * g.random(), 0.01 * g.random());
+        s = end;
+      }
+      t = next;
+    }
+  const bits = max(1, round(deep / 0.12));
+  for (let i = 0; i < bits; i++)
+    stone(
+      middle - drain,
+      middle + drain,
+      i / bits,
+      (i + 1) / bits,
+      0.007,
+      0.012 + 0.008 * g.random(),
+    );
 }
 
 // A wall under one side, and what stands on it.

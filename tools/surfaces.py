@@ -124,12 +124,15 @@ def front(path, holes=None):
     out = np.clip((hue - usual - (0.02 if holes else 0.1)) / 0.05, 0, 1)[..., None]
     if holes:
         y, x = np.mgrid[0:SIDE, 0:SIDE] / SIDE
-        near = [(np.abs(x - u) < w) & (np.abs(y - v) < h) for u, v, w, h in holes]
-        out *= np.any(near, 0)[..., None]
+        # An uneven ellipse round each: bleached paint beside a hole must not end along a ruler.
+        rough = soften(np.random.default_rng(7).normal(size=(SIDE, SIDE, 1)), 14)[..., 0]
+        rough /= 3 * rough.std()
+        near = [np.clip((1.15 + 0.35 * rough - np.hypot((x - u) / w, (y - v) / h)) / 0.2, 0, 1) for u, v, w, h in holes]
+        out *= np.max(near, 0)[..., None]
     bare = np.maximum(
         np.clip((soften(out, 3) - 0.4) / 0.25, 0, 1) * np.clip(out * 2, 0, 1), np.clip((soften(out, 11) - 0.5) / 0.2, 0, 1)
     )
-    bare = soften(bare, 0.8)
+    bare = soften(bare, 1.6)
     mean = (c * (1 - bare)).sum((0, 1)) / (1 - bare).sum()
     ratio = c / mean
     grey = (ratio @ [0.3, 0.55, 0.15])[..., None]

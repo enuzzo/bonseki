@@ -13,6 +13,8 @@ import bloomsColour from "./blooms-colour.webp";
 import bloomsRelief from "./blooms-relief.webp";
 import joineryColour from "./joinery-colour.webp";
 import joineryRelief from "./joinery-relief.webp";
+import trainColour from "./train-colour.webp";
+import trainRelief from "./train-relief.webp";
 import bouldersColour from "./boulders-colour.webp";
 import bouldersRelief from "./boulders-relief.webp";
 import bridgesColour from "./bridges-colour.webp";
@@ -207,6 +209,13 @@ const files = {
     near: 30,
     // The bulb of the street lantern.
     lamps: "1.1",
+  },
+  train: {
+    shapes: new URL("./train.bin", import.meta.url),
+    colour: trainColour,
+    relief: trainRelief,
+    lamps: "1.3",
+    glow: "1.,.88,.66",
   },
 };
 

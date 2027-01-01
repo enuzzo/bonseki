@@ -102,7 +102,7 @@ export const roomVertex = {
       if(profile.z==5.){
         float whole=floor(profile.w);
         pane=vec4(color.xy,mod(color.z,1024.)/50.,floor(color.z/1024.)/50.);
-        room=vec3(mod(whole,32.),floor(whole/32.)/10.,(profile.w-whole)/.998);
+        room=vec3(mod(whole,32.)+32.*step(8192.,whole),floor(mod(whole,8192.)/32.)/10.,(profile.w-whole)/.998);
       }`,
 };
 
@@ -149,7 +149,9 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
  vec3 side=normalize(vec3(n.z,0.,-n.x)+vec3(.00001));
  vec3 d=vec3(-dot(eye,side),-eye.y,max(.02,dot(eye,n)));
  vec2 uv=clamp((at-pane.xy)/max(pane.zw,vec2(.01)),0.,1.);
- float layer=room.x,seed=room.z;
+ // An open window: no cloth but the one that was modelled, little glass.
+ bool flung=room.x>31.5;
+ float layer=mod(room.x,32.),seed=room.z;
  bool office=layer>7.5&&layer<11.5,shop=layer>13.5&&layer<15.5;
  vec4 r=dice(vec3(seed*917.,layer+3.,room.y*7.));
  vec4 c=dice(vec3(seed*613.,pane.x*3.7+41.,layer*5.+pane.y));
@@ -234,6 +236,7 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
  float gloom=smoothstep(.4,.95,overcast)*(1.-night);
  float early=smoothstep(-.03,.03,.03+.5*gloom-mod(seed*7.31+r.w,1.));
  float use=office||shop?.5+.4*gloom:.8*early;
+ if(flung)use=max(use,.6*step(.45,r.w));
  float lit=litRooms*home*mix(use,1.,night);
  vec4 taste=dice(vec3(seed*389.,layer*3.+1.,room.y*11.));
  vec3 hue=office?mix(vec3(1.,.97,.9),vec3(.9,.99,1.08),r.y):bulb(taste.x,r.y);
@@ -242,7 +245,7 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
  vec3 lamp=hue*lit*(shop?1.5:office?.95+.35*r.x:power);
  // A screen left on in the dark.
  vec3 glare=(!office&&home<.5&&r.w>.72)?vec3(.16,.3,.62)*(.5+r.x)*night*litRooms:vec3(0.);
- vec3 inside=byDay*(incident*.6+glare+.01)+byLamp*lamp;
+ vec3 inside=byDay*(incident*(flung?1.1:.6)+glare+.01)+byLamp*lamp;
 
  vec3 plain=textureLod(roomShell,vec3(.5,.5,layer),9.).rgb;
  plain*=incident*.6+.01+vec3(1.,.95,.86)*.76*litRooms*mix(use,1.,night)*(shop?1.5:office?1.1:.87);
@@ -262,7 +265,7 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
    float round_=mix(.8,.6+.5*fract(s),fine);
    vec3 slat=vec3(.72,.71,.67)*(incident*.52*round_+veil*.62);
    inside=mix(inside,slat,under*(1.-gap*(.5+.5*r.y)));
- }else if(!shop){
+ }else if(!shop&&!flung){
    // A sheet of glass wider than a wall is bought for the view: nothing hangs
    // before it.
    float bare=step(2.75,pane.z);
@@ -313,6 +316,7 @@ vec3 roomView(vec3 n,vec2 at,vec3 incident,vec3 spill){
  float fres=.085+.72*pow(1.-clamp(dot(n,eye),0.,1.),4.);
  // Coated glass in offices gives back more of the street.
  float amount=clamp(fres*(office?1.9:1.15)+(office?.05:.02),0.,1.);
+ if(flung)amount*=.45;
  vec2 rim=min(at-pane.xy,pane.xy+pane.zw-at);
  float shadow=.55+.45*smoothstep(0.,.05,min(rim.x,rim.y));
  vec3 body=office?vec3(.86,.95,.92):vec3(.95,.98,.96);
