@@ -1336,6 +1336,7 @@ export function oceanLab(
   const ivy = foliage(scene, un, dress, redraw, "ivy");
   const jungle = foliage(scene, un, dress, redraw, "jungle");
   const carpet = foliage(scene, un, dress, redraw, "creeper");
+  const crowns = foliage(scene, un, dress, redraw, "canopy");
   const belongings = showProps(scene, un, dress, redraw);
   const people = crowd(scene, un, dress, belongings.matter, redraw);
   const boundsOf = (g) => {
@@ -1459,6 +1460,7 @@ export function oceanLab(
     scrub: plants,
     ivy: strands,
     jungle: boughs,
+    canopy,
     creeper,
     props: things,
     lamps,
@@ -1469,6 +1471,7 @@ export function oceanLab(
     canvas.dataset.ivy = String(ivy.set(strands));
     canvas.dataset.jungle = String(jungle.set(boughs));
     carpet.set(creeper);
+    crowns.set(canopy);
     canvas.dataset.props = String(belongings.set(things, s.houses));
     // The road stays dry under a taxi, and its lamps light the rain in front.
     const taxis = (s.parked ?? []).filter(([which]) => which === "taxi");

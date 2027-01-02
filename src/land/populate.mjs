@@ -725,6 +725,7 @@ export function populate({
     scrub,
     ivy,
     jungle: jungle?.leaves,
+    canopy: jungle?.canopy,
     creeper: jungle?.mats,
     props,
     lamps,
@@ -779,6 +780,7 @@ export function populationBuffers({
   scrub,
   ivy,
   jungle,
+  canopy,
   creeper,
   props,
   lamps,
@@ -801,7 +803,7 @@ export function populationBuffers({
   if (exposure) list.push(exposure.buffer);
   if (scrub) list.push(scrub.buffer);
   if (ivy) list.push(ivy.buffer);
-  if (jungle) list.push(jungle.buffer, creeper.buffer);
+  if (jungle) list.push(jungle.buffer, canopy.buffer, creeper.buffer);
   if (props) list.push(props.buffer);
   if (lamps) list.push(lamps.buffer);
   if (rock)

@@ -22,6 +22,14 @@ const size = [
   [0.7, 0.75],
 ];
 const woods = Object.keys(crowns);
+// Layers of the sheet of crowns: small glossy, drooping with red young leaves,
+// feathery, cecropia, overgrown, narrow, in flower.
+const broad = [
+  [2, 5],
+  [0, 6],
+  [1, 4],
+  [4, 3],
+];
 
 // `glades`: circles [x, z, radius] where no tree stands, such as a camp or a fall.
 export function growJungle(s, height, barren, blocked, foot) {
@@ -29,6 +37,7 @@ export function growJungle(s, height, barren, blocked, foot) {
   if (!rockOf(s)?.jungle || !amount) return null;
   const p = plate(s),
     leaves = [],
+    canopy = [],
     mats = [],
     trunks = [];
   // In front of a mouth there is only air: what hangs there comes from the brow.
@@ -87,7 +96,9 @@ export function growJungle(s, height, barren, blocked, foot) {
     foot(x, z, 0.7 * big, 0.8);
     const kin =
         groundNoise(0.09 * x, 0.09 * z, s.seed + 77) + 0.5 * (rand(11) - 0.5),
-      kind = kin < -0.1 ? 5 : kin < 0.16 ? 3 : 4,
+      // Two kinds share each part of the forest; now and then a stranger.
+      pair = broad[max(0, min(3, floor(2 + 5 * kin)))],
+      kind = rand(14) < 0.12 ? floor(7 * rand(15)) : pair[+(rand(16) < 0.4)],
       tone = rand(12);
     const balls = crowns[wood],
       top = balls.reduce((m, b) => max(m, b[1]), 0);
@@ -101,16 +112,16 @@ export function growJungle(s, height, barren, blocked, foot) {
       // The rim of an umbrella looks outwards, its top straight up.
       const away =
         min(0.8, (0.22 * out) / big) * (1.15 - by / top) * 2.2 + 0.08;
-      dome(
-        kind,
+      canopy.push(
         x + u + lx * h,
-        y + h - 0.45 * wideness,
+        y + h - 0.1 * wideness,
         z + v + lz * h,
         2 * PI * q(1),
-        wideness,
+        1.28 * wideness,
+        0.92 * wideness,
         (away * u) / out,
         (away * v) / out,
-        min(1, max(0, 0.72 * tone + 0.28 * q(2))),
+        kind + 0.999 * min(1, max(0, 0.72 * tone + 0.28 * q(2))),
       );
     });
   }
@@ -291,6 +302,7 @@ export function growJungle(s, height, barren, blocked, foot) {
     }
   return {
     leaves: new Float32Array(leaves),
+    canopy: new Float32Array(canopy),
     mats: new Float32Array(mats),
     strands: new Float32Array(strands),
     trunks,
