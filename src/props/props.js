@@ -63,6 +63,8 @@ import piratesColour from "./pirates-colour.webp";
 import piratesRelief from "./pirates-relief.webp";
 import careenColour from "./careen-colour.webp";
 import careenRelief from "./careen-relief.webp";
+import findsColour from "./finds-colour.webp";
+import findsRelief from "./finds-relief.webp";
 import campColour from "./camp-colour.webp";
 import campRelief from "./camp-relief.webp";
 
@@ -215,6 +217,11 @@ const files = {
     glow: "1.,.62,.34",
     always: true,
   },
+  finds: {
+    shapes: new URL("./finds.bin", import.meta.url),
+    colour: findsColour,
+    relief: findsRelief,
+  },
   camp: {
     shapes: new URL("./camp.bin", import.meta.url),
     colour: campColour,
@@ -258,7 +265,10 @@ vec3 paperLamp(float flat_,vec3 N){
 // each, lie on the lower half of the atlas: the crust of a year at sea, and the same wood
 // burned and scraped. The crew works from the bow aft, plank by plank: there it is tarred
 // already, amidships bare, and the stern still wears its weed.
-const hullGLSL = `varying vec3 own;
+// What stands over the deck is marked at its corners (`aloft`: 1 a mast, 2 ropes and iron): a
+// rope is thinner than a pixel, and there the picture is read far outside of it, on white
+// cloth or bare metal, which drew the shrouds as dashes of chalk.
+const hullGLSL = `varying vec3 own; varying float aloft;
 vec2 bottomAt(vec3 p){return vec2(p.x/3.1,(.0085*p.x*p.x-.1-p.y+.25*max(0.,1.94-abs(p.z)))/2.05);}
 float bottomOf(vec2 at,vec3 p){
   float x=p.x;
@@ -327,10 +337,10 @@ export function showProps(scene, un, dress, repaint) {
       s.uniforms.naturalLight = un.lampHour ?? un.day;
       s.uniforms.rooms = un.litRooms;
       s.vertexShader =
-        `varying vec3 propP; varying float propUp;${hull ? " varying vec3 own;" : ""}${winds ? " attribute vec3 winds; varying vec3 wound;" : ""}\n` +
+        `varying vec3 propP; varying float propUp;${hull ? " varying vec3 own; varying float aloft;" : ""}${winds ? " attribute vec3 winds; varying vec3 wound;" : ""}\n` +
         s.vertexShader.replace(
           "#include <begin_vertex>",
-          `#include <begin_vertex>\n${winds ? "wound=winds;" : ""}${hull ? "own=position;" : ""}propUp=position.y; propP=(instanceMatrix*vec4(position,1.)).xyz;`,
+          `#include <begin_vertex>\n${winds ? "wound=winds;" : ""}${hull ? "own=position; aloft=uv.x<.5||uv.x>.75||uv.y>.25?0.:uv.x>.516&&uv.x<.586?1.:2.;" : ""}propUp=position.y; propP=(instanceMatrix*vec4(position,1.)).xyz;`,
         );
       s.fragmentShader =
         winter +
@@ -366,8 +376,8 @@ export function showProps(scene, un, dress, repaint) {
           if(bottom>0.) diffuseColor*=textureGrad(map,sheet,atX,atY)*vec4(vec3(bottom>1.5?.68:.86),1.);
           else{
             vec4 timber=texture2D(map,vMapUv);
-            // Shrouds and stays are tarred: in the sun they are dark lines, not white ones.
-            if(vMapUv.x>.5&&vMapUv.x<.75&&vMapUv.y<.25) timber.rgb*=mix(vec3(1.),vec3(.2,.16,.12),smoothstep(.06,.2,dot(timber.rgb,vec3(.333))));
+            // Shrouds and stays are tarred, and so is the iron.
+            if(aloft>1.5) timber.rgb=min(timber.rgb,vec3(.062,.05,.038));
             diffuseColor*=timber;
           }`
               : "#include <map_fragment>",
@@ -375,7 +385,7 @@ export function showProps(scene, un, dress, repaint) {
           .replace(
             "#include <roughnessmap_fragment>",
             `vec4 fine=texture2D(relief,vMapUv);
-          ${hull ? "if(bottom>0.) fine=textureGrad(relief,sheet,atX,atY);" : ""}
+          ${hull ? "if(bottom>0.) fine=textureGrad(relief,sheet,atX,atY); else if(aloft>1.5) fine=vec4(.5,.5,.9,1.);" : ""}
           // Water fills the scratches of a painted thing and leaves it like glass.
           float roughnessFactor=${mirror ? "mix(fine.b,min(fine.b,.07+.3*fine.b),.8*rain)" : "mix(fine.b,.3,.6*rain)"};
           ${mark ? `float spark=vColor.g<${mark}?vColor.g:1.; diffuseColor.rgb/=spark;` : ""}
@@ -386,7 +396,7 @@ export function showProps(scene, un, dress, repaint) {
           .replace(
             "#include <normal_fragment_maps>",
             `#include <normal_fragment_maps>
-          normal=reliefNormal(-vViewPosition,normal,${hull ? "bottom>0.?at:vMapUv" : "vMapUv"},fine.rg*2.-1.);
+          ${hull ? "if(aloft<1.5) " : ""}normal=reliefNormal(-vViewPosition,normal,${hull ? "bottom>0.?at:vMapUv" : "vMapUv"},fine.rg*2.-1.);
           ${
             mirror
               ? `if(rain>0.&&fine.b<.7){

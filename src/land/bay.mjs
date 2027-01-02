@@ -17,6 +17,11 @@ const under = (a, b, k) => -over(-a, -b, k);
 // Where the water leaves the wall and where it lands.
 export const notch = { x: -4, lip: -17.2, height: 17.5, foot: -14.6 };
 
+// Somebody has dug here, at the far end of the beach: the thing called `dig` lies in
+// it and brings its own walls, so the ground only has to stay out of the way. It sits
+// on a point of the height grid, or the hole would come out lopsided.
+export const pit = { x: -22.8, z: -6.4, depth: 0.85 };
+
 // Where the reef grows, from 0 to 1: banks at the foot of the two spurs and a few
 // in the open, with clean sand between them. Seen from above a reef is this, whole
 // dark patches and bright channels, never single corals sown on sand.
@@ -96,7 +101,9 @@ export function bayGround(H, x, z, seed) {
   const pool =
     1.15 * exp(-(((x - notch.x) / 2.6) ** 2 + ((z + 13) / 2.3) ** 2));
   const brook = 0.5 * bell(x, bed, 0.9) * step(-16, -13, z) * step(6, 1, z);
-  const floor = sand - pool - brook;
+  const dug =
+    pit.depth * (1 - step(0.4, 0.82, Math.hypot(x - pit.x, z - pit.z)));
+  const floor = sand - pool - brook - dug;
   // A bank stands up from the sand, never closer than a forearm to the surface.
   const bank = floor < -1 ? reefAt(x, z, seed) : 0;
   const rise =

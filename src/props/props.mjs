@@ -115,6 +115,17 @@ export const sets = {
     "noren_yoichi",
     "shutter",
   ],
+  // For who comes near the pirates: names cut in the rock, a hole in the sand.
+  finds: [
+    "boots",
+    "cards",
+    "carved_a",
+    "carved_b",
+    "dig",
+    "letter",
+    "map_scrap",
+    "spade",
+  ],
   // The three signs of a dairy that wears the studio's emblem.
   dairy: ["milk_lamp", "milk_plate", "milk_round"],
   fascias: [
