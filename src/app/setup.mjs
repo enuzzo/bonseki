@@ -99,6 +99,7 @@ export const initial = {
   template: defaultHome,
   litRooms: 85,
   lanterns: 85,
+  twilight: 0,
   specimen: 4,
   plantSize: 93,
   spacing: 3.75,
