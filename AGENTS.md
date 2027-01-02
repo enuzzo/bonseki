@@ -7,7 +7,7 @@ miniature, from the whole plate down to a pebble, and still moves at 60 fps whil
 ## Foundations first, then magical places
 
 enuzzo asked to start from primitives (water, earth, stones, plants, houses, roads) so that they become the constitution on
-which magical corners of the world are built. The seven places of today are trials of those primitives, not the
+which magical corners of the world are built. The six places of today are trials of those primitives, not the
 destination, and he finds them few and not varied enough. So improve the primitive, in its folder under `src/`, instead of
 patching one place; and judge a primitive by the new places it makes possible.
 
@@ -40,6 +40,20 @@ studied in the payload; enuzzo asked for it (2026-12-31) because the glass octag
 is traced ray by ray inside its box (`src/buildings/pool.js`) and is drawn in every frame, on layer 1; the rock under and
 beside the basin is cut away in `cladding.mjs` (`reach`). The hill wears scrub made of photographed branches
 (`src/plants/scrub.mjs`, `tools/scrub.py`; pictures in `$PAYLOAD_DIR/macchia/`), wherever the rock is a scanned one.
+
+The pirates' island (`src/places/isola.mjs`, 2027-01-02) took over from Punta Corallo and the gorge, whose links open it and whose
+recipes stay in `tests/support/`. It is after Chatham Bay on Isla del Coco, Costa Rica: one dark basalt from real scans, cloud forest,
+two falls, a small ship being careened, a camp, and a den behind the second fall. What is true of that island decides: sailors carved
+their names into its boulders, and it has no frogs. Study, mockups, recipes and sheets: `$PAYLOAD_DIR/traguardi/isola-dei-pirati/`.
+
+- A crown of the forest is cushions of photographed canopy, seen from above and facing outwards (`canopy` in `src/plants/scrub.js`), pushed
+  out of round by its place in the world. Branches seen from the side, fanned into a dome, looked like brush strokes.
+- Steep ground on lava is the photographed rock on three sides, never moss laid from above, which runs down a wall like cloth. Real scans
+  (`faces`) stand wherever a camera looks straight at a wall.
+- `tools/haven.py` makes a set out of finished Poly Haven models; `laid` puts photographs of ours on the empty part of its atlas, and a
+  shader lays them in metres: the bottom of the ship tells how far the cleaning has come (`hullGLSL` in `props.js`).
+- Things out of doors are rows of `things` in a place (`src/props/things.mjs`); `caves`, `cascades`, `smokes` and `glades` are its other fields.
+  Sound reads the same rows, so a thing that moves takes its voice along.
 
 A place opens on its most decorated point, at its best (enuzzo, 2026-12-31). The alleys of Tokyo are the exception: they
 open on the whole plate by night, and people find the rest by coming near (enuzzo, 2027-01-01). Photographs studied for a place are archived

@@ -49,7 +49,7 @@ const paths = [
   /^src\/air\/bench\.html$/,
   /^src\/air\/plumes\/(?:pot|bowl|plume)-(?:body|sides|flow)\.webp$/,
   /^src\/buildings\/rooms\/(?:shell|things|masks|relight)\.webp$/,
-  /^src\/plants\/scrub\/(?:branches|ivy|jungle)\.webp$/,
+  /^src\/plants\/scrub\/(?:branches|canopy|ivy|jungle)\.webp$/,
   /^src\/water\/falling\.webp$/,
   /^src\/render\/skies\/[a-z]+\.webp$/,
   /^src\/render\/surfaces\/(?:colour|relief)\.webp$/,
