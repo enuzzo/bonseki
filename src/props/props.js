@@ -691,18 +691,49 @@ export function showProps(scene, un, dress, repaint) {
 
   // Who stands near the camera wears every leaf, the others their lighter
   // twin. A metre of grace keeps a slow walk from swapping back and forth.
-  function select(camera) {
-    if (!pairs.length || eye?.distanceToSquared(camera.position) < 0.16) return;
+  const ahead = new T.Vector3(),
+    facing = new T.Vector3(),
+    across = new T.Vector3();
+  let lens = 0,
+    watcher = null;
+  function select(camera, all = false) {
+    if (!pairs.length) return;
+    const wide = camera.projectionMatrix.elements[0];
+    camera.getWorldDirection(ahead);
+    if (
+      eye?.distanceToSquared(camera.position) < 0.16 &&
+      ahead.dot(facing) > 0.9994 &&
+      wide === lens
+    )
+      return;
     eye = (eye ?? new T.Vector3()).copy(camera.position);
+    facing.copy(ahead);
+    lens = wide;
+    watcher = camera;
+    // Small things beside or behind the camera are not drawn. Above and below
+    // they stay: a wet street mirrors what the frame has cut off.
+    camera.updateMatrixWorld();
+    across.setFromMatrixColumn(camera.matrixWorld, 0);
+    const level = Math.hypot(ahead.x, ahead.z),
+      reachSide = 1 / wide,
+      steep = Math.abs(ahead.y);
+    const seen = (x, y, z) => {
+      if (level < 0.2) return true;
+      const side = Math.abs(x * across.x + z * across.z),
+        deep = x * ahead.x + z * ahead.z + Math.abs(y) * steep;
+      return side < 1.15 * reachSide * Math.max(0, deep) + 2.5;
+    };
     for (const { near, far, reach, places, tints, beams, close } of pairs) {
       let changed = far && near.count + far.count !== close.length;
       for (let i = 0; i < close.length; i++) {
-        const d = Math.hypot(
-            places[16 * i + 12] - eye.x,
-            places[16 * i + 13] - eye.y,
-            places[16 * i + 14] - eye.z,
-          ),
-          now = d < reach + (close[i] ? 1 : 0) ? 1 : 0;
+        const x = places[16 * i + 12] - eye.x,
+          y = places[16 * i + 13] - eye.y,
+          z = places[16 * i + 14] - eye.z,
+          d = Math.hypot(x, y, z),
+          now =
+            d < reach + (close[i] ? 1 : 0) && (far || all || seen(x, y, z))
+              ? 1
+              : 0;
         changed ||= now !== close[i];
         close[i] = now;
       }
@@ -767,6 +798,11 @@ export function showProps(scene, un, dress, repaint) {
       if (ready.shot === key) continue;
       ready.shot = key;
       const old = ready.picture;
+      // The photograph looks all around, not only where the camera does.
+      if (watcher) {
+        eye = null;
+        select(watcher, true);
+      }
       ready.picture = photograph(
         r,
         scene,
@@ -782,6 +818,10 @@ export function showProps(scene, un, dress, repaint) {
       ready.room.mirrorReady.value = 1;
       old?.dispose();
       changed = true;
+    }
+    if (changed && watcher) {
+      eye = null;
+      select(watcher);
     }
     return changed;
   }
