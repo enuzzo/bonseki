@@ -1,5 +1,5 @@
-import { readFrame, readState } from "../app/project-file.mjs";
-import { plantMark } from "../plants/garden.mjs";
+import { readFrame, readState } from "../../src/app/project-file.mjs";
+import { plantMark } from "../../src/plants/garden.mjs";
 
 // These are ordinary editable levelling strokes. Water levels and directions
 // must be surveyed from the resulting relief, even after a project is edited.

@@ -7,8 +7,6 @@ import { places } from "../../src/places/places.mjs";
 const legacy = {
   borgo: 7,
   vetro: 10,
-  corallo: 12,
-  forra: 32,
   lume: 78,
 };
 for (const [id, seed] of Object.entries(legacy)) {
@@ -32,5 +30,5 @@ for (const seed of new Set([...seeds, ...places.map((p) => p.state.seed)])) {
   }
 }
 console.log(
-  "Origine locale della roccia · sei luoghi invariati, 1 mm risolto per tutto il catalogo e otto semi fino a 2³¹−1.",
+  "Origine locale della roccia · tre luoghi invariati, 1 mm risolto per tutto il catalogo e otto semi fino a 2³¹−1.",
 );

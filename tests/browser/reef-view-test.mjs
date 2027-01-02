@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { preview } from "vite";
 import { withChrome } from "../support/browser-test.mjs";
-import { findPlace } from "../../src/places/places.mjs";
+import { oldPlace } from "../support/old-places.mjs";
 import { choose } from "./choice-test.mjs";
 import { reefSlots, ledgeSlot } from "../../src/reef/reef-sites.mjs";
 import { studio } from "../support/inquadrature.mjs";
@@ -77,7 +77,7 @@ try {
         };
       },
       {
-        s: { ...findPlace("corallo").state, boatMode: 2, knots: 5 },
+        s: { ...oldPlace("corallo").state, boatMode: 2, knots: 5 },
         pose: { ...studio("approdo"), anchor: [0.5, 0.5] },
         slots: reefSlots,
         ledge: ledgeSlot,

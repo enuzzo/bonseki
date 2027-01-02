@@ -11,7 +11,7 @@ import {
   catchEnd,
 } from "../../src/streets/ways.mjs";
 import { home } from "../../src/streets/lot.mjs";
-import { forra } from "../../src/places/forra.mjs";
+import { forra } from "../support/forra.mjs";
 import { cascadeField } from "../../src/water/cascades.mjs";
 import { meshHeight } from "../../src/render/ground-ray.mjs";
 import { elevation } from "../../src/land/bathymetry.mjs";

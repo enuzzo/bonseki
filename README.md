@@ -26,7 +26,7 @@ npm run dev -- --host 127.0.0.1 --port 5186
 ```
 
 - [Tokyo di notte](http://127.0.0.1:5186/?acqua&luogo=neon) apre i vicoli sotto la pioggia.
-- [Punta Corallo](http://127.0.0.1:5186/?acqua&luogo=corallo) apre la costa.
+- [L’isola dei pirati](http://127.0.0.1:5186/?acqua&luogo=isola) apre la baia, la nave in secca e la tana.
 - [Il laboratorio](http://127.0.0.1:5186/?acqua) apre il progetto locale.
 - La radice del server di sviluppo mantiene accessibile l’editor originale.
 

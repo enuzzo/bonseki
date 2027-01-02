@@ -1,4 +1,4 @@
-import { forra, salto, rapida, lago } from "../../src/places/forra.mjs";
+import { forra, salto, rapida, lago } from "./forra.mjs";
 // Coordinates in metres, all shots pass through the same saved-camera path.
 // PATCH can override the recipe (for example to compare tilt at 0 and 30).
 export const shots = {
