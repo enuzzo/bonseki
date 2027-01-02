@@ -5,7 +5,7 @@ const warm = [1, 0.56, 0.24],
   candle = [1, 0.43, 0.13],
   flame = [1, 0.36, 0.08],
   // Logs and not one candle: under a blue sky a deeper red turns the sand pink.
-  blaze = [1, 0.5, 0.14];
+  blaze = [1, 0.6, 0.17];
 const kinds = {
   // A spot in the soil, aimed at what stands behind it.
   spot: { reach: 3.4, hue: warm, power: 0.85 },
