@@ -364,7 +364,12 @@ export function showProps(scene, un, dress, repaint) {
           float bottom=bottomOf(at,own);
           vec2 sheet=bottom>0.?onSheet(at,bottom):vec2(0.);
           if(bottom>0.) diffuseColor*=textureGrad(map,sheet,atX,atY)*vec4(vec3(bottom>1.5?.68:.86),1.);
-          else diffuseColor*=texture2D(map,vMapUv);`
+          else{
+            vec4 timber=texture2D(map,vMapUv);
+            // Shrouds and stays are tarred: in the sun they are dark lines, not white ones.
+            if(vMapUv.x>.5&&vMapUv.x<.75&&vMapUv.y<.25) timber.rgb*=mix(vec3(1.),vec3(.2,.16,.12),smoothstep(.06,.2,dot(timber.rgb,vec3(.333))));
+            diffuseColor*=timber;
+          }`
               : "#include <map_fragment>",
           )
           .replace(
