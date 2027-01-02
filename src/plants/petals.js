@@ -95,9 +95,11 @@ export function annualFall(scene, un, canvas) {
     side: T.DoubleSide,
     vertexShader:
       `
+    precision highp sampler3D;
     uniform sampler2D shore,travel,d0,d1,d2,snowMap,flow;
+    uniform sampler3D streetGlow;
     uniform vec2 breeze;
-    uniform float sea,season,falling,windSpeed,time,amp,roughSea,river,flowPhase,speed,day,blossom;
+    uniform float sea,season,falling,windSpeed,time,amp,roughSea,river,flowPhase,speed,day,blossom,litRooms,lanterns;
     attribute vec4 treeTip,fate;
     attribute float densityRank;
     uniform float leafMass;
@@ -171,17 +173,31 @@ export function annualFall(scene, un, canvas) {
       float inAir=smoothstep(.0,.18,high-floorY);
       float open=smoothstep(0.,.074,progress)*(1.-smoothstep(.877,1.,progress));
       open*=smoothstep(.0,.33,plateMargin(q));
-      float s=(petals?.033:.062)*(.72+.56*fate.w)*open;
+      // A petal is a centimetre and a half long. From afar it would be less than a
+      // pixel: there it stands for the few that fall around it.
+      float far=smoothstep(2.,15.,distance(cameraPosition,vec3(q.x,high,q.y)));
+      float s=(petals?mix(.011,.033,far):.062)*(.72+.56*fate.w)*open;
       vec3 blade=position*s;
       float roll=t*(3.25+3.1*fate.w)+phase;
       blade.xy=spin(blade.xy,inAir*(.83*roll+sin(2.17*t+phase)));
       blade.yz=spin(blade.yz,inAir*(.6*cos(roll)-.27));
       blade.xz=spin(blade.xz,inAir*roll*.42+phase+(soil<sea?rest*(.045+.125*fate.z):0.));
-      vec3 core=vec3(q.x,max(high,floorY+.022),q.y);
+      vec3 core=vec3(q.x,max(high,floorY+(petals?mix(.006,.022,far):.022)),q.y);
       gl_Position=projectionMatrix*modelViewMatrix*vec4(core+blade,1.);
       vec3 tint=petals?mix(vec3(.882,.235,.284),vec3(1.,.839,.786),fate.z):
         mix(vec3(.553,.038,.007),vec3(.99,.52,.021),clamp(fate.z-.17*step(2.5,treeTip.w),0.,1.));
-      hue=mix(vec3(.086,.148,.295),vec3(1.),day)*tint*
+      // By night the moon lights it, or in a town the lamps around it.
+      vec3 light=mix(vec3(.086,.148,.295),vec3(1.),day);
+      float night=1.-smoothstep(.05,.84,day);
+      if(night>0.&&textureSize(streetGlow,0).z>1){
+        float cells=.5*float(textureSize(streetGlow,0).z),h=core.y-sea;
+        vec3 flux=texture(streetGlow,vec3(plateUV(core.xz),.5*clamp(h,.5,cells-.5)/cells)).rgb;
+        light=mix(light,vec3(.05,.045,.05)+.75*flux*litRooms*lanterns
+          *(1.-smoothstep(cells-1.5,cells+2.,h)),night);
+        // Under warm lamps the deep pink ones would glow like embers.
+        if(petals)tint=mix(tint,vec3(.94,.78,.76),.7*night);
+      }
+      hue=light*tint*
          (.82+.33*position.x+.27*inAir*.5*(1.+cos(roll)));
     }`,
     fragmentShader: `

@@ -11,6 +11,7 @@ import sea from "./skies/sea.webp";
 import moonlit from "./skies/moonlit.webp";
 import roofs from "./skies/roofs.webp";
 import city from "./skies/city.webp";
+import lane from "./skies/lane.webp";
 import workshop from "./skies/workshop.webp";
 import sunset from "./skies/sunset.webp";
 
@@ -38,10 +39,10 @@ export const stages = [
 ];
 
 export const behind = `
-uniform sampler2D skyA,skyB;
+uniform sampler2D skyA,skyB,skyLane;
 uniform vec4 skyMix; // share of the second, light of each, overcast
 uniform vec2 skyTurn;
-uniform float staged;
+uniform float staged,skyStreet;
 vec3 lit(vec3 v){
   // The picture stops at white; the place it was taken in did not.
   v=pow(v,vec3(2.2));
@@ -58,13 +59,31 @@ vec3 soft(sampler2D sky,vec2 uv){
   return (textureLod(sky,u,0.).rgb*s.x+textureLod(sky,vec2(v.x,u.y),0.).rgb*t.x)*s.y
     +(textureLod(sky,vec2(u.x,v.y),0.).rgb*s.x+textureLod(sky,v,0.).rgb*t.x)*t.y;
 }
+// Lights out of focus are right for who looks at the model from above. For who
+// walks in its streets one of them fills the end of the alley like a moon: down
+// there one sees the street go on. One photograph, taken straight along a street,
+// stands at the four ends; every second one is mirrored, so that their edges meet.
+vec3 lane(vec3 way){
+  bool x=abs(way.x)>abs(way.z);
+  vec2 level=x?way.xz:way.zx;
+  vec2 p=vec2(level.y*sign(level.x),way.y)/max(abs(level.x),1e-4);
+  // The gap at the end of an alley is a few degrees wide: the whole picture has
+  // to stand in it, far away. Beyond its sides it goes on mirrored.
+  vec2 uv=vec2(.5,.43)+.5*p*vec2(1.,1.5)*2.6;
+  // Above the picture there is only more of its sky.
+  float high=smoothstep(.82,1.05,uv.y);
+  vec3 c=textureLod(skyLane,vec2(uv.x,clamp(uv.y,.004,.996)),high*6.).rgb;
+  return .68*lit(mix(c,vec3(.262,.204,.25),high));
+}
 vec3 backdrop(vec3 way,float turn){
+  if(skyStreet>.999)return lane(way);
   vec2 uv=vec2(atan(way.z,way.x)/6.2831853+turn,.5+asin(clamp(way.y,-1.,1.))/3.1415927);
   // The seam of the angle is not a seam of the picture: no derivatives there.
   vec3 a=lit(soft(skyA,uv+vec2(skyTurn.x,0.)))*skyMix.y;
   if(skyMix.x>.001)a=mix(a,lit(soft(skyB,uv+vec2(skyTurn.y,0.)))*skyMix.z,skyMix.x);
   float y=dot(a,vec3(.3,.55,.15));
-  return mix(a,vec3(.9,.97,1.05)*mix(y,.62*skyMix.y,.55),.8*skyMix.w);
+  a=mix(a,vec3(.9,.97,1.05)*mix(y,.62*skyMix.y,.55),.8*skyMix.w);
+  return skyStreet>.001?mix(a,lane(way),skyStreet):a;
 }
 `;
 
@@ -127,16 +146,16 @@ export function backdrop(repaint) {
     tones = new Map();
   const blank = new T.DataTexture(new Uint8Array([90, 100, 110, 255]), 1, 1);
   blank.needsUpdate = true;
-  const load = (url) => {
+  const load = (url, mips = false) => {
     if (loaded[url]) return loaded[url];
     const texture = new T.TextureLoader().load(url, (t) => {
       tones.set(texture, digest(t.image));
       reflect();
       repaint?.();
     });
-    texture.wrapS = T.RepeatWrapping;
-    texture.generateMipmaps = false;
-    texture.minFilter = T.LinearFilter;
+    texture.wrapS = mips ? T.MirroredRepeatWrapping : T.RepeatWrapping;
+    texture.generateMipmaps = mips;
+    texture.minFilter = mips ? T.LinearMipmapLinearFilter : T.LinearFilter;
     return (loaded[url] = texture);
   };
   const uniforms = {
@@ -145,6 +164,8 @@ export function backdrop(repaint) {
     skyMix: { value: new T.Vector4(0, 1, 1, 0) },
     skyTurn: { value: new T.Vector2() },
     staged: { value: 0 },
+    skyLane: { value: blank },
+    skyStreet: { value: 0 },
   };
   const around = {
     value: Array.from({ length: ROUND * HIGH }, () => new T.Vector3()),
@@ -174,6 +195,11 @@ export function backdrop(repaint) {
   }
   return {
     uniforms,
+    // How far down in the streets of a town the eye is, at night.
+    descend(share) {
+      if (share > 0) uniforms.skyLane.value = load(lane, true);
+      uniforms.skyStreet.value = tones.has(uniforms.skyLane.value) ? share : 0;
+    },
     mirror: { around, staged: uniforms.staged },
     set(stage, light, sun) {
       const horizon = horizons[stage];

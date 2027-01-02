@@ -35,7 +35,7 @@ const daylight = {
   ground: 0x9a8a74,
   curve: 2,
   halo: 0.11,
-  grain: 0.02,
+  grain: 0.03,
 };
 // What a place can be shot on. `film` in its state is the position here.
 export const films = [
@@ -47,7 +47,7 @@ export const films = [
     contrast: 1.3,
     saturation: 1.08,
     shadow: [0, -0.002, 0.006],
-    grain: 0.015,
+    grain: 0.026,
   },
 ];
 export const lookOf = (film) => ({ ...neutral, ...films[film ?? 0] });
@@ -116,8 +116,9 @@ vec3 develop(vec3 light,vec2 at){
   float l=dot(v,vec3(.2126,.7152,.0722));
   v=l+(v-l)*grade.z;
   v+=shadowTone*(1.-smoothstep(0.,.55,l))+highTone*smoothstep(.45,1.,l);
-  // Most visible in the middle tones, gone in clear white and in deep black.
-  float seen=smoothstep(.0,.22,l)*(1.-.8*smoothstep(.45,.95,l));
+  // It lives in the light as well (enuzzo wants to see some of it there): only
+  // deep black and the heart of a lamp are clean.
+  float seen=smoothstep(.0,.22,l)*(1.-.55*smoothstep(.62,1.,l));
   v+=emulsion.y*seen*grains(at,emulsion.z);
   // Half a code value of noise: no bands in a dark, smooth gradient.
   float n=fract(52.9829189*fract(dot(at,vec2(.06711056,.00583715))))-.5;

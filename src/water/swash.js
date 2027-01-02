@@ -111,8 +111,13 @@ float heldWater(vec2 q,float margin,vec4 grad,float fine){
 vec3 reflectionOnRoad(vec3 rgb,vec3 p,float wet,vec4 grad,vec4 path,vec2 vein){
  vec2 q=p.xz;
  float margin=4.6*(path.g-.5);
- if(margin< -1.32 || path.a>.81)return rgb;
- float side=1.-smoothstep(-.16,-.02,margin);
+ if(path.a>.81)return rgb;
+ // Away from the streets the rain wets only what lies open to the sky: the
+ // gaps between the houses. Under an eave it arrives by splashing, half of it.
+ float edge=smoothstep(-1.32,-1.03,margin),yard=1.-edge;
+ if(yard>0.)yard*=1.-.5*smoothstep(.05,.3,roofAt(snowMap,plateUV(vec2(q.x,-q.y)))-p.y);
+ if(edge+yard<.01)return rgb;
+ float side=(1.-smoothstep(-.16,-.02,margin))*(1.-.5*yard);
  float kerb=1.-smoothstep(.064,.12,abs(margin+.031));
  float exposure=(1.-side*.37)*(1.-.58*kerb);
  vec4 ndc=streetProject*vec4(p.x,streetY,p.z,1.);
@@ -128,7 +133,7 @@ vec3 reflectionOnRoad(vec3 rgb,vec3 p,float wet,vec4 grad,vec4 path,vec2 vein){
  float held=heldWater(q,margin,grad,grit.b);
  float keeps=mix(smoothstep(.505,.565,held+.18*gutter),.55,side);
  float pool=smoothstep(.932-.549*wetness,1.077-.476*wetness,level)*mix(.12,1.,keeps);
- pool=max(pool,(1.-side)*smoothstep(.57,.588,held+.04*gutter)*smoothstep(.3,.8,wetness));
+ pool=max(pool,(1.-side)*smoothstep(.556,.603,held-.045*(grit.b-.5)+.04*gutter)*smoothstep(.3,.8,wetness));
  float wetfilm=smoothstep(.196,.726,level);
  vec2 slope=.122*(cell.gb-.5)+.19*(chip.gb-.5)+.59*(grit.rg-.5)+.48*(fleck.br-.5);
  // Under standing water the stones no longer bend the picture.
@@ -160,8 +165,7 @@ vec3 reflectionOnRoad(vec3 rgb,vec3 p,float wet,vec4 grad,vec4 path,vec2 vein){
     +.18*textureLod(streetMirror,uv0-vec2(0.,blur),1.24).rgb;
  float grazing=pow(1.-clamp(normalize(eye).y,.0,1.),3.);
  float F=(.045+.421*grazing+.204*(1.-day))*(.679+.671*pool);
- float edge=smoothstep(-1.32,-1.03,margin);
- float damp=exposure*edge*wetness;
+ float damp=exposure*max(edge,yard)*wetness;
  float patches=mix(.096+1.91*fleck.r*grit.b,1.,pool)+.4*(fleck.a-.5);
  // Fluorescent signs keep their hue in the wet patches, while the
  // dark backs of buildings cannot turn an entire lane into a mirror.

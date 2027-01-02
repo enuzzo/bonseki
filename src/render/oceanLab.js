@@ -82,6 +82,7 @@ import {
   lateralStep,
 } from "./optics.mjs";
 import { elevation } from "../land/bathymetry.mjs";
+import { glare } from "../streets/glare.js";
 import { daylight, tiltDaylight } from "./daylight.mjs";
 import { projectLight } from "./lightfield.js";
 import { floorLight } from "./lightfield.mjs";
@@ -693,6 +694,13 @@ export function oceanLab(
   const depths = depthChart();
   const shower = precipitation(scene, un);
   const spatter = splashes(scene, un);
+  const dazzle = glare(scene, un);
+  const lightUp = (place) =>
+    dazzle(
+      (place.parked ?? [])
+        .filter(([which]) => which === "taxi")
+        .map(([, x, z, turn]) => [x, footing(x, z), z, turn]),
+    );
   scene.add(flurry);
   for (const mesh of [top, ...sides.children, copy, ring]) mesh.layers.set(1);
   let blocked = pathObstacles(initial),
@@ -1463,6 +1471,7 @@ export function oceanLab(
       v.set(x, z, Math.cos(turn), Math.sin(turn));
     });
     canvas.dataset.people = String(people.set(s.people, footing));
+    lightUp(s);
     canvas.dataset.lamps = String(setLamps(un, lamps));
     canvas.dataset.rock = String((cliff?.mesh?.index.length ?? 0) / 3);
     grove++;
@@ -1704,6 +1713,7 @@ export function oceanLab(
       dirty = true;
     if (prior.people !== s.people && !pending)
       canvas.dataset.people = String(people.set(s.people, footing));
+    lightUp(s);
     if (prior.edges !== s.edges) edges();
     if (prior.slice !== s.slice) {
       un.base.value = lowest - (s.slice ?? 1.6);
@@ -1849,10 +1859,11 @@ export function oceanLab(
     un.sea.value = s.level;
     un.cloud.value = cloud;
     un.day.value = day;
-    un.lampHour.value =
-      un.showTrack.value > 1.5
-        ? day * (1 - 0.66 * T.MathUtils.smoothstep(cloud, 0.45, 0.85))
-        : day;
+    // Asked of the place itself: the streets are laid after the first light.
+    const town = !!s.paths?.some((p) => p.paving === 3);
+    un.lampHour.value = town
+      ? day * (1 - 0.66 * T.MathUtils.smoothstep(cloud, 0.45, 0.85))
+      : day;
     un.river.value = Number(s.type === 4);
     un.lake.value = Number(s.type === 3);
 
@@ -1891,6 +1902,13 @@ export function oceanLab(
       .set(day < 0.2 ? 0x8db5fa : 0xe4f3ff)
       .lerp(new T.Color(look.zenith), clear);
     sky.groundColor.set(0x93aaad).lerp(new T.Color(look.ground), clear);
+    // Clouds over a town at night are lit by the town: a dull mauve, never the
+    // blue of a moonlit country. Without this every shadow of an alley is navy.
+    const glow = town
+      ? (1 - day) * T.MathUtils.smoothstep(cloud, 0.35, 0.8)
+      : 0;
+    sky.color.lerp(new T.Color(0xbaa9a8), 0.86 * glow);
+    sky.groundColor.lerp(new T.Color(0xa0958c), 0.86 * glow);
     // A roof of petals and pale paving fill the shade with their own colour.
     if (un.petalFilm.value > 0) {
       sky.intensity *= 1 + 0.75 * clear;
@@ -1903,6 +1921,7 @@ export function oceanLab(
       .lerp(new T.Color(0xfff9ed), T.MathUtils.smoothstep(alt, 0, 0.62))
       .lerp(new T.Color(0x99bdfc), 1 - day);
     un.light.value.lerp(new T.Color(sunset ? 0xffa252 : 0xffced1), golden);
+    un.light.value.lerp(new T.Color(0xc4b4b0), 0.8 * glow);
     sun.color.copy(un.light.value);
     un.keyLight.value.setFromColor(sun.color).multiplyScalar(sun.intensity);
     un.fillLight.value
@@ -1932,7 +1951,8 @@ export function oceanLab(
       .set(0x4ca3df)
       .lerp(new T.Color(0xf7a274), 1 - T.MathUtils.smoothstep(alt, 0, 0.43))
       .lerp(new T.Color(0x8597a8), cloud)
-      .lerp(new T.Color(0x273b63), 1 - day);
+      .lerp(new T.Color(0x273b63), 1 - day)
+      .lerp(new T.Color(0x453e47), 0.8 * glow);
     un.sky.value.lerp(new T.Color(sunset ? 0xf08d65 : 0xc2b1d3), golden * 0.8);
     un.water.value.set(
       [0x008499, 0x138975, 0x063e60, 0x0b526a, 0x465b36][s.type],
@@ -2671,6 +2691,11 @@ export function oceanLab(
       canopy.casters,
     );
     const street = un.streetY.value;
+    horizon.descend(
+      un.showTrack.value > 1.5 && s.stage === 3 && un.day.value < 0.1
+        ? 1 - T.MathUtils.smoothstep(camera.position.y - street, 3, 9)
+        : 0,
+    );
     const hasPavement =
       raining &&
       un.showTrack.value > 1.5 &&

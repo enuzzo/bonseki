@@ -85,9 +85,22 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   asphalt (`material.js`). Road paint stays white to the last and wears through in small hard holes, never to grey; wet, it
   stays pale while the signs reflect in the black between the stripes. Stripes and gaps of a Japanese crossing are 45 cm.
   Photographs and what they teach: `$PAYLOAD_DIR/reference/asfalto/`, pictures and prompts in `materia/strada/`.
-- Splashes of rain are beads, never crowns (enuzzo, 2027-01-02: the old ones looked "very fake"): a few, half a millimetre
-  wide, white against a lamp and nearly invisible elsewhere (`src/weather/splashes.js`). Study: `$PAYLOAD_DIR/reference/pioggia-schizzi/`.
+- Splashes of rain stand between two mistakes (enuzzo, 2027-01-02): crowns with a drawn rim look fake, beads alone look as
+  if the rain never touched the ground. A soft ring, a low torn veil of spray, a few fine beads (`src/weather/splashes.js`).
+  Study: `$PAYLOAD_DIR/reference/pioggia-schizzi/`.
 - At night a wet or polished thing shows the lamps more than its own paint: `src/render/gleam.mjs`, for walls and objects.
+- Under clouds the night of a town is mauve and grey, never navy: its own lamps light the sky (`glow` in `oceanLab.js`).
+  Nothing may carry a night colour of its own: petals painted moonlight blue were specks on the pavement.
+- Who looks from above sees lights out of focus behind the model; who walks in an alley sees the street go on, one
+  photograph at the four ends (`lane` in `src/render/backdrop.js`, picture and prompt in `$PAYLOAD_DIR/cieli/`).
+- The taxi is a body, glass, wipers and four wheels set down apart, put together in `$PAYLOAD_DIR/oggetti/taxi-montato/`.
+  Paint has a clear coat (`lacquer` in `showroom.js`); the glare of its lamps (`src/streets/glare.js`) sits on the measured
+  centre of each: a new body needs new numbers there and in `vehicles.mjs`.
+- Between two houses stands what nobody shows: gas bottles, sinks, buckets, hoods that steam (`passage` in
+  `src/shops/wall-things.mjs`), by trade, deep things on one wall only so that one can still walk. Every gap has a lamp.
+- The radio repairer's shop is crammed to the ceiling, as real ones are (set `radios`, `repair` in `src/shops/retail.mjs`):
+  dark cases are read against a pale board, and a few screens and dials are lit. What is small is not drawn from afar
+  (`goneOf` in `props.mjs`).
 - A wet street is not one mirror (enuzzo, 2027-01-01): metres of it drink the rain and stay a dull grey, others hold it and
   reflect with a clear edge (`heldWater` in `src/water/swash.js`). A single stone never takes the red of a sign: it glints
   almost white.

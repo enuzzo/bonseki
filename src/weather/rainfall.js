@@ -191,11 +191,14 @@ void main(){
    float metre=res.y*projectionMatrix[1][1]*.5/-camera.z;
    vec4 A=projectionMatrix*camera;
    if(any(greaterThan(abs(A.xy),vec2(A.w*1.14))))return;
-   vec4 B=projectionMatrix*(camera-viewMatrix*vec4(v*exposure,0.));
+   // At night the shutter stays open longer: a street lamp draws each drop as a
+   // long faint thread, not as a short white dash.
+   float open=exposure*(1.+(showTrack>1.5&&!splash?.85*(1.-smoothstep(0.,.6,day)):0.));
+   vec4 B=projectionMatrix*(camera-viewMatrix*vec4(v*open,0.));
    vec2 segment=(B.xy/B.w-A.xy/A.w)*.5*res;
    float len=length(segment);
    vec2 unit=len<.01?vec2(0.,1.):segment/len;
-   float width=max(.52,.46+gene.z*metre*.00059)*(splash?1.26:1.);
+   float width=max(.5,.42+gene.z*metre*.00042)*(splash?1.26:1.);
    float radius=width*1.85;
    vec2 side=vec2(unit.y,-unit.x);
    float k=position.y*.5+.5;
@@ -234,7 +237,7 @@ void main(){
    float alpha=visible*visibility*shutterLoss*energy*(.51+.39*coverage)*(.81+.43*rain);
    if(showTrack>1.5){
      float night=1.-smoothstep(.0,.6,day);
-     alpha*=.76+.24*day+night*(1.84+1.19*pool)*smoothstep(1.11,4.4,len);
+     alpha*=.76+.24*day+night*(1.02+1.7*pool)*smoothstep(1.11,4.4,len);
      tint+=vec3(.17,.18,.246)*night;
    }
    light=vec4(tint,min(.71,alpha));
