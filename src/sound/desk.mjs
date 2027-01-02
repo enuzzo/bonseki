@@ -9,6 +9,7 @@ import { noise, gesture } from "./acoustic-gestures.mjs";
 import { heard, clearTo } from "./ears.mjs";
 import { score } from "./score.mjs";
 import { mark, takes } from "./takes.mjs";
+import { answer } from "./hollow.mjs";
 
 const { sqrt, log, max, min, abs, floor, PI, hypot } = Math;
 const db = (v) => 10 ** (v / 20);
@@ -20,6 +21,8 @@ export const faders = {
   town: db(-3),
   weather: db(-2),
   master: db(5.4),
+  // What a cave gives back, against a source one metre away.
+  hall: db(-15),
 };
 const ahead = 0.16; // seconds of events written in advance
 const voices = 28; // gestures sounding at once
@@ -88,6 +91,29 @@ export function desk(ctx, seed, file) {
       .connect(sum);
   }
 
+  // A cave, made when a place first has one. Standing in it, its answer is all round;
+  // from outside it comes out of the mouth.
+  let hall = null;
+  function dig(cave) {
+    const into = gain(ctx, faders.hall),
+      dull = filter(ctx, "lowpass", 3400, -4),
+      walls = ctx.createConvolver(),
+      round = gain(ctx, 0),
+      out = gain(ctx, 1);
+    const [l, r] = answer(cave, ctx.sampleRate, noise(7919)),
+      b = ctx.createBuffer(2, l.length, ctx.sampleRate);
+    b.getChannelData(0).set(l);
+    b.getChannelData(1).set(r);
+    walls.normalize = false;
+    walls.buffer = b;
+    into.connect(dull).connect(walls);
+    walls.connect(round).connect(groups.water);
+    walls.connect(out);
+    const mouth = strip("water");
+    out.connect(mouth.input);
+    return { into, round, mouth, cave };
+  }
+
   // The recordings arrive after the first sound, and nothing waits for them.
   const bank = new Map();
   let ended = false;
@@ -148,17 +174,31 @@ export function desk(ctx, seed, file) {
       return { g: g.gain, d: d.delayTime };
     });
     tone.connect(level);
+    // The cave takes the source as it is, before the distance to the ears.
+    let input = tone,
+      lead = null;
+    if (hall && !here) {
+      input = gain(ctx, 1);
+      lead = gain(ctx, 0);
+      input.connect(tone);
+      input.connect(lead).connect(hall.into);
+    }
     if (!here) level.connect(send).connect(room);
     join.connect(groups[bus]);
     let first = true;
     const glide = (param, v, t, soft) =>
       first ? param.setValueAtTime(v, t) : param.setTargetAtTime(v, t, soft);
     return {
-      input: tone,
+      input,
       set(p, amount, t) {
         if (here) glide(level.gain, amount, t, 0.3);
         else {
-          const h = heard(now.ear, p, clearTo(now.ear, p, houses));
+          const h = heard(
+            now.ear,
+            p,
+            clearTo(now.ear, p, houses) * (p.clear ?? 1),
+          );
+          if (lead) glide(lead.gain, amount * (p.hall ?? 0), t, 0.1);
           this.near = h.gain;
           glide(level.gain, amount * h.gain, t, 0.07);
           glide(tone.frequency, h.tone, t, 0.09);
@@ -173,6 +213,7 @@ export function desk(ctx, seed, file) {
       drop() {
         join.disconnect();
         send.disconnect();
+        lead?.disconnect();
       },
     };
   }
@@ -254,7 +295,9 @@ export function desk(ctx, seed, file) {
       } else if (b.song) sing(a, b, t);
       else weave(a, b, t);
       a.set(b, amount, t);
-      power += ((b.share ?? 1) * (b.rms ?? 0.1 * b.gain) * (a.near ?? 1)) ** 2;
+      const own = (b.share ?? 1) * (b.rms ?? 0.1 * b.gain);
+      power += (own * (a.near ?? 1)) ** 2;
+      if (now.hall) power += (own * (b.hall ?? 0) * faders.hall) ** 2;
     }
     // Ears open up in a quiet place, as an iris does in the dark: a valley seen
     // from a hundred metres is faint, not mute. Never more than 13 dB, and
@@ -350,6 +393,11 @@ export function desk(ctx, seed, file) {
       houses = sites.houses;
       surface.frequency.setTargetAtTime(now.under ? 620 : 18000, t, 0.08);
       room.gain.setTargetAtTime(now.echo, t, 0.3);
+      if (now.hall) {
+        if (!hall) hall = dig(now.hall.cave);
+        hall.round.gain.setTargetAtTime(now.hall.inside, t, 0.15);
+        hall.mouth.set(now.hall.mouth, 1 - now.hall.inside, t);
+      }
       lay(t);
       for (const v of playing) v.s.set(v.p, v.amount, t);
       // A throttled tab does not replay its backlog of ripples.

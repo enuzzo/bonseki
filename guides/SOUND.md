@@ -27,7 +27,8 @@ the other ear as you turn, and goes dull behind a house. Most of a quiet place i
 | File                               | What it does                                                                                                                                                                                              |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/sound/score.mjs`              | `survey` finds the points of a place: banks, falls, trees, kitchens, roofs, walls. `score` says who sounds, where, how loud, how often. `reach` holds distance and falloff of every family. No Web Audio. |
-| `src/sound/thickets.mjs`           | Where crickets sit on a dry coast: beds along a stair, scrub of the hill, at least three metres apart.                                                                                                    |
+| `src/sound/thickets.mjs`           | The wet forest (`canopy`) and who sings in it after dusk (`chorus`); where crickets sit on a dry coast: beds along a stair, scrub of the hill, at least three metres apart.                               |
+| `src/sound/hollow.mjs`             | Caves: the way sound takes round by the mouth, the drips, and the answer of the room.                                                                                                                     |
 | `src/sound/ears.mjs`               | The camera as two ears: gain, level and arrival of each ear, treble lost to air, to the back of the head and to walls.                                                                                    |
 | `src/sound/desk.mjs`               | Plays the score: a strip per source, six groups with a fader each, one short room, makeup for faint places, limiter.                                                                                      |
 | `src/sound/acoustic-gestures.mjs`  | Gestures made on the device: `~name` in a score.                                                                                                                                                          |
@@ -46,7 +47,7 @@ A quiet place opens the ears by up to 13 dB, slowly, so that a valley seen from 
 ## Where the recordings come from
 
 Only CC0, or ours. The originals and their credits are in `$PAYLOAD_DIR/suoni/` (`CREDITI.md`): water at a stone bank,
-lake waves, the inside of a sailing boat, blows on wood, a breeze in leaves, and the birds and crickets of our own game
+lake waves, the inside of a sailing boat, a creaking fishing ship, blows on wood, a breeze in leaves, and the birds and crickets of our own game
 One Square Metre, rendered from its synthesis. A new source needs its licence written there before its first commit.
 Stock licensed for one film stays in that film.
 
@@ -105,8 +106,49 @@ the players and a renderer that needs no 3D engine (`rendi-villa.mjs`, seconds i
 Alone on the terrace at 21.0 the crickets are at -40.6 LUFS. On the terrace the 2.5 to 8 kHz band went from 9 dB to 11 dB
 under the whole, and 20 to 150 Hz rose from -13 dB to -7 dB. Nobody has listened to it yet.
 
+## The pirates' island
+
+What a place sets down in its state now sounds by itself, in any place: `cascades` (at the foot, from height and width),
+the brook of `springs` under them, `smokes` (`campfire` burns, `hearth` only ticks), the things `ship`, `kettle`, `tarpot`,
+`awning_*` and `tent_*`, `caves`, the forest of a rock with `jungle`, and the sand of landform 8. Move the thing and its sound
+follows. All of it keeps the rule of one metre (`near` of 1 or less).
+
+- **A cave is a place for the ears.** A source on the other side of the rock is heard from the nearest point of the mouth,
+  by the length of that way and duller the sharper the turn (`route`). Inside, it also feeds a room whose ring comes from
+  the size of the cave (Sabine: 1.9 s here); from outside that ring leaves by the mouth. Made only where there is a cave.
+- A rule that changes at a threshold is heard as a click. The test walks through the mouth in two hundred steps and found
+  two such jumps: the rock hid the camp all at once on the sill, and the way round changed side beside the headland.
+- The room listens to the source, not to what reaches the ears: in a cave the echo is as loud at the back as in front. At
+  -11 dB it made the cave the loudest spot of the island (-23 LUFS); it stands at -15 dB.
+- **A tall thin fall is middle and treble**, with little weight: only large flows have bass. A steady level was a hiss (1.1 dB
+  between quiet and loud), and from the fire it covered everything else. It comes in gusts and falls off almost as a point.
+- Leaves at full level from 3.5 m were the loudest thing at the camp; the crowns of the forest start from one metre.
+- Small waves come one at a time, 7.4 s apart: they curl, run up, drain. Real lake waves lie over them.
+- No blackbird on a Pacific island. The cuckoo, the finch and the flycatcher follow written descriptions of their songs; their
+  pitches are our choice, and no one has compared them with a recording. Isla del Coco has no native frogs, so its
+  brook has none.
+- `timber` in the takes is real: six creaks of a wooden fishing ship (Jamo48, freesound 732345, CC0), freed of sea and
+  wind. They were joined to `takes.mp3` by copying MP3 frames (ffmpeg, `concat` with `-c copy`), so the older takes decode
+  to the same samples. `tools/takes.py` makes them from `legni/` in the payload, and encodes everything again.
+- To prove that the other places did not change, compare scores (480 of them, identical) and renders: two runs of the same
+  code already differ at -140 dB, so look for that figure and not for equal bytes.
+
+| Island, without and with its own voices | 10.4                     | 21.5                     |
+| --------------------------------------- | ------------------------ | ------------------------ |
+| Opening view                            | -35.7 LUFS to -37.2 LUFS | -38.4 LUFS to -40.1 LUFS |
+| At the fire                             | -28.9 LUFS to -32.2 LUFS | -24.8 LUFS to -32.5 LUFS |
+| On the sand                             | -26.1 LUFS to -29.6 LUFS | -20.8 LUFS to -31.6 LUFS |
+| Inside the cave                         | -27.5 LUFS to -27.6 LUFS | -23.1 LUFS to -28.2 LUFS |
+| Four metres from the tall fall          | -27.6 LUFS to -29.4 LUFS |                          |
+| Beside the ship                         | -28.1 LUFS to -31.6 LUFS |                          |
+
+Rendered offline, 30 s, without a 3D engine. Nobody has listened to it yet.
+
 ## Next
 
+- The island, by ear: do the falls sound like water or like wind, is the fire dry enough, do the three birds pass for birds, is the
+  cave a cave or a bathroom. A real fall, a real wood fire and a real tropical night would help most (CC0, with a yes first).
+- The brow of a cliff hides nothing yet outside a cave: only houses and caves stand between a source and the ears.
 - The villa, by ear: do the synthetic crickets pass for real, is the swell a sea or a wind, does it survive small speakers
   (its weight is at 92 Hz, with some at 235 Hz). CC0 recordings that could replace them, not downloaded, are listed in
   `$PAYLOAD_DIR/suoni/big-sur/STUDIO.md`.

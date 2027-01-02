@@ -1,4 +1,5 @@
 // Written by tools/takes.py: where each take begins in takes.mp3, and how long it is.
+// `timber` was appended afterwards (guides/SOUND.md): running the tool again drops it.
 export const mark = 0.1;
 export const takes = {
   ripple: [
@@ -72,5 +73,14 @@ export const takes = {
     [77.2791, 0.1812],
     [77.5804, 0.1901],
     [77.8904, 0.2017],
+  ],
+  // Creaks of a wooden fishing ship: Jamo48, freesound.org 732345, CC0.
+  timber: [
+    [78.5629, 0.58],
+    [79.2629, 0.58],
+    [79.9629, 0.56],
+    [80.6429, 0.77],
+    [81.5329, 0.55],
+    [82.2029, 0.81],
   ],
 };

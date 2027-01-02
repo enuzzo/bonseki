@@ -5,8 +5,10 @@ import { readState } from "../../src/app/project-file.mjs";
 import { ears, heard, clearTo, around, fade } from "../../src/sound/ears.mjs";
 import { survey, score, reach } from "../../src/sound/score.mjs";
 import { takes, mark } from "../../src/sound/takes.mjs";
-import { gesture } from "../../src/sound/acoustic-gestures.mjs";
+import { gesture, noise } from "../../src/sound/acoustic-gestures.mjs";
+import { within, passage, decay, answer } from "../../src/sound/hollow.mjs";
 import { places } from "../../src/places/places.mjs";
+import { elevation } from "../../src/land/bathymetry.mjs";
 
 // Ears. Looking north from the south: east is on the right.
 const ear = ears({ eye: [0, 2, 10], target: [0, 2, 0] });
@@ -250,6 +252,122 @@ const fire = (hour, d) =>
 assert(fire(21, 1) > 3 * fire(21, 3) && fire(21, 3) > 0);
 assert.equal(fire(21, 4.5), 0);
 assert.equal(fire(12, 1), 0);
+// The pirates' island: everything sounds from where the place says it stands.
+const isle = places.find((p) => p.id === "isola").state;
+const stream = (x, z) => Math.abs(x + 3.2) < 0.8 && z > -13.6 && z < -1;
+const bay = {
+  revision: 1,
+  height: (x, z) => elevation(isle, x, z),
+  localLevel: (x, z) =>
+    stream(x, z) ? Math.max(0, elevation(isle, x, z) + 0.1) : 0,
+  falls: [],
+  crowns: () => [],
+};
+const den = survey(isle, bay);
+const visit = (eye, target, state = {}, clock = 20) =>
+  score({ ...isle, ...state }, { eye, target }, den, {}, clock);
+const close = (p, x, z, r) => Math.hypot(p.x - x, p.z - z) < r;
+// A fall is heard at its foot, a fire on its hearth, a creak along the hull.
+assert(den.tall.length === 2);
+assert(close(den.tall[0], -4, -14, 1) && close(den.tall[1], 17, 10.5, 1.2));
+assert(den.brook.length > 6 && den.brook.every((p) => stream(p.x, p.z)));
+assert.equal(den.hearths.length, isle.smokes.length);
+for (const [i, [, x, z]] of isle.smokes.entries())
+  assert(close(den.hearths[i], x, z, 0.01));
+const standing = (name) => isle.things.find(([n]) => n === name).slice(1, 3);
+assert(den.hearths[0].strength > 2 * den.hearths[1].strength);
+assert(den.hulls[0].timber.every((p) => close(p, ...standing("ship"), 7.5)));
+assert(den.canvas.some((p) => close(p, ...standing("awning_a"), 0.01)));
+assert(den.perches.length > 24 && den.perches.every((p) => p.y > 5));
+// Everything new keeps the rule of one metre.
+for (const how of [
+  "sand",
+  "tall",
+  "brook",
+  "ember",
+  "plank",
+  "cloth",
+  "vault",
+  "bird",
+])
+  assert(reach[how].near <= 1, how);
+const camp = [
+    [6, 2.4, -1.4],
+    [7.4, 1, -3.8],
+  ],
+  noon = visit(...camp, { hour: 12 }),
+  late = visit(...camp, { hour: 21.5 });
+assert(has(noon, "blaze0") && rate(noon, "crackle0") > rate(noon, "crackle1"));
+assert(rate(noon, "finch") > 0 && rate(late, "finch") === 0);
+// No bird of our gardens, no gull, no sea that never stops, no pond.
+for (const name of ["day birds", "blackbird", "crickets", "gulls"])
+  assert(!has(noon, name) && !has(late, name), name);
+assert(!has(noon, "breaker") && !has(noon, "lake") && has(noon, "runup"));
+assert.equal(singing(noon).length, 0);
+const night = new Set(
+  Array.from({ length: 60 }, (_, t) =>
+    singing(visit(...camp, { hour: 21.5 }, 2 * t)).map((b) => b.song),
+  ).flat(),
+);
+for (const song of ["tree", "field", "rasp"]) assert(night.has(song));
+// A creak is an event, not a habit: less than four in a minute, all together.
+assert(rate(noon, "hulk") + rate(noon, "tackle") < 4 / 60 + 0.02);
+// Waves come one at a time.
+const surge = Array.from({ length: 80 }, (_, t) =>
+  loud(visit([-6, 1.6, 0.2], [-6, 1, 9], {}, t / 4), "runup"),
+);
+assert(Math.max(...surge) > 6 * Math.min(...surge));
+
+// The cave. Inside it the fall before the mouth is duller and comes back from the
+// walls; through the rock nothing passes, sound goes round by the mouth.
+const fallOf = (s) => s.beds.find((b) => /^sheet1/.test(b.id)),
+  outer = visit([14, 2.5, 20], [18, 3, 9]),
+  inner = visit([23.5, 2.7, -1.5], [19, 3, 9.6]);
+assert(within(isle, { x: 23.5, y: 2.7, z: -1.5 }));
+assert(!within(isle, { x: 23.5, y: 25, z: -1.5 }));
+assert(outer.hall.inside === 0 && inner.hall.inside === 1);
+assert((fallOf(outer).clear ?? 1) === 1 && fallOf(inner).clear < 0.6);
+assert(fallOf(inner).hall > 0.2);
+assert(!has(listen(), "suck") && !("hall" in listen()));
+const hearth = { ...den.hearths[0] },
+  through = passage(isle, ears({ eye: [26, 2.7, -4], target: [20, 3, 9] })),
+  round = through.route(hearth, reach.ember);
+assert(
+  Math.hypot(round.x - 26, round.z + 4) >
+    Math.hypot(hearth.x - 26, hearth.z + 4),
+);
+assert(round.clear < 0.3 && round.z > -4);
+// Walking in, nothing jumps: neither level, nor treble, nor side.
+let past;
+for (let i = 0; i <= 200; i++) {
+  const u = i / 200,
+    ear = ears({
+      eye: [15 + 9 * u, 2.6, 16 - 17 * u],
+      target: [25, 2.6, -8],
+    }),
+    way = passage(isle, ear),
+    step = [den.tall[1], den.hearths[0], den.drips[3]].flatMap((p) => {
+      const q = way.route(p, reach.tall),
+        h = heard(ear, { ...reach.tall, ...q }, q.clear ?? 1);
+      return [h.gain * 2, h.tone / 18000, h.left, (q.hall ?? 0) * 0.5];
+    });
+  step.push(way.inside);
+  if (past)
+    step.forEach((v, k) =>
+      assert(Math.abs(v - past[k]) < 0.12, `${i} ${k}: ${past[k]} ${v}`),
+    );
+  past = step;
+}
+// A room of this size rings for a second or two, and ends in silence.
+const vault = inner.hall.cave,
+  tail = answer(vault, 8000, noise(5));
+assert(decay(vault) > 1 && decay(vault) < 2.5);
+for (const side of tail) {
+  const part = (a, b) =>
+    side.slice(a * side.length, b * side.length).reduce((s, v) => s + v * v, 0);
+  assert(Math.abs(part(0, 1) - 1) < 1e-3 && part(0.7, 1) < 0.02 * part(0, 0.3));
+}
+
 // Via Sakura by day and by night: no water that never stops (enuzzo, 2026-12-31).
 const sakura = places.find((p) => p.id === "sakura");
 assert(
@@ -284,6 +402,12 @@ for (const sampleRate of [44100, 48000]) {
     "gull",
     "tree",
     "field",
+    "crackle",
+    "canvas",
+    "coo",
+    "buzz",
+    "duet",
+    "rasp",
   ])
     for (let i = 0; i < 7; i++) {
       const data = gesture(ctx, name, i).getChannelData(0);
@@ -293,5 +417,5 @@ for (const sampleRate of [44100, 48000]) {
     }
 }
 console.log(
-  "Suono · orecchie nella camera, fiume a un metro, sponde, barca, cucina dietro la casa, meteo, 9 gesti × 7 varianti, grilli, oceano, piscina e fuoco della villa, registrazioni",
+  "Suono · orecchie nella camera, fiume a un metro, sponde, barca, cucina dietro la casa, meteo, 16 gesti × 7 varianti, grilli, oceano, piscina e fuoco della villa, isola dei pirati con la sua grotta, registrazioni",
 );

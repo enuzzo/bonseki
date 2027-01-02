@@ -7,10 +7,15 @@ import { rainPower } from "../weather/rain-power.mjs";
 import { seaState } from "../water/seaState.mjs";
 import { rockOf } from "../land/lithology.mjs";
 import { basin, burner } from "../buildings/coast-house.mjs";
-import { thickets } from "./thickets.mjs";
+import { inCave } from "../land/cave.mjs";
+import { leap } from "../water/plunge.mjs";
+import { thickets, canopy, chorus } from "./thickets.mjs";
+import { within as sheltered, passage, drips } from "./hollow.mjs";
 import { ears, around } from "./ears.mjs";
 
 const { abs, sin, cos, min, max, hypot, sqrt, exp, PI } = Math;
+// How much of a fire a recipe of smoke stands for: open flames, or embers.
+const burns = { campfire: 1, hearth: 0.4 };
 const unit = (x) => max(0, min(1, x));
 const ramp = (a, b, x) => {
   const t = unit((x - a) / (b - a));
@@ -56,6 +61,8 @@ export function survey(s, field) {
   for (const [k, x, z] of s.garden)
     if (k > 0 && (k <= 5 || k === 11)) perch(x, height(x, z) + 3, z);
   for (const [x, y, z] of crowns?.() ?? []) perch(x, y + 3, z);
+  const wood = canopy(s, height);
+  perches.push(...wood);
   for (const h of s.houses) {
     const box = frame(h),
       foot = height(h.x, h.z),
@@ -85,12 +92,83 @@ export function survey(s, field) {
     if (strength > 0)
       drops.push({ x: f.footX, z: f.footZ, y: s.level + f.footY, strength });
   }
+  // Tall falls land a little before their lip. The weight of one is its height by
+  // its water, and its water is guessed from its width.
+  const tall = (s.cascades ?? []).map((row) => {
+    const [x, z, , width, top, foot, broken] = row,
+      { ux, uz, long } = leap(row),
+      [u, v] = [x + ux * 1.1 * long, z + uz * 1.1 * long],
+      flow = 0.16 * width * (1 - 0.5 * broken);
+    return {
+      x: u,
+      z: v,
+      y: s.level + foot,
+      flow,
+      strength: 1 - exp(-0.7 * sqrt((top - foot) * flow)),
+    };
+  });
+  // The brook that leaves one is narrower than the survey above: look again, closer.
+  const brook = [];
+  if (tall.length && s.springs?.length)
+    for (let z = -hz; z <= hz; z += 0.4)
+      for (let x = -hx; x <= hx; x += 0.4) {
+        const y = localLevel(x, z);
+        if (y < s.level + 0.05 || height(x, z) > y - 0.03) continue;
+        if (!brook.some((q) => hypot(q.x - x, q.z - z) < 1.1))
+          brook.push({ x, y, z });
+      }
+  // Fires, pots, canvas and hulls that a place sets down by name.
+  const named = (test) =>
+      (s.things ?? [])
+        .filter(([name]) => test.test(name))
+        .map(([name, x, z, turn, lift = 0]) => ({
+          name,
+          x,
+          y: max(s.level, height(x, z)) + lift,
+          z,
+          turn: (turn * PI) / 180,
+        })),
+    up = (list, h) => list.map(({ x, y, z }) => ({ x, y: y + h, z }));
+  const hearths = (s.smokes ?? [])
+    .filter(([recipe]) => burns[recipe])
+    .map(([recipe, x, z, , size]) => ({
+      x,
+      y: height(x, z) + 0.2,
+      z,
+      strength: burns[recipe] * size,
+    }));
+  const hulls = named(/^ship$/).map(({ x, y, z, turn }) => {
+    const along = (u, h) => ({
+      x: x + u * cos(turn),
+      y: y + h,
+      z: z - u * sin(turn),
+    });
+    return {
+      timber: [-7, -3, 2, 6].map((u) => along(u, 1.6)),
+      rope: [-4, 3].map((u) => along(u, 4.5)),
+    };
+  });
+  const caves = !!s.caves?.length,
+    beach = caves ? shore.filter((p) => !sheltered(s, p)) : shore;
   const cliff = s.type === 2 && !!rockOf(s)?.scan;
   return {
     revision: field.revision,
     hx,
     hz,
-    shore,
+    shore: brook.length ? beach.filter((p) => p.y < s.level + 0.05) : beach,
+    // Water that meets rock under a vault, and where the vault drips.
+    grotto: caves ? shore.filter((p) => sheltered(s, p)) : [],
+    drips: drips(s, height),
+    tall,
+    brook,
+    hearths,
+    kettles: up(named(/^kettle$/), 0.5),
+    pitch: up(named(/^tarpot$/), 0.5),
+    hulls,
+    canvas: up(
+      named(/^(awning|tent)_/).filter(({ x, z }) => !inCave(s, x, z)),
+      2,
+    ),
     perches,
     houses,
     roofs,
@@ -101,7 +179,12 @@ export function survey(s, field) {
     // A cliff over the open sea: the swell works far below, and what lives on
     // the hill lives in the scrub.
     cliff,
-    singers: cliff ? thickets(s, height, houses, pools) : [],
+    singers: cliff
+      ? thickets(s, height, houses, pools)
+      : chorus(s, height, wood),
+    jungle: wood.length > 0,
+    // Between two spurs the swell arrives tired: small waves on sand, one by one.
+    bay: s.landform === 8,
     water: unit(wet / 35),
     land: unit(dry / 55),
     trees: unit(perches.length / 24),
@@ -121,12 +204,22 @@ export const reach = {
   // not. Surf is as loud as written one metre from the water, like the river.
   swell: { near: 6, roll: 0.5, wide: 16 },
   foam: { near: 1, roll: 0.95, wide: 2 },
+  // From here on the rule of one metre holds for everything that has a place.
+  sand: { near: 1, roll: 0.75, wide: 3 },
+  tall: { near: 1, roll: 0.95, wide: 1.5 },
+  brook: { near: 0.7, roll: 0.9, wide: 0.5 },
+  ember: { near: 0.8, roll: 1, wide: 0.4 },
+  plank: { near: 1, roll: 0.9, wide: 1.2 },
+  cloth: { near: 1, roll: 1, wide: 1 },
+  vault: { near: 1, roll: 0.9, wide: 0.6 },
+  bird: { near: 1, roll: 0.75, wide: 0.3 },
   fall: { near: 1.5, roll: 0.75, wide: 1.2 },
   pool: { near: 0.8, roll: 1, wide: 0.3 },
   flame: { near: 0.7, roll: 1, wide: 0.7 },
   hull: { near: 1.5, roll: 0.9, wide: 1.6 },
   wood: { near: 1.5, roll: 0.9, wide: 0.6 },
   leaves: { near: 3.5, roll: 0.75, wide: 3 },
+  crowns: { near: 1, roll: 0.7, wide: 4 },
   song: { near: 6, roll: 0.8, wide: 0.3 },
   insect: { near: 2, roll: 0.8, wide: 0.3 },
   cricket: { near: 1.5, roll: 0.75, wide: 0.2 },
@@ -139,6 +232,10 @@ export const reach = {
 // `live` is what moves by itself: the boat now, and how fast it goes.
 export function score(s, pose, sites, live = {}, clock = 0) {
   const ear = ears(pose);
+  // Where there is a cave, sound goes round by its mouth.
+  const way = passage(s, ear),
+    along = (points, how) =>
+      way ? points.map((p) => way.route(p, how)) : points;
   const rain = rainPower(s),
     winter = s.season === 4 || s.weather === 5;
   const sun = unit(0.5 + 2.6 * sin(((s.hour - 6) * PI) / 12));
@@ -162,7 +259,7 @@ export function score(s, pose, sites, live = {}, clock = 0) {
   // rms of filtered noise, or the gain of a recorded texture.
   const band = (id, bus, how, points, rms, hz, q, more) => {
     if (rms > 1e-5)
-      for (const p of around(ear, points, how))
+      for (const p of around(ear, along(points, how), how))
         beds.push({
           id: id + p.q,
           bus,
@@ -176,12 +273,21 @@ export function score(s, pose, sites, live = {}, clock = 0) {
   };
   const texture = (id, bus, how, points, take, gain, more) => {
     if (gain > 1e-4)
-      for (const p of around(ear, points, how))
+      for (const p of around(ear, along(points, how), how))
         beds.push({ id: id + p.q, bus, ...how, ...p, take, gain, ...more });
   };
   const event = (kind, bus, how, points, takes, rate, gain, more) => {
     if (rate > 0 && gain > 1e-4 && points.length)
-      events.push({ kind, bus, ...how, points, takes, rate, gain, ...more });
+      events.push({
+        kind,
+        bus,
+        ...how,
+        points: along(points, how),
+        takes,
+        rate,
+        gain,
+        ...more,
+      });
   };
 
   // Water. Only a quick river is a continuous sound. Slow water is silence with
@@ -229,7 +335,7 @@ export function score(s, pose, sites, live = {}, clock = 0) {
     );
   // No beach and no pond at the foot of a cliff.
   const calm =
-    (s.type === 4 || sites.cliff ? 0 : 1) *
+    (s.type === 4 || sites.cliff || sites.bay ? 0 : 1) *
     sites.water *
     (1 - 0.8 * ramp(0.35, 0.7, wave * exposed));
   event(
@@ -251,13 +357,13 @@ export function score(s, pose, sites, live = {}, clock = 0) {
     reach.ripple,
     sites.shore,
     "bubble",
-    sites.cliff ? 0 : 0.12 * sites.water,
+    sites.cliff || sites.bay ? 0 : 0.12 * sites.water,
     0.05,
     { least: 1.5 },
   );
   // Surf: a sharp crest, a slower wash. Each quarter of the coast has its turn.
   const sea2 = wave * exposed * sites.water * ramp(0.3, 0.6, wave),
-    surf = sites.cliff ? 0 : sea2;
+    surf = sites.cliff || sites.bay ? 0 : sea2;
   const turn = (q, lag) =>
     0.5 +
     0.5 *
@@ -334,6 +440,145 @@ export function score(s, pose, sites, live = {}, clock = 0) {
       { least: 1.2, pitch: 0.56 },
     );
   }
+  // A wave on the sand of a bay: it curls and falls, runs up hissing, and what it
+  // leaves drains away. Between two there is nearly nothing.
+  if (sites.bay) {
+    const roll = sqrt(wave) * sites.water,
+      phase = (q) => {
+        const t = clock / 7.4 + 0.11 * q + 0.07 * sin(0.17 * clock + 2 * q);
+        return t - Math.floor(t);
+      },
+      size = (q) => 0.7 + 0.3 * sin(0.31 * clock + 1.7 * q),
+      fallen = (q) => exp(-(((phase(q) - 0.2) / 0.075) ** 2)),
+      wash = (q) => {
+        const u = phase(q) - 0.2;
+        return u < 0 ? 0 : ramp(0, 0.09, u) * exp(-5.5 * u);
+      },
+      drain = (q) =>
+        ramp(0.34, 0.5, phase(q)) * (1 - ramp(0.6, 0.95, phase(q)));
+    band("curl", "water", reach.sand, sites.shore, 1, 240, 0.6, (p) => ({
+      rms: 0.019 * roll * size(p.q) * (0.06 + fallen(p.q)),
+    }));
+    band("runup", "water", reach.sand, sites.shore, 1, 1050, 0.5, (p) => ({
+      rms: 0.021 * roll * size(p.q) * (0.05 + wash(p.q)),
+    }));
+    band("drain", "water", reach.sand, sites.shore, 1, 3900, 0.6, (p) => ({
+      rms: 0.006 * roll * size(p.q) * (0.04 + 0.5 * wash(p.q) + drain(p.q)),
+    }));
+    event(
+      "shallows",
+      "water",
+      reach.sand,
+      sites.shore,
+      "wave",
+      0.3 * roll,
+      0.2 * roll,
+      {
+        least: 1.6,
+      },
+    );
+    event(
+      "pebble",
+      "water",
+      reach.ripple,
+      sites.shore,
+      "ripple",
+      0.35 * roll,
+      0.1,
+      {
+        least: 0.8,
+      },
+    );
+  }
+  // A tall fall is thin: little weight, much patter, and it comes in gusts, because
+  // the air tears it on the way down. Each is heard on its own.
+  for (const [i, p] of sites.tall.entries()) {
+    const gust =
+        0.6 +
+        0.22 * sin(0.83 * clock + 2.1 * i) +
+        0.18 * sin(2.17 * clock + 4 * i + 2 * sin(0.6 * clock)),
+      k = p.strength;
+    band(
+      "weight" + i,
+      "water",
+      reach.tall,
+      [p],
+      0.03 * k * sqrt(p.flow),
+      190,
+      0.6,
+    );
+    band(
+      "body" + i,
+      "water",
+      reach.tall,
+      [p],
+      0.014 * k * (0.3 + 0.9 * gust),
+      620,
+      0.45,
+    );
+    band("sheet" + i, "water", reach.tall, [p], 0.019 * k * gust, 2100, 0.5);
+    band(
+      "mist" + i,
+      "water",
+      reach.tall,
+      [p],
+      0.008 * k * gust ** 2,
+      5600,
+      0.7,
+    );
+    event(
+      "patter" + i,
+      "water",
+      reach.tall,
+      [p],
+      "~drop ~ripple",
+      8 * gust,
+      0.05 * k,
+    );
+  }
+  // The brook under it: water that talks among the stones, never a hiss.
+  band("trickle", "water", reach.brook, sites.brook, 0.0035, 760, 0.8);
+  event("babble", "water", reach.brook, sites.brook, "~ripple", 5, 0.05);
+  event(
+    "gurgle",
+    "water",
+    reach.brook,
+    sites.brook,
+    "ripple bubble",
+    0.9,
+    0.08,
+    {
+      least: 0.3,
+    },
+  );
+  // In a cave the sea breathes, slaps the rock and drips from the vault.
+  const swellIn =
+    0.35 + 0.65 * (0.5 + 0.5 * sin(0.85 * clock + 0.5 * sin(0.2 * clock))) ** 2;
+  band(
+    "suck",
+    "water",
+    reach.vault,
+    sites.grotto,
+    0.012 * sqrt(wave) * swellIn,
+    130,
+    0.7,
+  );
+  event(
+    "slosh",
+    "water",
+    reach.vault,
+    sites.grotto,
+    "wave ripple",
+    0.45 * (0.3 + wave),
+    0.09,
+    {
+      least: 1,
+      pitch: 0.74,
+    },
+  );
+  event("drip", "water", reach.vault, sites.drips, "drip", 0.55, 0.09, {
+    least: 0.25,
+  });
   // Falls: the weight of the water below, the spray above it.
   band(
     "impact",
@@ -400,6 +645,110 @@ export function score(s, pose, sites, live = {}, clock = 0) {
     0.6,
   );
   band("gas", "air", reach.flame, sites.fires, 0.0011 * burning, 2600, 0.5);
+
+  // Wood that burns: the breath of the flames, ticks in clusters, now and then a
+  // crack. Embers only tick. Rain keeps all of it low.
+  const alive = 1 - 0.8 * rain;
+  for (const [i, p] of sites.hearths.entries()) {
+    const k = p.strength * alive,
+      draught =
+        0.7 +
+        0.2 * sin(2.9 * clock + i + 1.3 * sin(1.1 * clock)) +
+        0.1 * sin(7.3 * clock);
+    band(
+      "blaze" + i,
+      "air",
+      reach.ember,
+      [{ ...p, strength: 1 }],
+      0.008 * k * draught,
+      150 + 40 * draught,
+      0.6,
+    );
+    band(
+      "ash" + i,
+      "air",
+      reach.ember,
+      [{ ...p, strength: 1 }],
+      0.0009 * k,
+      3300,
+      0.5,
+    );
+    event(
+      "crackle" + i,
+      "air",
+      reach.ember,
+      [p],
+      "~crackle",
+      2.6 * k * draught,
+      0.07,
+    );
+    event("crack" + i, "air", reach.ember, [p], "~crackle", 0.11 * k, 0.2, {
+      least: 3,
+      pitch: 0.55,
+    });
+  }
+  // What stands over them: a kettle that murmurs, pitch that turns over slowly.
+  event(
+    "kettle",
+    "air",
+    reach.ember,
+    sites.kettles,
+    "bubble",
+    1.6 * alive,
+    0.03,
+    {
+      pitch: 1.3,
+    },
+  );
+  event("pitch", "air", reach.ember, sites.pitch, "bubble", 0.4, 0.07, {
+    least: 0.9,
+    pitch: 0.42,
+  });
+  // A ship out of her element works in the heat and on the tackles that hold her down.
+  for (const { timber, rope } of sites.hulls) {
+    event(
+      "hulk",
+      "boat",
+      reach.plank,
+      timber,
+      "timber",
+      0.03 + 0.05 * wind,
+      0.13,
+      {
+        least: 7,
+        pitch: 0.72,
+        bright: 5200,
+      },
+    );
+    event(
+      "tackle",
+      "boat",
+      reach.plank,
+      rope,
+      "timber",
+      0.014 + 0.05 * wind,
+      0.06,
+      {
+        least: 9,
+        pitch: 1.35,
+      },
+    );
+    event("settle", "boat", reach.plank, timber, "thud", 0.012, 0.12, {
+      least: 12,
+      pitch: 0.8,
+    });
+  }
+  // Canvas answers a gust, not the breeze.
+  event(
+    "canvas",
+    "air",
+    reach.cloth,
+    sites.canvas,
+    "~canvas",
+    0.14 * ramp(0.95, 1.45, breath) * unit(0.3 + 2 * wind) * (1 - rain),
+    0.08,
+    { least: 4 },
+  );
 
   // The boat: water along the planks, wood that works, the mooring that takes
   // the strain. All of it stands where the hull is now.
@@ -476,7 +825,7 @@ export function score(s, pose, sites, live = {}, clock = 0) {
   texture(
     "leaves",
     "air",
-    reach.leaves,
+    sites.jungle ? reach.crowns : reach.leaves,
     sites.perches,
     "leaves",
     foliage * (0.012 + 0.25 * air * breath),
@@ -494,7 +843,34 @@ export function score(s, pose, sites, live = {}, clock = 0) {
       );
     return out;
   };
-  const day = sun * (winter ? 0.3 : 1) * (1 - 0.5 * sites.city);
+  // On an island of the Pacific no blackbird ever landed. A cuckoo below, a finch and
+  // a pair of flycatchers in the crowns, far apart.
+  if (sites.jungle) {
+    const light = ramp(5.2, 6.2, s.hour) * (1 - ramp(17.6, 18.3, s.hour)),
+      keen =
+        light *
+        (1 + 0.7 * (1 - ramp(6.5, 9, s.hour)) + 0.4 * ramp(16, 17.5, s.hour));
+    for (const [name, take, from, n, rate, gain] of [
+      ["cuckoo", "~coo", 0.13, 2, 0.035, 0.24],
+      ["finch", "~buzz", 0.37, 5, 0.085, 0.17],
+      ["flycatchers", "~duet", 0.66, 3, 0.055, 0.19],
+    ])
+      event(
+        name,
+        "life",
+        reach.bird,
+        stage(from, n),
+        take,
+        rate * keen * quiet,
+        gain,
+        {
+          least: 5,
+          line: "song",
+        },
+      );
+  }
+  const temperate = sites.jungle ? 0 : 1;
+  const day = temperate * sun * (winter ? 0.3 : 1) * (1 - 0.5 * sites.city);
   event(
     "day birds",
     "life",
@@ -511,7 +887,7 @@ export function score(s, pose, sites, live = {}, clock = 0) {
     reach.song,
     stage(0.47, 2),
     "blackbird",
-    0.13 * max(0.3 * day, winter ? 0 : dusk) * quiet,
+    0.13 * max(0.3 * day, winter ? 0 : temperate * dusk) * quiet,
     sites.cliff ? 0.08 : 0.13,
     { least: 4, line: "song", bright: 5600 },
   );
@@ -526,8 +902,9 @@ export function score(s, pose, sites, live = {}, clock = 0) {
       u = ((clock + i * 31.7) / long) % 1,
       bout = min(1, max(0, min(u, 0.56 - u) * long)),
       hush = 0.08 + 0.92 * ramp(1, 3.4, from(p)),
+      own = p.voice,
       gain =
-        (p.field ? 0.014 : 0.026) *
+        (own?.gain ?? (p.field ? 0.014 : 0.026)) *
         dark *
         warm *
         max(0, 1 - 6 * rain) *
@@ -538,12 +915,12 @@ export function score(s, pose, sites, live = {}, clock = 0) {
         id: "cricket" + i,
         bus: "life",
         ...reach.cricket,
-        ...p,
-        song: p.field ? "field" : "tree",
+        ...along([p], reach.cricket)[0],
+        song: own?.song ?? (p.field ? "field" : "tree"),
         gain,
-        pitch: 0.955 + 0.09 * ((i * 0.618) % 1),
+        pitch: own?.pitch ?? 0.955 + 0.09 * ((i * 0.618) % 1),
         every:
-          (p.field ? 0.8 : 0.96 + 0.32 * ((i * 0.38) % 1)) *
+          (own?.every ?? (p.field ? 0.8 : 0.96 + 0.32 * ((i * 0.38) % 1))) *
           (1 + 0.05 * sin(0.13 * clock + i)),
       });
   }
@@ -553,11 +930,11 @@ export function score(s, pose, sites, live = {}, clock = 0) {
     reach.insect,
     stage(0.71, 4),
     "chirp cricket",
-    sites.cliff ? 0 : 0.22 * night,
+    sites.cliff || sites.jungle ? 0 : 0.22 * night,
     0.05,
     { least: 2.4, line: "insect", bright: 6500 },
   );
-  if (exposed === 1 && !sites.drops.length)
+  if (exposed === 1 && !sites.drops.length && !sites.jungle)
     event(
       "gulls",
       "life",
@@ -644,6 +1021,9 @@ export function score(s, pose, sites, live = {}, clock = 0) {
     beds,
     events,
     under: ear.y < s.level - 0.02,
+    ...(way && {
+      hall: { inside: way.inside, mouth: way.mouth, cave: way.cave },
+    }),
     echo: unit(0.06 + 0.5 * sites.city + 0.35 * unit(sites.drops.length / 4)),
   };
 }
