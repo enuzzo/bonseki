@@ -306,64 +306,6 @@ function flower(g, x, y, z, r, cols) {
     g.face(D, C, B, A, moss, col);
   }
 }
-// A shop cat, asleep on the ledge. Paws, curled tail and pointed ears
-// are separate so the silhouette survives a turn around the balcony.
-function balconyCat(g, x, y, z, face) {
-  g.at(x, y, z, face, () => {
-    const shell = 0xd6ac6c,
-      cream = 0xe6d4b8;
-    function bead(x, y, z, r, h, d, col) {
-      let prev;
-      for (let j = 0; j <= 5; j++) {
-        const a = (j * PI) / 5 - PI * 0.5;
-        const ring = Array.from({ length: 10 }, (_, i) => [
-          x + r * cos(a) * cos(i * PI * 0.2),
-          y + h * sin(a),
-          z + d * cos(a) * sin(i * PI * 0.2),
-        ]);
-        if (prev)
-          for (let i = 0; i < 10; i++) {
-            const k = (i + 1) % 10;
-            if (j === 1) g.face(prev[i], ring[i], ring[k], null, moss, col);
-            else if (j === 5)
-              g.face(prev[i], ring[i], prev[k], null, moss, col);
-            else g.face(prev[i], ring[i], ring[k], prev[k], moss, col);
-          }
-        prev = ring;
-      }
-    }
-    bead(-0.042, 0.118, 0, 0.219, 0.106, 0.157, shell);
-    bead(0.092, 0.205, 0.048, 0.118, 0.112, 0.102, cream);
-    for (const s of [-1, 1]) {
-      bead(0.094 + s * 0.059, 0.042, 0.149, 0.046, 0.039, 0.096, cream);
-      g.rod(
-        [0.092 + s * 0.066, 0.267, 0.043],
-        [0.094 + s * 0.103, 0.371, 0.038],
-        0.098,
-        moss,
-        shell,
-        5,
-        0.08,
-      );
-      g.rod(
-        [0.09 + s * 0.033, 0.207, 0.142],
-        [0.09 + s * 0.069, 0.212, 0.128],
-        0.012,
-        metal,
-        black,
-        4,
-      );
-    }
-    bead(0.09, 0.185, 0.148, 0.014, 0.011, 0.014, 0x9e543d);
-    let p = [-0.215, 0.119, 0.024];
-    for (let i = 0; i <= 6; i++) {
-      const a = (PI * i) / 10;
-      const q = [-0.227 * cos(a), 0.067, 0.183 * sin(a)];
-      g.rod(p, q, 0.072, moss, i % 2 ? shell : 0xa9653a, 6, i === 6 ? 0.54 : 1);
-      p = q;
-    }
-  });
-}
 // All positions below use the threshold as z=0 and the interior at z<0.
 // Face hanging from a rod. Pivoted hands share the same local origin.
 function clockFace(g, x, y, z, r) {
@@ -412,7 +354,6 @@ export {
   leaf,
   ivy,
   flower,
-  balconyCat,
   vending,
   machineFor,
   crate,

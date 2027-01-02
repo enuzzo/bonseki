@@ -24,7 +24,6 @@ import {
   leaf,
   ivy,
   flower,
-  balconyCat,
   condenser,
   clockFace,
   panel,
@@ -685,15 +684,6 @@ function upstairs(g, h, k, level) {
           g.source(0.163, 0.714, 0.663, 0xf9b66f, 1.134, 1.432);
         });
       }
-    }
-    if (j === 1 && (t === 3 || t === 5) && !b) {
-      g.at(s * (X - 1.16), y + 0.025, Z + 0.251, 0, () => {
-        g.box(0, 1.088, 0, 0.814, 0.093, 0.418, wood, k.pine);
-        for (const a of [-0.271, 0.271])
-          g.rod([a, 0.826, -0.191], [a, 1.066, 0.165], 0.032, metal, iron);
-        balconyCat(g, 0, 1.131, 0.031, s * 0.5);
-        g.source(0, 1.612, 0.493, 0xffd393, 0.879, 0.906);
-      });
     }
     if (j === 1 && h.corner && v % 2 === 1) {
       // A round clock projects into the alley beside the shop blade.

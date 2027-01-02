@@ -189,6 +189,9 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   aslant, the fist closes on it, the wrist stays in line with the forearm, and the arm turns, never the tool inside the hand.
 - Whoever is inside a house is lit by that house's own lamps, from six sides (`indoors` in `people.js`, the light the steam
   gets): without it a face over a counter was nearly black.
+- Animals are perfect or absent (enuzzo, 2027-01-02, about a cat whose paws did not touch its body): never built from shapes
+  in code. Search for real scans and models, several queries and languages, put the best side by side, take the finest or let
+  him vote. Still is fine; moving only with excellent animation.
 - An object called `name_a` wears `name_far_a`, when the set has one, beyond `NEAR` metres from the camera. Ask for the
   light version in the brief of whatever repeats a hundred times.
 - A cherry of the canal has the foot of an old tree (`src/plants/cherry-bole.mjs`) and stands in a bed of clipped azaleas
