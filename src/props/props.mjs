@@ -126,6 +126,8 @@ export const sets = {
     "map_scrap",
     "spade",
   ],
+  // The land crabs and the turtle of the island, and a macaw that came by ship.
+  beasts: ["crab_a", "crab_b", "crab_c", "macaw", "turtle"],
   // The three signs of a dairy that wears the studio's emblem.
   dairy: ["milk_lamp", "milk_plate", "milk_round"],
   fascias: [

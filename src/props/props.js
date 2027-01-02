@@ -65,6 +65,8 @@ import careenColour from "./careen-colour.webp";
 import careenRelief from "./careen-relief.webp";
 import findsColour from "./finds-colour.webp";
 import findsRelief from "./finds-relief.webp";
+import beastsColour from "./beasts-colour.webp";
+import beastsRelief from "./beasts-relief.webp";
 import campColour from "./camp-colour.webp";
 import campRelief from "./camp-relief.webp";
 
@@ -221,6 +223,11 @@ const files = {
     shapes: new URL("./finds.bin", import.meta.url),
     colour: findsColour,
     relief: findsRelief,
+  },
+  beasts: {
+    shapes: new URL("./beasts.bin", import.meta.url),
+    colour: beastsColour,
+    relief: beastsRelief,
   },
   camp: {
     shapes: new URL("./camp.bin", import.meta.url),
