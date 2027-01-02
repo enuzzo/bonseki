@@ -91,6 +91,7 @@ import { foamField } from "../water/froth";
 import { miniatureLens } from "./lens";
 import { airOver } from "./weather.mjs";
 import { bounce } from "./bounce.js";
+import { cavesOf } from "../land/cave.mjs";
 import { backdrop } from "./backdrop.js";
 import { loadFilm, lookOf, neutral } from "./film.mjs";
 import { palmLeaf, palmStem } from "../plants/canopy.mjs";
@@ -545,6 +546,9 @@ export function oceanLab(
     waveMix: new T.Vector4(1, 0, 0, 0),
     biome: 0,
     coast: 0,
+    // A sea cave: [x, z, direction inwards], [half width, depth, height of its floor].
+    den: new T.Vector4(),
+    denSize: new T.Vector3(),
     seed: 1,
     day: 1,
     // The hour as a lamp sees it: under a leaden sky a street lights up at noon.
@@ -1328,6 +1332,8 @@ export function oceanLab(
   };
   const thicket = foliage(scene, un, dress, redraw, "scrub");
   const ivy = foliage(scene, un, dress, redraw, "ivy");
+  const jungle = foliage(scene, un, dress, redraw, "jungle");
+  const carpet = foliage(scene, un, dress, redraw, "creeper");
   const belongings = showProps(scene, un, dress, redraw);
   const people = crowd(scene, un, dress, belongings.matter, redraw);
   const boundsOf = (g) => {
@@ -1450,6 +1456,8 @@ export function oceanLab(
     cliff,
     scrub: plants,
     ivy: strands,
+    jungle: boughs,
+    creeper,
     props: things,
     lamps,
   }) {
@@ -1457,6 +1465,8 @@ export function oceanLab(
     roofing.set(s, ground);
     canvas.dataset.scrub = String(thicket.set(plants));
     canvas.dataset.ivy = String(ivy.set(strands));
+    canvas.dataset.jungle = String(jungle.set(boughs));
+    carpet.set(creeper);
     canvas.dataset.props = String(belongings.set(things, s.houses));
     // The road stays dry under a taxi, and its lamps light the rain in front.
     const taxis = (s.parked ?? []).filter(([which]) => which === "taxi");
@@ -1829,7 +1839,13 @@ export function oceanLab(
     )
       decorate();
     un.biome.value = s.bed;
-    un.coast.value = rockOf(s)?.scan ? 1 : 0;
+    un.coast.value = rockOf(s)?.jungle ? 2 : rockOf(s)?.scan ? 1 : 0;
+    const den = cavesOf(s)?.[0];
+    un.denSize.value.set(0, 0, 0);
+    if (den) {
+      un.den.value.set(den.x0, den.z0, den.ux, den.uz);
+      un.denSize.value.set(0.56 * den.width, den.depth, 2.2);
+    }
     un.greenBed.value = s.bed === 3 ? (s.reeds ?? 67) / 100 : 0;
     un.airForce.value = ((s.sway ?? 70) / 70) * Math.min(1.7, s.wind / 10);
     // Only a small texture translation goes to the GPU. Keep the

@@ -5,6 +5,7 @@
 import * as T from "three";
 import branchesURL from "./scrub/branches.webp";
 import ivyURL from "./scrub/ivy.webp";
+import jungleURL from "./scrub/jungle.webp";
 import { winter, seasons } from "../weather/winter";
 import { plateGLSL, plateInto } from "../land/plate.mjs";
 import { STRIDE } from "./scrub.mjs";
@@ -125,6 +126,57 @@ function strand() {
   return g;
 }
 
+// A patch of creeper: sprays laid one over the other like tiles, tips downhill. Its
+// own up is the way out of the ground, +z runs down the slope.
+function mat() {
+  const P = [],
+    N = [],
+    U = [],
+    I = [];
+  const wave = (k) => Math.sin(12.9898 * k) * 0.5 + 0.5;
+  for (let k = 0; k < 14; k++) {
+    const row = Math.floor(k / 3),
+      z0 = -0.62 + 0.22 * row + 0.1 * wave(k),
+      x0 =
+        ((k % 3) - 1) * 0.36 + 0.16 * (row % 2) + 0.16 * (wave(k + 31) - 0.5),
+      turn = 2.2 * (wave(k + 7) - 0.5),
+      long = 0.42 + 0.36 * wave(k + 3),
+      wide = 0.21 + 0.07 * wave(k + 11),
+      lift = 0.04 + 0.2 * wave(k + 19) ** 2,
+      c = Math.cos(turn),
+      s = Math.sin(turn),
+      base = P.length / 3;
+    for (let j = 0; j < 4; j++) {
+      const t = j / 3,
+        y =
+          0.03 +
+          lift * Math.sin(Math.PI * Math.min(1, 0.1 + 0.85 * t)) +
+          0.012 * row;
+      for (const e of [-1, 1]) {
+        P.push(
+          x0 + s * long * t + c * e * wide,
+          y - 0.035 * Math.abs(e) + 0.05 * e * (wave(k + 23) - 0.5),
+          z0 + c * long * t - s * e * wide,
+        );
+        const m = [0.35 * (c * e + s * (t - 0.4)), 1, 0.5 * (t - 0.35)],
+          q = 1 / Math.hypot(...m);
+        N.push(m[0] * q, m[1] * q, m[2] * q);
+        U.push(0.5 + 0.5 * e * (wave(k + 41) < 0.5 ? -1 : 1), 1 - t);
+      }
+      if (j) {
+        const v = base + 2 * j;
+        I.push(v - 2, v, v + 1, v - 2, v + 1, v - 1);
+      }
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(P, 3));
+  g.setAttribute("normal", new T.Float32BufferAttribute(N, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(U, 2));
+  g.setIndex(I);
+  return g;
+}
+
 const looks = {
   scrub: {
     url: branchesURL,
@@ -135,6 +187,24 @@ const looks = {
         vec3 leafColour=mix(frond.rgb,dry,clamp(.2+.35*leafTone+.5*(patchy-.5),0.,.6))*(.62+.3*leafTone);
         // Inside the dome the branches shade one another.
         float inner=mix(.2,1.,smoothstep(.12,.95,leafDeep));`,
+  },
+  // Forest: the same dome is a fern on the ground and a bough of a crown (jungle.mjs).
+  jungle: {
+    url: jungleURL,
+    shape: dome,
+    colour: `float patchy=texture2D(noiseMap,leafP.xz*.05).r;
+        // No two crowns of a forest are the same green: bluish, olive, yellowing.
+        vec3 dull=vec3(dot(frond.rgb,vec3(.3,.55,.15)))*vec3(1.02,1.06,.72);
+        vec3 leafColour=mix(frond.rgb,dull,.34)*(.34+.44*leafTone)*mix(vec3(.74,.93,.86),vec3(1.12,1.,.74),smoothstep(.25,.75,.6*patchy+.4*fract(leafTone*7.)));
+        float inner=mix(.13,1.,smoothstep(.2,.98,leafDeep));`,
+  },
+  creeper: {
+    url: jungleURL,
+    shape: mat,
+    colour: `float patchy=texture2D(noiseMap,leafP.xz*.07+leafP.y*.05).r;
+        vec3 dull=vec3(dot(frond.rgb,vec3(.3,.55,.15)))*vec3(1.05,1.06,.66);
+        vec3 leafColour=mix(frond.rgb,dull,.42)*(.26+.34*leafTone)*mix(vec3(.66,.92,.78),vec3(1.06,1.,.7),smoothstep(.3,.7,patchy));
+        float inner=mix(.4,1.,smoothstep(.95,.35,leafAt.y));`,
   },
   ivy: {
     url: ivyURL,
@@ -152,7 +222,7 @@ const looks = {
         }`,
     shape: strand,
     colour: `float patchy=texture2D(noiseMap,leafP.xz*.09+leafP.y*.05).r;
-        vec3 leafColour=frond.rgb*(.62+.34*leafTone)*mix(vec3(.6,.97,.86),vec3(.92,1.,.7),smoothstep(.45,.85,patchy));
+        vec3 leafColour=frond.rgb*(.62+.34*leafTone)*(coast>1.5?vec3(.62,.58,.5):vec3(1.))*mix(vec3(.6,.97,.86),vec3(.92,1.,.7),smoothstep(.45,.85,patchy));
         // Under the leaves that come over the edge it is darker.
         float inner=mix(.5,1.,smoothstep(.05,.5,leafDeep));`,
   },
@@ -212,6 +282,7 @@ export function foliage(scene, un, dress, repaint, name) {
     seasons(s.uniforms, un);
     s.uniforms.branches = branches;
     s.uniforms.noiseMap = un.noiseMap;
+    s.uniforms.coast = un.coast;
     if (look.needs) {
       s.uniforms.streetGlow = un.streetGlow;
       s.uniforms.streetDay = un.lampHour ?? un.day;
@@ -226,7 +297,7 @@ export function foliage(scene, un, dress, repaint, name) {
       winter +
       cut +
       (look.needs ? plateGLSL + look.needs : "") +
-      "varying float leafDeep; varying vec3 leafP; uniform sampler2D noiseMap;\n" +
+      "varying float leafDeep; varying vec3 leafP; uniform sampler2D noiseMap; uniform float coast;\n" +
       s.fragmentShader
         .replace(
           "#include <color_fragment>",

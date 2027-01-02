@@ -9,7 +9,13 @@ which things to take from it, how light each must be and how it stands:
     {"side": 4096, "tiles": {"material": 1024}, "usual": 512,
      "things": {"name": {"from": "asset", "only": "part of an object's name",
                          "but": "...", "keep": 6000, "roll": [x, y, z],
-                         "scale": 1, "base": "floor" | "hook" | "as is"}}}
+                         "scale": 1, "base": "floor" | "hook" | "as is",
+                         "skin": "part of a material's name", "crown": [leaves, 20],
+                         "far": {"light_name": 900}}}}
+
+`skin` keeps what wears one material: the wood of a tree without its million leaves.
+`crown` says where those leaves were, as so many balls of them, in crowns.json.
+`far` adds a lighter copy of the same thing, for when the camera is away.
 
 The first step writes set.glb, whose triangles already look at one atlas; the second
 paints the atlas: colour.png, normal.png and orm.png.
@@ -32,12 +38,74 @@ def shelves(sizes, side):
     return at
 
 
+def label(material):
+    """Blender numbers a name it has already seen."""
+    return re.sub(r"\.\d+$", "", material.name)
+
+
+def only(mesh, pick):
+    """The same mesh with nothing but the faces whose material is in `pick`."""
+    import bpy
+    import numpy as np
+
+    n = len(mesh.polygons)
+    kind, at, loops, uv = (np.empty(k, t) for k, t in ((n, "i4"), (3 * len(mesh.vertices), "f4"), (3 * n, "i4"), (6 * n, "f4")))
+    mesh.polygons.foreach_get("material_index", kind)
+    mesh.vertices.foreach_get("co", at)
+    mesh.loops.foreach_get("vertex_index", loops)
+    mesh.uv_layers.active.data.foreach_get("uv", uv)
+    keep = np.isin(kind, pick)
+    used, loops = np.unique(loops.reshape(-1, 3)[keep], return_inverse=True)
+    loops, count = loops.reshape(-1), int(keep.sum())
+    new = bpy.data.meshes.new("part")
+    new.vertices.add(len(used))
+    new.vertices.foreach_set("co", at.reshape(-1, 3)[used].ravel())
+    new.loops.add(3 * count)
+    new.loops.foreach_set("vertex_index", loops)
+    new.polygons.add(count)
+    new.polygons.foreach_set("loop_start", np.arange(count) * 3)
+    new.uv_layers.new(name="uv").data.foreach_set("uv", uv.reshape(-1, 6)[keep].ravel())
+    new.update()
+    new.materials.append(mesh.materials[pick[0]])
+    new.polygons.foreach_set("use_smooth", np.ones(count, bool))
+    return new
+
+
+def crown(mesh, count):
+    """Where the leaves are: `count` balls, each with its middle and its size."""
+    import numpy as np
+
+    at = np.empty(3 * len(mesh.vertices), "f4")
+    mesh.vertices.foreach_get("co", at)
+    rng = np.random.default_rng(7)
+    p = at.reshape(-1, 3)[rng.integers(0, len(at) // 3, 30000)]
+    c = p[rng.integers(0, len(p), 1)]
+    while len(c) < count:
+        far = np.min(((p[:, None] - c[None]) ** 2).sum(2), 1)
+        c = np.vstack([c, p[far.argmax()]])
+    for _ in range(12):
+        near = ((p[:, None] - c[None]) ** 2).sum(2).argmin(1)
+        c = np.array([p[near == k].mean(0) for k in range(count)])
+    size = [np.sqrt(((p[near == k] - c[k]) ** 2).sum(1).mean()) for k in range(count)]
+    # Axes of the engine: y up.
+    return [[round(float(v), 3) for v in (x, z, -y, s)] for (x, y, z), s in zip(c, size)]
+
+
+def thinner(o, keep):
+    import bpy
+
+    thin = o.modifiers.new("thin", "DECIMATE")
+    thin.ratio = min(1, keep / sum(len(p.vertices) - 2 for p in o.data.polygons))
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.modifier_apply(modifier=thin.name)
+
+
 def models(root, recipe, out):
     import bpy
     from mathutils import Euler, Matrix, Vector
 
     side = recipe["side"]
-    made, used = [], {}
+    made, used, crowns = [], {}, {}
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for name, t in recipe["things"].items():
         before = set(bpy.context.scene.objects)
@@ -54,12 +122,18 @@ def models(root, recipe, out):
         ]
         assert mine, name
         for o in mine:
+            if "crown" in t:
+                leaves, balls = t["crown"]
+                pick = [k for k, m in enumerate(o.data.materials) if re.search(leaves, label(m))]
+                crowns[name] = crown(only(o.data, pick), balls)
             o.data = o.data.copy()
+            if "skin" in t:
+                o.data = only(o.data, [k for k, m in enumerate(o.data.materials) if re.search(t["skin"], label(m))])
             o.data.transform(o.matrix_world)
             o.parent = None
             o.matrix_world = Matrix()
             for m in o.data.materials:
-                clean = re.sub(r"\.\d+$", "", m.name)
+                clean = label(m)
                 used[clean] = recipe["tiles"].get(clean, recipe.get("usual", 512))
                 m["sheet"] = clean
         bpy.ops.object.select_all(action="DESELECT")
@@ -75,10 +149,8 @@ def models(root, recipe, out):
         if t.get("keep", count) < count:
             weld = o.modifiers.new("weld", "WELD")
             weld.merge_threshold = 1e-5
-            thin = o.modifiers.new("thin", "DECIMATE")
-            thin.ratio = t["keep"] / count
-            for m in (weld, thin):
-                bpy.ops.object.modifier_apply(modifier=m.name)
+            bpy.ops.object.modifier_apply(modifier=weld.name)
+            thinner(o, t["keep"])
         v = [p.co for p in o.data.vertices]
         low = Vector([min(p[i] for p in v) for i in range(3)])
         high = Vector([max(p[i] for p in v) for i in range(3)])
@@ -91,6 +163,13 @@ def models(root, recipe, out):
             if f not in mine:
                 bpy.data.objects.remove(f)
         made.append(o)
+        for light, keep in t.get("far", {}).items():
+            twin = o.copy()
+            twin.data = o.data.copy()
+            bpy.context.scene.collection.objects.link(twin)
+            thinner(twin, keep)
+            twin.name = twin.data.name = light
+            made.append(twin)
         print("##", name, count, "->", sum(len(p.vertices) - 2 for p in o.data.polygons), [round(c, 2) for c in high - low])
     tiles = shelves(used, side)
     plain = bpy.data.materials.new("atlas")
@@ -126,6 +205,8 @@ def models(root, recipe, out):
         export_vertex_color="NONE",
     )
     (out / "tiles.json").write_text(json.dumps(tiles, indent=1))
+    if crowns:
+        (out / "crowns.json").write_text(json.dumps(crowns))
 
 
 def atlas(root, recipe, out):

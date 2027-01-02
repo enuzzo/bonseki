@@ -434,6 +434,8 @@ export function stone(u) {
     s.uniforms.gravelMap = u.gravelMap;
     s.uniforms.beach = u.beach;
     s.uniforms.coast = u.coast;
+    s.uniforms.den = u.den ?? { value: new T.Vector4() };
+    s.uniforms.denSize = u.denSize ?? { value: new T.Vector3() };
     s.uniforms.sandSun = u.sun;
     s.uniforms.clasts = u.clasts;
     s.uniforms.clastSize = u.res;
@@ -453,7 +455,7 @@ export function stone(u) {
       tactile +
       skin +
       microRelief +
-      "uniform float hasCascade;varying float eroded,reachHeight;uniform sampler2D trackMap,footMap,rootMat,gravelMap,spillMap; uniform float coast,showTrack,occlude,naturalLight,lampHour,rooms; varying vec4 paint;varying vec3 worldP;uniform float sea,biome,rain;uniform sampler2D noiseMap;\n" +
+      "uniform float hasCascade;varying float eroded,reachHeight;uniform sampler2D trackMap,footMap,rootMat,gravelMap,spillMap; uniform vec4 den;uniform vec3 denSize;uniform float coast,showTrack,occlude,naturalLight,lampHour,rooms; varying vec4 paint;varying vec3 worldP;uniform float sea,biome,rain;uniform sampler2D noiseMap;\n" +
       fallenPetal +
       petalLitter +
       noise +
@@ -556,9 +558,21 @@ export function stone(u) {
  // Steep ground is the same rock as the blocks that stand on it: the same
  // photograph, seen from the side it faces instead of draped from above.
  float bare=smoothstep(.10,.34,slope);
- vec4 cleft=skinRound(worldP,landNormal,6);
+ vec4 cleft=skinRound(worldP,landNormal,coast>1.5?2:6);
  stoneColor*=mix(vec3(1.),cleft.rgb,bare);
  detailHeight+=bare*1.5*cleft.a;
+ if(coast>1.5){
+   // A forest on lava: dark stone, and under the leaves damp litter and moss.
+   // Nothing laid from above: on a wall it would run down like cloth.
+   vec4 massive=skinRound(worldP*.27+.3,landNormal,2);
+   stoneColor=vec3(.105,.096,.09)*pow(cleft.rgb*massive.rgb,vec3(1.7));
+   detailHeight+=bare*26.*massive.a;
+   grass=mix(vec3(.045,.03,.017),vec3(.14,.095,.05),.5*b+.5*grains.g);
+   grass=mix(grass,vec3(.055,.08,.016)*(.7+.9*grains.r),smoothstep(.42,.64,.6*c+.4*a));
+   // Above the spray even a wall is green with moss and damp.
+   float mossy=smoothstep(1.1,3.2,h+1.6*(b-.5))*smoothstep(.72,1.02,.55*cleft.g+.45*massive.g);
+   stoneColor=mix(stoneColor,mix(vec3(.03,.026,.017),vec3(.05,.075,.014),smoothstep(.8,1.15,massive.g))*(.3+1.2*cleft.g),.8*mossy);
+ }
  sand=mix(sand,stoneColor,biome<1.5?smoothstep(.19,.42,slope+.08*(b-.5)):smoothstep(.12,.39,slope));
  grass=mix(grass,stoneColor,smoothstep(.07,.38,slope));
  float sward=smoothstep(1.02,1.97,(biome>3.5&&biome<4.5?worldP.y:h)+.68*(b-.5)+.37*a);
@@ -641,8 +655,19 @@ export function stone(u) {
    limestone(worldP,landNormal,beachDx,beachDy,wetSand,band*(1.-paint.a),
              vec3(a,b,c),occlusion,sand,detailHeight,litSand,sandGlaze);
  }
+ if(denSize.x>0.){
+   // The floor of a cave: no grass, wet dark sand, and less of the sky the farther in.
+   vec2 e=worldP.xz-den.xy;
+   vec2 in_=vec2(dot(e,den.zw),dot(e,vec2(-den.w,den.z)));
+   float inside=smoothstep(-.8,1.2,in_.x)*smoothstep(denSize.y+.9,denSize.y-.1,in_.x)
+     *smoothstep(denSize.x+.9,denSize.x-.1,abs(in_.y))*step(h,denSize.z);
+   sward*=1.-inside;
+   float stony=smoothstep(.06,.3,slope+.16*(b-.5));
+   vec3 wetFloor=mix(mix(sand,vec3(dot(sand,vec3(.3,.55,.15)))*vec3(1.02,1.,.93),.5)*.42,stoneColor*.8,stony);
+   sand=mix(sand,wetFloor/(1.+pow(max(0.,in_.x)/(.5*denSize.y),2.)),inside);
+ }
  diffuseColor.rgb=mix(sand,grass,sward);
- if(coast>.5){
+ if(coast>.5&&coast<1.5){
    // Between the rocks of a headland: thin brown earth and grit, mats of low
    // green and rusty leaves, and bare wet stone where the waves reach.
    vec4 crumbs=texture2D(gravelMap,mat2(.83,.41,-.41,.83)*q*.61+.03*vec2(a,b));

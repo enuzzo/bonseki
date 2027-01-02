@@ -24,6 +24,7 @@ import { hillside } from "./bathymetry.mjs";
 import { rockOf } from "./lithology.mjs";
 import { curtains } from "../plants/curtains.mjs";
 import { growScrub } from "../plants/scrub.mjs";
+import { growJungle } from "../plants/jungle.mjs";
 import { hangingIvy } from "../streets/embankment.mjs";
 import { setOut } from "../props/props.mjs";
 import { loose } from "../props/things.mjs";
@@ -557,13 +558,22 @@ export function populate({
     overReach(s.houses, blocked),
     shadeFoot,
   );
+  const jungle = growJungle(
+    s,
+    surfaceAt,
+    rock.mesh ? rock.barren : () => false,
+    overReach(s.houses, blocked),
+    shadeFoot,
+  );
   const ivy =
+    jungle?.strands ??
     hangingIvy(s, surfaceAt) ??
     curtains(s, surfaceAt, overReach(s.houses, blocked));
   const { props, lamps } = setOut(s, district, surfaceAt, shadeFoot, [
     ...(ways.standing ?? []),
     ...indoors(district, known),
     ...loose(s, floorAt, shadeFoot),
+    ...(jungle?.trunks ?? []),
   ]);
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {
@@ -651,6 +661,8 @@ export function populate({
     packets,
     scrub,
     ivy,
+    jungle: jungle?.leaves,
+    creeper: jungle?.mats,
     props,
     lamps,
     district,
@@ -667,7 +679,12 @@ export function populate({
       : spill?.data,
     blocks,
     cliff: rock.mesh
-      ? { mesh: rock.mesh, sink: rock.sink, tops: rock.tops }
+      ? {
+          mesh: rock.mesh,
+          sink: rock.sink,
+          tops: rock.tops,
+          scan: rockOf(s).scan,
+        }
       : null,
     treeCount: groups
       .slice(treeStart)
@@ -698,6 +715,8 @@ export function populationBuffers({
   packets,
   scrub,
   ivy,
+  jungle,
+  creeper,
   props,
   lamps,
   footprints,
@@ -719,6 +738,7 @@ export function populationBuffers({
   if (exposure) list.push(exposure.buffer);
   if (scrub) list.push(scrub.buffer);
   if (ivy) list.push(ivy.buffer);
+  if (jungle) list.push(jungle.buffer, creeper.buffer);
   if (props) list.push(props.buffer);
   if (lamps) list.push(lamps.buffer);
   if (rock)

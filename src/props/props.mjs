@@ -217,6 +217,17 @@ export const sets = {
     "trough_corten_c",
   ],
   ship: ["ship", "ship_far", "ship_sails"],
+  jungle: [
+    "aroid",
+    "bole_a",
+    "bole_b",
+    "bole_c",
+    "bole_far_a",
+    "bole_far_b",
+    "bole_far_c",
+    "fern_a",
+    "fern_b",
+  ],
   pirates: [
     "barrel_a",
     "barrel_b",

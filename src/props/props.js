@@ -57,6 +57,8 @@ import bedsColour from "./beds-colour.webp";
 import bedsRelief from "./beds-relief.webp";
 import shipColour from "./ship-colour.webp";
 import shipRelief from "./ship-relief.webp";
+import jungleColour from "./jungle-colour.webp";
+import jungleRelief from "./jungle-relief.webp";
 import piratesColour from "./pirates-colour.webp";
 import piratesRelief from "./pirates-relief.webp";
 
@@ -193,6 +195,12 @@ const files = {
     shapes: new URL("./ship.bin", import.meta.url),
     colour: shipColour,
     relief: shipRelief,
+  },
+  jungle: {
+    shapes: new URL("./jungle.bin", import.meta.url),
+    colour: jungleColour,
+    relief: jungleRelief,
+    cut: true,
   },
   pirates: {
     shapes: new URL("./pirates.bin", import.meta.url),

@@ -25,7 +25,7 @@ export const STRIDE = 9;
 
 export function growScrub(s, height, barren, blocked, foot) {
   const amount = (s.growth ?? 74) / 100;
-  if (!rockOf(s)?.scan || !amount) return null;
+  if (!rockOf(s)?.scan || rockOf(s).jungle || !amount) return null;
   const p = plate(s),
     out = [],
     cell = 0.58,
