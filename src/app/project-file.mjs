@@ -204,7 +204,7 @@ function thing(f, p) {
 function rock(f, p) {
   check(Array.isArray(f) && f.length === 6, "roccia");
   return [
-    number(f[0], 0, 1, "roccia", true),
+    number(f[0], 0, 6, "roccia", true),
     within(f[1], p.hx, "roccia"),
     within(f[2], p.hz, "roccia"),
     number(f[3], -360, 360, "roccia"),
@@ -345,6 +345,10 @@ export function readState(src) {
   out.stairs = list(src.stairs ?? [], stairLimit, "scale").map((f) =>
     flight(f, p),
   );
+  out.glades = list(src.glades ?? [], 24, "radure").map((f) => {
+    const [x, z, r] = tuple(f, 3, -200, 200, "radure");
+    return [x, z, number(r, 0, 30, "radure")];
+  });
   out.things = list(src.things ?? [], 300, "oggetti").map((f) => thing(f, p));
   out.parked = list(src.parked ?? [], 24, "veicoli").map((v) => {
     check(Array.isArray(v) && vehicles.includes(v[0]), "veicolo");

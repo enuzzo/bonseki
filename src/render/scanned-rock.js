@@ -2,15 +2,31 @@
 // crevices (land/scans.mjs). What a scan cannot know is added here: soil and moss
 // where they can stay, lichen in the sun, the dark band the sea keeps wet.
 import * as T from "three";
-import colourURL from "../land/scans/granite-colour.webp";
-import detailURL from "../land/scans/granite-detail.webp";
+import graniteColour from "../land/scans/granite-colour.webp";
+import graniteDetail from "../land/scans/granite-detail.webp";
+import basaltColour from "../land/scans/basalt-colour.webp";
+import basaltDetail from "../land/scans/basalt-detail.webp";
 import { tactile, rockStage } from "./material.js";
 import { winter, seasons } from "../weather/winter";
 import { skin } from "./surfaces.js";
 
-const FACES = 2;
-function sheet(data, side) {
-  const t = new T.DataArrayTexture(data, side, side, 2 * FACES);
+// The photographs of each rock, and how its scans reach the colour of the site.
+const rocks = {
+  // From the brown of Namaqualand to a grey granite with rose and ochre in it.
+  granite: {
+    pictures: [graniteColour, graniteDetail],
+    faces: 2,
+    tone: "mix(vec3(grey)*vec3(.99,1.,1.02),stone,.38)*2.05",
+  },
+  // Lava: dark, with the rose of old iron where it is dry.
+  basalt: {
+    pictures: [basaltColour, basaltDetail],
+    faces: 2,
+    tone: "mix(vec3(grey)*vec3(1.07,.97,.93),stone,.25)*1.25",
+  },
+};
+function sheet(data, side, faces) {
+  const t = new T.DataArrayTexture(data, side, side, 2 * faces);
   t.minFilter = T.LinearMipmapLinearFilter;
   t.magFilter = T.LinearFilter;
   t.anisotropy = 8;
@@ -18,32 +34,37 @@ function sheet(data, side) {
   t.needsUpdate = true;
   return t;
 }
-async function pixels(url, side) {
+async function pixels(url, side, faces) {
   const im = new Image();
   im.src = url;
   await im.decode();
   const c = document.createElement("canvas");
   c.width = side;
-  c.height = side * FACES;
+  c.height = side * faces;
   const g = c.getContext("2d", { willReadFrequently: true });
   g.imageSmoothingQuality = "high";
   g.drawImage(im, 0, 0, c.width, c.height);
   return g.getImageData(0, 0, c.width, c.height).data;
 }
 
-export function scannedRock(u, arrived) {
+export function scannedRock(u, arrived, name = "granite") {
+  const {
+    pictures: [colourURL, detailURL],
+    faces,
+    tone,
+  } = rocks[name];
   // Grey stone, flat and open, until the photographs are here.
-  const even = new Uint8Array(4 * 2 * FACES).fill(128);
-  for (let i = 4 * FACES + 2; i < even.length; i += 4) even[i] = 255;
-  const scan = { value: sheet(even, 1) };
+  const even = new Uint8Array(4 * 2 * faces).fill(128);
+  for (let i = 4 * faces + 2; i < even.length; i += 4) even[i] = 255;
+  const scan = { value: sheet(even, 1, faces) };
   const side = matchMedia("(pointer: coarse)").matches ? 1024 : 2048;
-  Promise.all([pixels(colourURL, side), pixels(detailURL, side)])
+  Promise.all([pixels(colourURL, side, faces), pixels(detailURL, side, faces)])
     .then(([colour, detail]) => {
       const all = new Uint8Array(colour.length + detail.length);
       all.set(colour);
       all.set(detail, colour.length);
       scan.value.dispose();
-      scan.value = sheet(all, side);
+      scan.value = sheet(all, side, faces);
       arrived?.();
     })
     .catch((e) => console.warn("Fotografie della roccia non caricate", e));
@@ -101,15 +122,14 @@ export function scannedRock(u, arrived) {
         // The image starts at its top row, the coordinates of a scan at the bottom.
         vec2 at=vec2(sheetUV.x,1.-sheetUV.y);
         vec3 stone=pow(texture(scan,vec3(at,faceKind)).rgb,vec3(2.2));
-        vec3 detail=texture(scan,vec3(at,faceKind+${FACES}.)).rgb;
+        vec3 detail=texture(scan,vec3(at,faceKind+${faces}.)).rgb;
         vec2 lean=detail.xy*2.-1.;
         float cavity=detail.z;
         vec3 w=pow(abs(faceNormal),vec3(4.)); w/=w.x+w.y+w.z;
         #define ROUND(q) (texture2D(noiseMap,(q).zy).rgb*w.x+texture2D(noiseMap,(q).xz).gbr*w.y+texture2D(noiseMap,(q).xy).brg*w.z)
         vec3 wide=ROUND(rockP*.031),hand=ROUND(rockP*.23),grain=ROUND(rockP*2.1);
-        // From the brown of Namaqualand to a grey granite with rose and ochre in it.
         float grey=dot(stone,vec3(.3,.55,.15));
-        vec3 rock=mix(vec3(grey)*vec3(.99,1.,1.02),stone,.38)*2.05;
+        vec3 rock=${tone};
         rock*=mix(vec3(.97,.99,1.02),vec3(1.09,.99,.9),smoothstep(.34,.68,wide.r));
         rock*=mix(.84,1.1,smoothstep(.32,.66,wide.g))*(.93+.14*faceTone);
         float salt=smoothstep(.56,.7,grain.r),pepper=smoothstep(.6,.74,grain.g);
@@ -175,6 +195,6 @@ export function scannedRock(u, arrived) {
           roughnessFactor=mix(mix(.88,1.,bank),.34,wet);`,
         );
   };
-  m.customProgramCacheKey = () => "scanned-rock";
+  m.customProgramCacheKey = () => "scanned-rock-" + name;
   return m;
 }

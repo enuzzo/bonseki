@@ -86,6 +86,8 @@ export const initial = {
   stairs: [],
   // Objects set down one by one, see src/props/things.mjs.
   things: [],
+  // Circles without trees in a forest: [x, z, radius].
+  glades: [],
   // What stands parked in the streets, see src/streets/vehicles.mjs.
   parked: [],
   // Who is out in the streets, see src/people/people.mjs.

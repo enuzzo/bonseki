@@ -34,13 +34,28 @@ assert.ok(dry > 60, "there is room to stand: " + dry);
 
 const lid = lidOf(s, p, hillside);
 assert.ok(lid.cells.size > 200);
-for (const [k, y] of lid.top)
-  assert.equal(y, hillside(s, p.x(k % p.nx), p.z(Math.floor(k / p.nx))));
+for (const [k, y] of lid.top) {
+  // The hill as it was, or the brow where the hill is lower than the cave.
+  const x = p.x(k % p.nx),
+    z = p.z(Math.floor(k / p.nx)),
+    hill = hillside(s, x, z),
+    den = inCave(s, x, z);
+  assert.ok(y >= hill, "never under the hill");
+  if (den) assert.ok(y > den.vault + 0.3, "a roof has a thickness");
+  else assert.equal(y, hill);
+}
 // Far from the cave nothing has moved.
-for (const [x, z] of [[-20, 0], [0, 20], [-4, -20]])
+for (const [x, z] of [
+  [-20, 0],
+  [0, 20],
+  [-4, -20],
+])
   assert.equal(elevation(s, x, z), hillside(s, x, z));
 
 // Without caves a place pays nothing.
 const plain = { ...s, caves: [] };
 assert.equal(lidOf(plain, p, hillside), null);
-assert.equal(elevation(plain, ...cave.world(4, 0)), hillside(plain, ...cave.world(4, 0)));
+assert.equal(
+  elevation(plain, ...cave.world(4, 0)),
+  hillside(plain, ...cave.world(4, 0)),
+);

@@ -26,11 +26,13 @@
 !/src/plants/scrub/*.webp
 !/src/render/skies/*.webp
 !/src/render/surfaces/*.webp
+!/src/land/scans/basalt.bin
 !/src/land/scans/granite.bin
 !/src/people/*.bin
 !/src/people/*.webp
 !/src/props/*.bin
 !/src/props/*.webp
+!/src/land/scans/basalt-*.webp
 !/src/land/scans/granite-*.webp
 !/src/sound/takes.mp3
 !/src/buildings/rooms/cards.json

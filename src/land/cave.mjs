@@ -25,7 +25,9 @@ export function caveFrame([x0, z0, turn, width, depth, height]) {
     const t = max(0, a / depth);
     return t >= 1
       ? 0
-      : (width / 2) * (0.9 + 0.22 * sin(PI * min(1, 1.5 * t))) * sqrt(1 - t ** 5);
+      : (width / 2) *
+          (0.9 + 0.22 * sin(PI * min(1, 1.5 * t))) *
+          sqrt(1 - t ** 5);
   };
   // The middle of the vault leans to one side, as in real sea caves.
   const ridge = (a) => 0.14 * width * (1 - a / depth);
@@ -50,7 +52,22 @@ export function caveFrame([x0, z0, turn, width, depth, height]) {
     const side = step(channel, channel + 1.1, abs(b + 0.06 * width));
     return max(bed, bed + (ledge - bed) * side * step(0.02, 0.16, t));
   };
-  return { x0, z0, ux, uz, width, depth, height, local, world, half, crown, vault, floor, ridge };
+  return {
+    x0,
+    z0,
+    ux,
+    uz,
+    width,
+    depth,
+    height,
+    local,
+    world,
+    half,
+    crown,
+    vault,
+    floor,
+    ridge,
+  };
 }
 
 const known = new WeakMap();
@@ -71,7 +88,8 @@ export function bored(s, x, z, hill) {
     if (a < 0) {
       // Before the mouth the sea has cleared its way.
       const w = c.half(0) * (1 + 0.1 * a);
-      if (abs(b) < w) hill = min(hill, c.floor(0, b) + step(w - 1.5, w, abs(b)) * 3);
+      if (abs(b) < w)
+        hill = min(hill, c.floor(0, b) + step(w - 1.5, w, abs(b)) * 3);
       continue;
     }
     if (abs(b) < c.half(a)) return min(hill, c.floor(a, b));
@@ -88,18 +106,35 @@ export function inCave(s, x, z) {
   return null;
 }
 
-// The roof: nodes of the height grid where rock is left over the vault, with the
-// height of the hill before it was cut. Plants stand on it, the sea does not see it.
-const CRUST = 0.35;
+// The roof: nodes of the height grid over the vault, with the height of the hill
+// before it was cut, or of the brow where the hill is lower than the cave. Plants
+// stand on it, the sea does not see it.
+const CRUST = 1.7;
+export const roofOver = (s, hillside) => {
+  const caves = cavesOf(s) ?? [];
+  return (x, z) => {
+    let y = hillside(s, x, z);
+    for (const c of caves) {
+      const [a, b] = c.local(x, z),
+        v = a > 0 && a < c.depth ? c.vault(a, b) : -Infinity;
+      // Full at the mouth, it runs out where the hill is thick enough.
+      if (v > 0) y = max(y, v + CRUST - 0.4 * min(1, max(0, (v - y) / 6)));
+    }
+    return y;
+  };
+};
 export function lidOf(s, p, hillside) {
   const caves = cavesOf(s);
   if (!caves) return null;
-  const top = new Map(),
+  const over = roofOver(s, hillside),
+    top = new Map(),
     cells = new Set();
   const hill = (k) => {
     let y = top.get(k);
-    if (y === undefined)
-      top.set(k, (y = hillside(s, p.x(k % p.nx), p.z(Math.floor(k / p.nx)))));
+    if (y === undefined) {
+      y = over(p.x(k % p.nx), p.z(Math.floor(k / p.nx)));
+      top.set(k, y);
+    }
     return y;
   };
   for (const c of caves) {
@@ -111,31 +146,49 @@ export function lidOf(s, p, hillside) {
         const [a, b] = c.local(p.x(i), z);
         if (a <= 0 || a >= c.depth || abs(b) >= c.half(a)) continue;
         const k = j * p.nx + i;
-        if (hill(k) < c.vault(a, b) + CRUST) continue;
-        for (const n of [k, k - 1, k - p.nx, k - p.nx - 1]) cells.add(n);
+        for (const n of [k, k - 1, k - p.nx, k - p.nx - 1])
+          // Nothing hangs before the mouth.
+          if (
+            [n, n + 1, n + p.nx, n + p.nx + 1].every(
+              (m) => c.local(p.x(m % p.nx), p.z(Math.floor(m / p.nx)))[0] > 0,
+            )
+          )
+            cells.add(n);
       }
     }
   }
-  for (const n of cells) for (const k of [n, n + 1, n + p.nx, n + p.nx + 1]) hill(k);
+  for (const n of cells)
+    for (const k of [n, n + 1, n + p.nx, n + p.nx + 1]) hill(k);
   return { top, cells };
 }
 
 // The vault as a grid of `along` by `round` points, from the foot of one wall over
 // the crown to the foot of the other. `into` is how far it stands inside the cut.
-export function shell(c, along = 40, round = 48, into = 0.4) {
+// Where the hill comes down to it, it stays below the ground.
+export function shell(c, hill, along = 40, round = 48, into = -1) {
   const P = [],
     I = [];
   for (let i = 0; i <= along; i++) {
     // Close together at the back, where the wall turns.
-    const a = c.depth * sin((PI / 2) * (i / along)) * 0.985,
+    const a =
+        0.12 * c.depth + 0.9 * c.depth * sin((PI / 2) * (i / along)) * 0.985,
       w = max(0.05, c.half(a) - into),
       r = c.ridge(a) * (w / (c.half(a) || 1));
     for (let j = 0; j <= round; j++) {
       const t = (j - 1) / (round - 2),
         q = -cos(PI * min(1, max(0, t)));
       const b = q > 0 ? r + q * (w - r) : r + q * (w + r);
-      const y = j === 0 || j === round ? -4 : max(-4, c.crown(a) * (1 - abs(q) ** 2.6) ** 0.55 - 0.3 * into);
       const [x, z] = c.world(a, b);
+      const y =
+        j === 0 || j === round
+          ? -4
+          : max(
+              -4,
+              min(
+                hill(x, z) - 0.3,
+                c.crown(a) * (1 - abs(q) ** 2.6) ** 0.55 - into,
+              ),
+            );
       P.push(x, y, z);
     }
   }

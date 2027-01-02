@@ -14,6 +14,7 @@ let skinSent = false;
 const footprints = new WeakMap();
 const scans = {
   granite: new URL("../land/scans/granite.bin", import.meta.url),
+  basalt: new URL("../land/scans/basalt.bin", import.meta.url),
 };
 const asked = new Set();
 self.onmessage = ({
