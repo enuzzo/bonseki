@@ -17,7 +17,9 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@fontsource-variable/sofia-sans": "^6.0.1",
     "@fontsource/fraunces": "^6.0.1",
+    "@fontsource/sofia-sans-condensed": "^6.0.1",
     "lucide-react": "^1.96.0",
     "playwright": "^1.66.1",
     "react": "^19.3.1",

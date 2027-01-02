@@ -179,6 +179,12 @@ try {
               true,
             );
             assert.equal(await p.locator("canvas").count(), 0);
+            // So is its typeface, before the application asks for it.
+            await p.waitForFunction(() =>
+              [...document.fonts].some(
+                (f) => f.family.includes("Sofia Sans") && f.status === "loaded",
+              ),
+            );
             // The sprue is there from the first moment, and is filling.
             const kit = p.getByRole("img", { name: "Bonseki" });
             assert.equal(await kit.count(), 1);

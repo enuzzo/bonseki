@@ -33,6 +33,8 @@ import {
   VolumeX,
   ArrowLeft,
 } from "lucide-react";
+import "@fontsource-variable/sofia-sans/wght.css";
+import "@fontsource/sofia-sans-condensed/latin-800.css";
 import "../brand/brand.css";
 import "./lab.css";
 import { Choice, Morph, Reveal } from "./menus";

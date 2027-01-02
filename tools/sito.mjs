@@ -129,9 +129,19 @@ export async function release() {
       src,
     };
   });
+  // The entry screen speaks before any stylesheet arrives: its typeface is named
+  // in the page itself, at the same address the application will ask for.
+  const face = [...result.keys()].filter((name) =>
+    /^assets\/sofia-sans-latin-wght-normal-.{8}\.woff2$/.test(name),
+  );
+  if (face.length !== 1) throw Error("Carattere dell’ingresso mancante");
+  const type =
+    '@font-face{font-family:"Sofia Sans Variable";font-weight:1 1000;' +
+    `font-display:swap;src:url(${base + face[0]}) format("woff2")}`;
   const args = JSON.stringify(drawings).replaceAll("<", "\\u003c");
   const markup =
     "<style>" +
+    type +
     ink +
     "</style>" +
     paper.replace("<!-- kit -->", () =>
@@ -150,7 +160,12 @@ export async function release() {
     Buffer.from(
       html
         .replace('<div id="root"></div>', () => markup)
-        .replace(/<title>.*?<\/title>/, "<title>Bonseki</title>" + card)
+        .replace(
+          /<title>.*?<\/title>/,
+          "<title>Bonseki</title>" +
+            card +
+            `\n<link rel="preload" as="font" type="font/woff2" crossorigin href="${base + face[0]}">`,
+        )
         .replace(
           'href="data:,"',
           () => 'href="data:image/svg+xml,' + encodeURIComponent(icon()) + '"',
