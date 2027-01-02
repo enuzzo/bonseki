@@ -42,6 +42,7 @@
 /tools/*
 !/tools/*.mjs
 !/tools/*.js
+!/tools/haven.py
 !/tools/people.py
 !/tools/props.py
 !/tools/rock.py
