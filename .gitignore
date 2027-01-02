@@ -26,6 +26,7 @@
 !/src/plants/scrub/*.webp
 !/src/render/skies/*.webp
 !/src/render/surfaces/*.webp
+!/src/water/falling.webp
 !/src/land/scans/basalt.bin
 !/src/land/scans/granite.bin
 !/src/people/*.bin
@@ -44,6 +45,7 @@
 /tools/*
 !/tools/*.mjs
 !/tools/*.js
+!/tools/falling.py
 !/tools/haven.py
 !/tools/people.py
 !/tools/props.py

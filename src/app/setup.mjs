@@ -86,6 +86,10 @@ export const initial = {
   stairs: [],
   // Objects set down one by one, see src/props/things.mjs.
   things: [],
+  // Tall falls (water/tall-fall.js): [x, z, turn, width, top, foot, broken].
+  cascades: [],
+  // Smoke that belongs to no house: [recipe, x, z, lift, size].
+  smokes: [],
   // Circles without trees in a forest: [x, z, radius].
   glades: [],
   // What stands parked in the streets, see src/streets/vehicles.mjs.

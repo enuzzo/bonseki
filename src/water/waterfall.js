@@ -130,7 +130,7 @@ void main(){
   gl_FragColor=vec4(body+sky*.08*day+spark,cover*(.32+.45*white));
   #include <colorspace_fragment>
 }`;
-const sprayVertex = `
+export const sprayVertex = `
 uniform float sea,time;
 uniform vec2 res;
 attribute vec4 launch;
@@ -158,7 +158,7 @@ void main(){
   float dissolve=smoothstep(.0,.13,t)*(1.-smoothstep(.59,1.,t));
   disk=vec4(dissolve*mix(weight,.032,mist)*min(size*.8,1.),mist,streak/sizePhase.x,sizePhase.y);
 }`;
-const sprayFragment = `
+export const sprayFragment = `
 uniform float day,cloud;
 uniform vec3 light,sky;
 varying vec4 disk;

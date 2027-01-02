@@ -90,6 +90,7 @@ import { swellPatterns } from "../water/foam-film.mjs";
 import { foamField } from "../water/froth";
 import { miniatureLens } from "./lens";
 import { airOver } from "./weather.mjs";
+import { tallFall } from "../water/tall-fall.js";
 import { bounce } from "./bounce.js";
 import { cavesOf } from "../land/cave.mjs";
 import { backdrop } from "./backdrop.js";
@@ -613,6 +614,7 @@ export function oceanLab(
   top.frustumCulled = false;
   scene.add(top);
   const chute = waterfall(scene, un);
+  const plunge = tallFall(scene, un, () => redraw());
   const sides = new T.Group();
   const soil = new T.Group();
   const solid = cutMaterial(un, tactile);
@@ -1486,6 +1488,7 @@ export function oceanLab(
     }
     basinMap = basin?.map ?? null;
     audibleFalls = basin?.falls ?? [];
+    plunge.set(s.cascades, s.smokes, footing);
     chute.set(audibleFalls, basinMap, (i) => positions.getY(i) - s.level);
     if (basin) {
       const tex = (un.cascades.value ??= nodeTexture());
@@ -1767,6 +1770,8 @@ export function oceanLab(
         "seed",
         "marks",
         "springs",
+        "cascades",
+        "smokes",
         "level",
         "depth",
         "islands",
@@ -1818,6 +1823,8 @@ export function oceanLab(
     if (
       !pending &&
       (s.springs !== prior.springs ||
+        s.cascades !== prior.cascades ||
+        s.smokes !== prior.smokes ||
         s.density !== prior.density ||
         s.rockiness !== prior.rockiness ||
         s.rock !== prior.rock ||
@@ -2045,7 +2052,7 @@ export function oceanLab(
       un.inspect.value = v;
 
       top.visible = true;
-      chute.root.visible = !v;
+      chute.root.visible = plunge.root.visible = !v;
       sides.visible = soil.visible = !v;
       dirty = true;
     },

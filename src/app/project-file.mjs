@@ -1,3 +1,4 @@
+import { RECIPES } from "../air/smoke.mjs";
 import { faceLimit, rocks } from "../land/lithology.mjs";
 import { initial, springLimit } from "./setup.mjs";
 import { distances, pitches, plate, sides } from "../land/plate.mjs";
@@ -332,6 +333,28 @@ export function readState(src) {
       number(c[3], 3, 30, "grotta"),
       number(c[4], 3, 40, "grotta"),
       number(c[5], 2, 20, "grotta"),
+    ];
+  });
+  out.cascades = list(src.cascades ?? [], 6, "cascata").map((c) => {
+    check(Array.isArray(c) && c.length === 7, "cascata");
+    return [
+      within(c[0], p.hx, "cascata"),
+      within(c[1], p.hz, "cascata"),
+      number(c[2], -360, 360, "cascata"),
+      number(c[3], 0.2, 8, "cascata"),
+      number(c[4], c[5] + 0.5, 60, "cascata"),
+      number(c[5], -5, 60, "cascata"),
+      number(c[6], 0, 1, "cascata"),
+    ];
+  });
+  out.smokes = list(src.smokes ?? [], 24, "fumo").map((f) => {
+    check(Array.isArray(f) && f.length === 5 && f[0] in RECIPES, "fumo");
+    return [
+      f[0],
+      within(f[1], p.hx, "fumo"),
+      within(f[2], p.hz, "fumo"),
+      number(f[3], -5, 30, "fumo"),
+      number(f[4], 0.2, 5, "fumo"),
     ];
   });
   out.faces = list(src.faces ?? [], faceLimit, "roccia").map((f) => rock(f, p));
