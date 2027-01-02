@@ -9,6 +9,7 @@ import stripsURL from "./falling.webp";
 import { sprayVertex, sprayFragment } from "./waterfall.js";
 import { airborne } from "../air/plumes.js";
 import { smoke } from "../air/smoke.mjs";
+import { LAMP, gathered } from "../props/lamplight.mjs";
 import { GRAVITY, leap, opening } from "./plunge.mjs";
 const { cos, sin, sqrt, PI } = Math;
 const ROWS = 44,
@@ -110,7 +111,8 @@ export function tallFall(scene, un, repaint) {
     sheet.visible = spray.visible = count > 0 && !!strips.value;
   };
 
-  function set(cascades = [], smokes = [], ground, lightAt) {
+  function set(cascades = [], smokes = [], ground, lamps, sea = 0) {
+    const lightAt = gathered(lamps);
     count = cascades.length;
     if (count && !asked) {
       asked = true;
@@ -151,7 +153,7 @@ export function tallFall(scene, un, repaint) {
             out = speed * age,
             y = top - 0.5 * GRAVITY * age * age,
             half = 0.5 * wide * opening(t, chance),
-            lamp = lightAt?.(x + ux * out, y, z + uz * out) ?? [0, 0, 0];
+            lamp = lightAt?.(x + ux * out, y + sea, z + uz * out) ?? [0, 0, 0];
           for (let i = 0; i <= COLUMNS; i++) {
             const u = i / COLUMNS,
               // The bed it leaves is never level.
@@ -243,6 +245,20 @@ export function tallFall(scene, un, repaint) {
       ["sizePhase", phase, 2],
     ]);
     plot.userData.steam = steam;
+    plot.userData.fixtures = [];
+    for (let i = 0; i < (lamps?.length ?? 0); i += LAMP) {
+      const [x, y, z, reach, r, g, b] = lamps.subarray(i, i + LAMP);
+      // Thin smoke takes a third of what the sand beside the fire gets.
+      plot.userData.fixtures.push([
+        x,
+        y,
+        z,
+        0.34 * r,
+        0.34 * g,
+        0.34 * b,
+        1 / (reach * reach),
+      ]);
+    }
     air(steam.length ? new Map([["air", plot]]) : new Map());
     show();
   }

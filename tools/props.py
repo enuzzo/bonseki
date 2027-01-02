@@ -109,7 +109,10 @@ sheet = np.dstack([rgb, colour[..., 3]]) if cut else rgb
 Image.fromarray(sheet.round().astype("u1")).save(out / f"{name}-colour.webp", quality=88, method=6, exact=True)
 rough = orm[..., 1]
 if (folder / "emissive.png").exists():
-    glow = np.asarray(Image.open(folder / "emissive.png").convert("RGB")).max(axis=2) > 40
+    # What shines may be painted at a lower resolution than the rest.
+    shine = Image.open(folder / "emissive.png").convert("RGB")
+    shine = shine.resize(rough.shape[::-1], Image.BILINEAR)
+    glow = np.asarray(shine).max(axis=2) > 40
     rough = np.where(glow, 255, np.minimum(rough, 235))
 relief = [normal[..., 0], normal[..., 1], rough.round().astype("u1")]
 if "metal" in sys.argv[3:]:
