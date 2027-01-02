@@ -266,7 +266,7 @@ console.log(`Oggetti: ${set.props.length / STRIDE} posati, ${lamps} luci`);
   for (const { h, mesh } of district) {
     const { local, world } = frame(h);
     for (const [name, u, , v, , , a, b] of mesh?.objects ?? []) {
-      if (!/^(skylight|tarp)/.test(name) || !(a || b)) continue;
+      if (!/^(rooflight|tarp)/.test(name) || !(a || b)) continue;
       const [x, z] = world(u, v);
       for (let i = 0; i < props.length; i += STRIDE) {
         const row = props.subarray(i, i + STRIDE);

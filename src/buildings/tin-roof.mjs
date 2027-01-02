@@ -262,7 +262,7 @@ export function tinRoof(g, h, k, y) {
         level(x, z + 0.4),
       );
     const strip = v % 2 === 1;
-    set(strip ? "skylight_b" : "skylight_a", x, z, turnDown);
+    set(strip ? "rooflight_b" : "rooflight_a", x, z, turnDown);
     g.source(x, u + 0.35, z, 0xffb866, 0.7, 1.5);
   }
   if (v % 7 === 3) set("tarp", -s * X * 0.38, Z * 0.34, 0.3 * s);

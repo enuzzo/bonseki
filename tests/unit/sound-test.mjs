@@ -277,7 +277,7 @@ for (const [i, [, x, z]] of isle.smokes.entries())
 const standing = (name) => isle.things.find(([n]) => n === name).slice(1, 3);
 assert(den.hearths[0].strength > 2 * den.hearths[1].strength);
 assert(den.hulls[0].timber.every((p) => close(p, ...standing("ship"), 7.5)));
-assert(den.canvas.some((p) => close(p, ...standing("awning_a"), 0.01)));
+assert(den.canvas.some((p) => close(p, ...standing("sailcloth_a"), 0.01)));
 assert(den.perches.length > 24 && den.perches.every((p) => p.y > 5));
 // Everything new keeps the rule of one metre.
 for (const how of [

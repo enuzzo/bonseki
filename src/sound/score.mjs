@@ -166,7 +166,7 @@ export function survey(s, field) {
     pitch: up(named(/^tarpot$/), 0.5),
     hulls,
     canvas: up(
-      named(/^(awning|tent)_/).filter(({ x, z }) => !inCave(s, x, z)),
+      named(/^(sailcloth|tent)_/).filter(({ x, z }) => !inCave(s, x, z)),
       2,
     ),
     perches,

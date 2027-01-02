@@ -12,10 +12,10 @@ export const hues = [[1, 1, 1]];
 // No plant grows through it.
 const covers = {
   anchor: [0.7, 0.9, 0],
-  awning_a: [2.2, 1.7, 0.6],
-  awning_b: [1.6, 1.3, 0.6],
-  bench_a: [0.8, 0.16, 0.4],
-  bench_b: [0.8, 0.2, 0.7],
+  sailcloth_a: [2.2, 1.7, 0.6],
+  sailcloth_b: [1.6, 1.3, 0.6],
+  plank_a: [0.8, 0.16, 0.4],
+  plank_b: [0.8, 0.2, 0.7],
   bottles: [0.35, 0.25, 0.6],
   hearth: [0.7, 0.7],
   faggots: [0.6, 0.2],
