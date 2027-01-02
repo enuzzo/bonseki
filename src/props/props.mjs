@@ -160,11 +160,49 @@ export const sets = {
     "round_cafe",
   ],
   taxi: [
+    "roadwheel_a",
+    "roadwheel_far_a",
     "taxi",
     "taxi_far",
     "taxi_glass",
     "taxi_wiper_left",
     "taxi_wiper_right",
+  ],
+  // What stands on the shelves and on the bench of whoever mends radios.
+  radios: [
+    "amps",
+    "bench",
+    "boombox",
+    "parts_a",
+    "parts_b",
+    "radio_pocket",
+    "radio_valve",
+    "reel",
+    "tv_grey",
+    "tv_open",
+    "tv_red",
+    "tv_walnut",
+    "tv_white",
+  ],
+  // What stands and hangs behind the shops, in the gaps between two houses.
+  retro: [
+    "brooms",
+    "bucket_blue",
+    "bucket_pair",
+    "bulkhead",
+    "cartons",
+    "downpipe",
+    "downpipe_up",
+    "fish_boxes",
+    "fish_garden",
+    "gas_pair",
+    "grate",
+    "hood",
+    "noticeboard",
+    "pipes_run",
+    "sink",
+    "tube_lamp",
+    "umbrellas",
   ],
   scooter: ["scooter", "scooter_far"],
   lanes: [
@@ -227,6 +265,10 @@ export const NEAR = 12;
 // A large thing, of which there is one, keeps its detail for longer.
 const nearer = { taxi: 30, scooter: 16, moped: 16, covered: 13, handcart: 13 };
 export const nearOf = (name) => nearer[name] ?? NEAR;
+// Small things of the shelves and of the gaps between two houses: from farther
+// than this many metres they are a few dark pixels, and are not drawn at all.
+const small = new Set([...sets.retro, ...sets.radios]);
+export const goneOf = (name) => (small.has(name) ? 42 : Infinity);
 export const twinOf = (name) => {
   const twin = nearer[name]
     ? name + "_far"

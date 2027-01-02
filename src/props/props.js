@@ -6,6 +6,7 @@ import { gleamGLSL } from "../render/gleam.mjs";
 import { plateGLSL } from "../land/plate.mjs";
 import {
   kindOf,
+  goneOf,
   nearOf,
   sets,
   STRIDE,
@@ -47,6 +48,10 @@ import taxiColour from "./taxi-colour.webp";
 import taxiRelief from "./taxi-relief.webp";
 import scooterColour from "./scooter-colour.webp";
 import scooterRelief from "./scooter-relief.webp";
+import radiosColour from "./radios-colour.webp";
+import radiosRelief from "./radios-relief.webp";
+import retroColour from "./retro-colour.webp";
+import retroRelief from "./retro-relief.webp";
 import lanesColour from "./lanes-colour.webp";
 import lanesRelief from "./lanes-relief.webp";
 import terraceColour from "./terrace-colour.webp";
@@ -161,6 +166,22 @@ const files = {
     colour: scooterColour,
     relief: scooterRelief,
     mirror: true,
+  },
+  retro: {
+    shapes: new URL("./retro.bin", import.meta.url),
+    colour: retroColour,
+    relief: retroRelief,
+    cut: true,
+    lamps: "1.1",
+    glow: "1.,.95,.84",
+  },
+  // A picture tube is dimmer than a lamp: what is on it must be read.
+  radios: {
+    shapes: new URL("./radios.bin", import.meta.url),
+    colour: radiosColour,
+    relief: radiosRelief,
+    lamps: ".9",
+    glow: ".97,.99,1.",
   },
   lanes: {
     shapes: new URL("./lanes.bin", import.meta.url),
@@ -317,7 +338,17 @@ export function showProps(scene, un, dress, repaint) {
           .replace(
             "#include <lights_physical_fragment>",
             `#include <lights_physical_fragment>
-          ${mirror ? "// Lacquer over the paint sends back more than bare paint does.\n          material.specularColor=max(material.specularColor,vec3(.085*(1.-smoothstep(.25,.5,fine.b))));" : ""}`,
+          ${mirror ? "// What the lacquer mirrors is added at the end: none of it here.\n          float painted=(1.-smoothstep(.3,.5,fine.b))*(1.-metalnessFactor);\n          material.specularColor*=1.-.85*painted;" : ""}`,
+          )
+          .replace(
+            "#include <opaque_fragment>",
+            `${
+              mirror
+                ? `vec4 coat=lacquer(normalize(vViewPosition),normal,mix(.16,.03,rain));
+          outgoingLight=mix(outgoingLight,outgoingLight*(1.-coat.a)+coat.rgb,painted);`
+                : ""
+            }
+          #include <opaque_fragment>`,
           )
           .replace(
             "#include <metalnessmap_fragment>",
@@ -567,16 +598,18 @@ export function showProps(scene, un, dress, repaint) {
             ),
           });
       const twin = kit.forms[twinOf(name)];
-      if (!twin) continue;
-      const light = new T.InstancedMesh(twin, kit.m, rows.length);
-      light.setColorAt(0, tint);
-      light.boundingSphere = mesh.boundingSphere;
-      light.count = 0;
-      show(light);
+      if (!twin && goneOf(name) === Infinity) continue;
+      const light = twin && new T.InstancedMesh(twin, kit.m, rows.length);
+      if (light) {
+        light.setColorAt(0, tint);
+        light.boundingSphere = mesh.boundingSphere;
+        light.count = 0;
+        show(light);
+      }
       pairs.push({
         near: mesh,
         far: light,
-        reach: nearOf(name),
+        reach: twin ? nearOf(name) : goneOf(name),
         places: mesh.instanceMatrix.array.slice(),
         tints: mesh.instanceColor.array.slice(),
         close: new Uint8Array(rows.length).fill(1),
@@ -590,7 +623,7 @@ export function showProps(scene, un, dress, repaint) {
     if (!pairs.length || eye?.distanceToSquared(camera.position) < 0.16) return;
     eye = (eye ?? new T.Vector3()).copy(camera.position);
     for (const { near, far, reach, places, tints, close } of pairs) {
-      let changed = near.count + far.count !== close.length;
+      let changed = far && near.count + far.count !== close.length;
       for (let i = 0; i < close.length; i++) {
         const d = Math.hypot(
             places[16 * i + 12] - eye.x,
@@ -602,17 +635,19 @@ export function showProps(scene, un, dress, repaint) {
         close[i] = now;
       }
       if (!changed) continue;
-      near.count = far.count = 0;
+      near.count = 0;
+      if (far) far.count = 0;
       for (let i = 0; i < close.length; i++) {
-        const mesh = close[i] ? near : far,
-          k = mesh.count++;
+        const mesh = close[i] ? near : far;
+        if (!mesh) continue;
+        const k = mesh.count++;
         mesh.instanceMatrix.array.set(
           places.subarray(16 * i, 16 * i + 16),
           16 * k,
         );
         mesh.instanceColor.array.set(tints.subarray(3 * i, 3 * i + 3), 3 * k);
       }
-      for (const mesh of [near, far])
+      for (const mesh of far ? [near, far] : [near])
         mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
     }
   }

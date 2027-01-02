@@ -1057,13 +1057,11 @@ function checkMesh(h, m) {
   else assert(!m.steam);
   for (const jet of m.steam ?? []) {
     const [x, y, z, { mouth: w, height: H }] = jet;
-    assert(
-      Math.abs(x) < h.w / 2 &&
-        Math.abs(z) < h.d / 2 &&
-        y > 0 &&
-        w > 0 &&
-        y + H < 2.69,
-    );
+    assert(Math.abs(z) < h.d / 2 && y > 0 && w > 0);
+    // Over a counter it stays under the ceiling; out of the hood of a kitchen
+    // it climbs in the open, within the gap between two houses.
+    const out = Math.abs(x) - h.w / 2;
+    assert(out < 0 ? y + H < 2.69 : y > 2.2 && out < 0.6);
   }
   const badges = new Set();
   for (let j = 0; j < m.vertices.length; j += 13) {

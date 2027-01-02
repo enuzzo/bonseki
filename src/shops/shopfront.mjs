@@ -440,6 +440,7 @@ export function storefront(g, h, k, site) {
             !site.dock && foot > -0.41 && foot < -0.1 ? foot : null,
             level - 0.29,
             h.dairy && s === -(h.corner || -1) ? 2.1 : 0,
+            t,
           ),
         ),
       );

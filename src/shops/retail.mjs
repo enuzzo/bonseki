@@ -52,19 +52,8 @@ function merchandise(g, tag, x, y, z, w, v, index, pitch) {
     );
   } else if (tag === 3) {
     displayAlbum(g, x, y, z, w, index, pitch);
-  } else if (tag === 1 || tag === 7) {
-    g.box(x, y + 0.144, z, w, 0.29, 0.198, metal, black);
-    g.box(
-      x,
-      y + 0.152,
-      z + 0.103,
-      w * 0.814,
-      0.21,
-      0.019,
-      filament,
-      v % 3 === 0 ? 0x468f99 : 0x574269,
-    );
-    g.box(x - 0.062, y + 0.15, z + 0.116, w * 0.23, 0.049, 0.004, filament, c);
+  } else if (tag === 1) {
+    repair(g, x, y, z, index);
   } else {
     const n = Math.max(2, floor(w / 0.1));
     for (let j = 0; j < n; j++) {
@@ -83,6 +72,44 @@ function merchandise(g, tag, x, y, z, w, v, index, pitch) {
       );
     }
   }
+}
+
+// On the shelves of whoever mends radios no two neighbours are alike, and most
+// of what stands there is off: few have been mended, fewer are being tried out.
+const shelf = [
+  "tv_walnut",
+  "radio_pocket",
+  "parts_a",
+  "tv_red",
+  "boombox",
+  "radio_valve",
+  "tv_white",
+  "parts_b",
+  "amps",
+  "tv_grey",
+  "reel",
+  "parts_a",
+  "tv_open",
+];
+const tuned = { tv_red: 0xc8d8e8, tv_grey: 0xb9dcc4, tv_open: 0xcfd8e6 };
+// Such shops are crammed to the ceiling: on what is low stands something else.
+const low = { parts_a: 0.15, radio_pocket: 0.15 };
+const upon = ["radio_valve", "parts_b", "radio_pocket", "boombox"];
+function repair(g, x, y, z, index) {
+  const name = shelf[index % shelf.length],
+    put = (name, y) =>
+      g.object(
+        name,
+        x + 0.02 * (g.random() - 0.5),
+        y,
+        z + 0.02,
+        0.34 * (g.random() - 0.5),
+        1.08,
+        g.random(),
+      );
+  put(name, y);
+  if (low[name]) put(upon[index % upon.length], y + 1.08 * low[name]);
+  if (tuned[name]) g.source(x, y + 0.16, z + 0.34, tuned[name], 0.7, 0.7);
 }
 
 // Sleeves lean away from the passer-by. The three inks are different
@@ -368,13 +395,28 @@ export function retail(g, h, k, t) {
         ? prizeShop(t, h.variant)
           ? 0xffc880
           : 0xfa47c4
-        : 0x89d7fe;
+        : t === 1
+          ? 0xf2efdf
+          : 0xc4e4f4;
   let count = 0;
   const stand = (x, z, L, theta, high = 2.16, rows = 4) => {
     g.at(x, 0, z, theta, () => {
       const w = L - 0.094,
-        n = min(store ? 5 : 6, Math.max(2, floor(w / 0.431)));
-      g.box(0, high * 0.5, -0.211, L, high, 0.073, wood, k.oak);
+        n = min(
+          t === 1 ? 12 : store ? 5 : 6,
+          Math.max(2, floor(w / (t === 1 ? 0.39 : 0.431))),
+        );
+      // Dark cases are read against a pale board.
+      g.box(
+        0,
+        high * 0.5,
+        -0.211,
+        L,
+        high,
+        0.073,
+        wood,
+        t === 1 ? 0xc9bb9c : k.oak,
+      );
       g.box(0, 0.183, 0.015, L, 0.364, 0.422, wood, k.pine);
       for (const s of [-1, 1])
         g.box(
@@ -406,6 +448,10 @@ export function retail(g, h, k, t) {
             );
       }
       g.source(0, 1.27, 0.77, glow, 2.3, 2.64);
+      // Dark cases drink the light: whoever sells them puts a tube on each shelf.
+      if (t === 1)
+        for (let j = 1; j <= rows; j++)
+          g.source(0, 0.3 + ((high - 0.37) * j) / rows, 0.4, glow, 6, 1.5);
     });
   };
   g.box(0, 1.325, back - 0.08, h.w - 0.231, 2.65, 0.147, plaster, 0x706258);
@@ -435,10 +481,19 @@ export function retail(g, h, k, t) {
       k.pine,
     );
     const reg = left * a * 0.489;
-    g.box(reg, 1.074, -1.259, 0.373, 0.17, 0.266, metal, 0x888280);
-    g.box(reg, 1.243, -1.285, 0.337, 0.212, 0.09, metal, iron);
-    g.box(reg, 1.25, -1.231, 0.293, 0.177, 0.012, filament, 0x82a8ae);
+    // Who mends radios keeps the money in a drawer, and a set for the ball game.
+    if (t === 1)
+      g.object("radio_valve", reg, 1, -1.26, 0.2 * left, 1, g.random());
+    else {
+      g.box(reg, 1.074, -1.259, 0.373, 0.17, 0.266, metal, 0x888280);
+      g.box(reg, 1.243, -1.285, 0.337, 0.212, 0.09, metal, iron);
+      g.box(reg, 1.25, -1.231, 0.293, 0.177, 0.012, filament, 0x82a8ae);
+    }
     label(g, left * a * 0.445, 0.56, -0.885, 0.56, 0.52, 32 + t, print);
+    if (t === 1) {
+      g.object("bench", left * a * 0.14, 1, -1.2, 0, 1, g.random());
+      g.source(left * a * 0.14, 1.42, -1.0, 0xf3f6ff, 1.6, 1.2);
+    }
     if (t === 3) {
       // Move the pickup clear of the register on either handed layout.
       const x = left * 0.384;

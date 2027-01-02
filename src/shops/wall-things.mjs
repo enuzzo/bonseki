@@ -325,36 +325,85 @@ export function banner(g, x, y, z) {
   g.object("banner_long", x, y + 2.18, z, 0, 1, g.random());
 }
 
+// What each trade leaves behind its shop, nearest to the street first. Kitchens
+// wash and cook with gas; whoever sells keeps boxes, and everybody sweeps.
+const KITCHEN = ["gas_pair", "sink", "bucket_blue", "fish_boxes", "brooms"];
+const backyard = {
+  0: KITCHEN,
+  1: ["cartons", "condenser_b", "umbrellas", "crates_stack", "bucket_pair"],
+  2: ["fish_boxes", "gas_pair", "sink", "crates_stack", "bucket_blue"],
+  3: ["cartons", "bucket_blue", "condenser_a", "brooms", "fish_garden"],
+  4: ["sink", "gas_pair", "fish_garden", "bucket_pair", "brooms"],
+  5: ["fish_garden", "cartons", "condenser_b", "umbrellas", "bucket_blue"],
+  6: ["umbrellas", "gas_pair", "bucket_pair", "fish_garden", "cartons"],
+  7: ["condenser_a", "cartons", "bucket_blue", "crates_stack", "umbrellas"],
+};
+// How far its middle stands from the wall; nothing for what leans on it.
+const clear = {
+  bucket_blue: 0.27,
+  bucket_pair: 0.26,
+  condenser_a: 0.36,
+  condenser_b: 0.36,
+  crates_stack: 0.34,
+  fish_boxes: 0.25,
+  fish_garden: 0.22,
+  umbrellas: 0.22,
+};
+
 // The walls along a passage carry what nobody puts on a front. Two houses share
-// it, so one wall keeps the deep machines and the one across only the meters.
+// it, so one wall keeps the deep things and the one across only the thin.
 // u runs along the wall from the front, out from the wall towards the passage;
 // `from` leaves the first metres to a sign that hangs there already.
-export function passage(g, h, side, floor, top, from = 0) {
+export function passage(g, h, side, floor, top, from = 0, trade = 0) {
   const at = (name, u, y, out = 0, scale = 1, turn = 0) =>
       g.object(name, side * u, y, out, turn, scale, g.random()),
-    stand = (name, u, out, scale = 1, turn = 0) => {
-      g.pad(side * u, floor, out, 0.55, 0.3, 0.7);
-      at(name, u, floor, out, scale, turn);
-    },
     v = h.variant,
-    room = h.d - 0.9;
+    room = h.d - 0.9,
+    high = Math.min(2.5, top - 0.2);
   const fits = (u) => from + u < room;
+  const stand = (name, u, turn = 0) => {
+    const out = clear[name] ?? 0;
+    g.pad(side * u, floor, out || 0.18, 0.5, 0.3, 0.7);
+    at(name, u, floor, out, 1, turn);
+  };
+  // A bare tube under the pipes, or a caged lamp beside a back door: without
+  // one of them a gap between two houses is a black hole.
+  const lamp = (u, tube) => {
+    at(tube ? "tube_lamp" : "bulkhead", u, tube ? 2.2 : 1.95);
+    if (tube) g.source(side * u, 2.05, 0.3, 0xe9f2e4, 5.2, 2.5);
+    else g.source(side * u, 1.9, 0.3, 0xffc27a, 4, 2);
+  };
   if (side < 0) {
     meters(g, side * (from + 0.95), 1.62, v % 2 ? 0.95 : 0.85, top);
     if (fits(2)) gasMeter(g, side * (from + 1.95), 0.9);
-    if (fits(3.1)) at("meter_box", from + 2.55, 1.35);
-    if (fits(4.2)) gasMeter(g, side * (from + 3.6), 0.84);
+    if (fits(3.1))
+      at(v % 3 ? "noticeboard" : "meter_box", from + 2.7, v % 3 ? 1.5 : 1.35);
+    if (fits(4.2) && floor !== null) stand("brooms", from + 3.55);
+    if (fits(5.2)) gasMeter(g, side * (from + 4.5), 0.84);
+    if (fits(3.9) && v % 2) lamp(from + 3.3, false);
     return;
   }
   const old = v % 3 === 0;
-  if (fits(1.2)) at("condenser_wall", from + 1.05, old ? 1.72 : 1.9);
-  if (floor === null) return;
-  if (fits(1.2) && v % 2)
-    stand(old ? "condenser_a" : "condenser_b", from + 1.1, 0.36, 1, 0.03);
-  if (fits(2.2)) gasMeter(g, side * (from + 1.98), 0.9);
-  if (fits(3)) {
-    if (v % 4 < 2) stand("crates_stack", from + 2.75, 0.34, 1, 0.14);
-    else stand("condenser_b", from + 2.8, 0.36, 1, -0.05);
+  for (let u = from + 0.7; u < room; u++) at("pipes_run", u, high);
+  if (fits(1.2)) at("condenser_wall", from + 1.05, old ? 1.72 : 1.8);
+  if (fits(3.2)) lamp(from + 2.35, true);
+  const cooks = [0, 2, 4].includes(trade);
+  if (fits(4)) {
+    if (cooks) {
+      at("hood", from + 3.5, 1.78);
+      g.smoke(side * (from + 3.5), 2.36, 0.42, "broth", {
+        mouth: 0.26,
+        height: 1.7,
+        sway: 0.5,
+      });
+    } else at("condenser_wall", from + 3.95, 1.66, 0, 0.95);
   }
-  if (fits(4.3)) at("condenser_wall", from + 3.95, 1.66, 0, 0.95);
+  if (floor === null) return;
+  if (fits(2.2)) gasMeter(g, side * (from + 1.98), 0.9);
+  const left = backyard[trade] ?? KITCHEN;
+  for (const [i, u] of [1.1, 2.8, 3.85, 4.85, 5.85].entries())
+    if (fits(u + 0.3)) stand(left[i], from + u, 0.16 * (g.random() - 0.5));
+  // The balcony above drains here.
+  const tall = (top - floor) / 2.2;
+  at("downpipe", h.d - 0.5, floor + 1.1 * tall, 0, tall);
 }
