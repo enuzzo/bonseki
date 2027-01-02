@@ -27,11 +27,11 @@ import { growScrub } from "../plants/scrub.mjs";
 import { growJungle } from "../plants/jungle.mjs";
 import { hangingIvy } from "../streets/embankment.mjs";
 import { setOut } from "../props/props.mjs";
-import { loose } from "../props/things.mjs";
+import { loose, takenBy } from "../props/things.mjs";
 import { gardenLayout, growPalm } from "../plants/garden.mjs";
 import { torrentBank } from "../water/torrent-bank.mjs";
 import { meshHeight } from "../render/ground-ray.mjs";
-import { reefAt } from "./bay.mjs";
+import { bayPalms, reefAt } from "./bay.mjs";
 import { formReef, reefPart, ledgeSlot } from "../reef/reef-sites.mjs";
 const { cos, sin, PI, hypot, min, max } = Math;
 
@@ -113,7 +113,11 @@ export function populate({
   const blocked = torrent
     ? (x, z, r = 0) => lots(x, z, r) || torrent.wet(x, z, r)
     : lots;
-  const garden = gardenLayout(s, surfaceAt, blocked);
+  const taken = takenBy(s),
+    filled = taken
+      ? (x, z, r = 0) => blocked(x, z, r) || taken(x, z, r)
+      : blocked;
+  const garden = gardenLayout(s, surfaceAt, filled);
   const foot = contactField(1024, p);
   // What stands on the roof of a cave leaves no shade on the floor under it.
   const shadeFoot = s.caves?.length
@@ -531,19 +535,30 @@ export function populate({
           );
         }
       }
+    // Palms stand in clumps; on the pirates' bay, to the sides of ship and camp.
+    const clumps =
+      s.landform === 8
+        ? bayPalms
+        : [
+            [-14, -7],
+            [13, -11],
+          ];
+    const clumped = s.landform === 8 ? 18 : s.islands * 9;
     if (!s.treeKind)
-      for (let i = 0; i < s.islands * 9; i++) {
+      for (let i = 0; i < clumped; i++) {
         const side = i < 9 ? 0 : 1,
           j = i % 9;
         seed = scatter(320 + i);
         const a = j * 2.4 + side * 0.82;
-        const x = (side ? 13 : -14) + cos(a) * (1.56 + rand() * 4.1);
-        const z = (side ? -11 : -7) + sin(a) * (1.1 + rand() * 3.03);
+        const [u, v] = clumps[side];
+        const x = u + cos(a) * (1.56 + rand() * 4.1);
+        const z = v + sin(a) * (1.1 + rand() * 3.03);
         const y = surfaceAt(x, z);
         if (
           p.margin(x, z) < 1 ||
           garden.reserved(x, z) ||
           lots(x, z, 0.22 * (s.treeSize ?? 100) * 0.01) ||
+          taken?.(x, z, 0.6) ||
           y < s.level + 0.62 ||
           exposed(x, z) ||
           (j + rand()) / 9 >= growth
@@ -572,7 +587,7 @@ export function populate({
     trees,
     garden,
     surfaceAt,
-    blocked,
+    filled,
     extents,
   );
   trees.push(...shade);
@@ -589,7 +604,13 @@ export function populate({
     s,
     surfaceAt,
     allTrees,
-    garden.crop(add, skipTint),
+    garden.crop(
+      taken
+        ? (kind, hue, x, y, z, ...rest) =>
+            taken(x, z, 0.3) ? skipTint(kind) : add(kind, hue, x, y, z, ...rest)
+        : add,
+      skipTint,
+    ),
     garden.meadowBed,
   );
   const planted = garden.emit(add, shadeFoot, skipTint);
@@ -597,20 +618,20 @@ export function populate({
     s,
     surfaceAt,
     rock.mesh ? rock.barren : () => false,
-    overReach(s.houses, blocked),
+    overReach(s.houses, filled),
     shadeFoot,
   );
   const jungle = growJungle(
     s,
     surfaceAt,
     rock.mesh ? rock.barren : () => false,
-    overReach(s.houses, blocked),
+    overReach(s.houses, filled),
     shadeFoot,
   );
   const ivy =
     jungle?.strands ??
     hangingIvy(s, surfaceAt) ??
-    curtains(s, surfaceAt, overReach(s.houses, blocked));
+    curtains(s, surfaceAt, overReach(s.houses, filled));
   const { props, lamps } = setOut(s, district, surfaceAt, shadeFoot, [
     ...(ways.standing ?? []),
     ...indoors(district, known),

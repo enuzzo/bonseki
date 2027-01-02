@@ -61,6 +61,10 @@ import jungleColour from "./jungle-colour.webp";
 import jungleRelief from "./jungle-relief.webp";
 import piratesColour from "./pirates-colour.webp";
 import piratesRelief from "./pirates-relief.webp";
+import careenColour from "./careen-colour.webp";
+import careenRelief from "./careen-relief.webp";
+import campColour from "./camp-colour.webp";
+import campRelief from "./camp-relief.webp";
 
 const files = {
   azaleas: {
@@ -201,6 +205,22 @@ const files = {
     colour: jungleColour,
     relief: jungleRelief,
     cut: true,
+  },
+  careen: {
+    shapes: new URL("./careen.bin", import.meta.url),
+    colour: careenColour,
+    relief: careenRelief,
+    lamps: "2.2",
+    glow: "1.,.62,.34",
+    always: true,
+  },
+  camp: {
+    shapes: new URL("./camp.bin", import.meta.url),
+    colour: campColour,
+    relief: campRelief,
+    lamps: "1.7",
+    glow: "1.,.8,.5",
+    always: true,
   },
   pirates: {
     shapes: new URL("./pirates.bin", import.meta.url),

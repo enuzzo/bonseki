@@ -105,3 +105,10 @@ export function bayGround(H, x, z, seed) {
     tanh(-floor - 1);
   return over(land, max(floor, min(floor + rise, -0.75)), 0.9);
 }
+
+// Where the palms gather: at the left end of the sand, beyond the bow, and where
+// the headland shelters the camp.
+export const bayPalms = [
+  [-26.5, -5.5],
+  [12.2, -8.2],
+];

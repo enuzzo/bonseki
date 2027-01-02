@@ -29,6 +29,7 @@ const reach = {
   bridges: 5.2,
   ship: 17.7,
   pirates: 4.3,
+  careen: 5.3,
   jungle: 6.1,
 };
 const read = (path) => {

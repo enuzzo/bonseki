@@ -5,6 +5,7 @@ import { frame } from "../streets/lot.mjs";
 import { onStairs, pieces } from "../streets/stairs.mjs";
 import { hashCell } from "../land/landform.mjs";
 import { plate } from "../land/plate.mjs";
+import { inCave } from "../land/cave.mjs";
 import { rockOf } from "../land/lithology.mjs";
 import { belongings, reach } from "../buildings/coast-house.mjs";
 const { PI, atan2, floor, hypot, max } = Math;
@@ -228,6 +229,43 @@ export const sets = {
     "fern_a",
     "fern_b",
   ],
+  // A crew at work on her hull, and the camp they live in meanwhile.
+  careen: [
+    "longboat",
+    "longboat_far",
+    "oars",
+    "prop_a",
+    "prop_b",
+    "prop_c",
+    "log_a",
+    "log_b",
+    "tackle",
+    "coil_a",
+    "coil_b",
+    "anchor",
+    "tarpot",
+    "faggots",
+    "scaffold",
+    "stake",
+  ],
+  camp: [
+    "awning_a",
+    "awning_b",
+    "tent_a",
+    "hammock_a",
+    "line",
+    "table",
+    "bench_a",
+    "bench_b",
+    "hearth",
+    "kettle",
+    "sacks_a",
+    "sacks_b",
+    "bottles",
+    "hoard",
+    "candles",
+    "flag",
+  ],
   pirates: [
     "barrel_a",
     "barrel_b",
@@ -273,6 +311,7 @@ const nearer = {
   covered: 13,
   handcart: 13,
   ship: 34,
+  longboat: 26,
 };
 export const nearOf = (name) => nearer[name] ?? NEAR;
 export const twinOf = (name) => {
@@ -458,7 +497,8 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
     put(...thing);
     const [name, x, y, z, , scale = 1] = thing,
       fire = burning[name];
-    if (fire) light.put(fire[0], x, y + fire[1] * scale, z, fire[2]);
+    if (fire)
+      light.put(fire[0], x, y + fire[1] * scale, z, fire[2], !inCave(s, x, z));
   }
   for (const { h, y } of district) {
     if (h.stair || h.style !== 6) continue;
