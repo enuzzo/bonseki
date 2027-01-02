@@ -73,6 +73,8 @@
 /public/*
 !/public/Vita-Ignota-LICENSE.txt
 !/public/people-LICENSES.txt
+!/public/anteprima.jpg
+!/public/icona.png
 !/public/stone.glb
 !/public/luoghi/
 /public/luoghi/*
@@ -90,6 +92,8 @@
 !/docs/licenze.txt
 !/docs/Vita-Ignota-LICENSE.txt
 !/docs/people-LICENSES.txt
+!/docs/anteprima.jpg
+!/docs/icona.png
 !/docs/assets/
 !/docs/luoghi/
 !/docs/ultra/

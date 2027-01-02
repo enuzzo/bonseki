@@ -51,6 +51,20 @@ Photography and sound each have a guide and an agent of their own (enuzzo, 2026-
 `bonseki-camera`, `guides/SOUND.md` with `bonseki-sound` (`.claude/agents/`). Read the guide before touching the subject,
 study before inventing, and finish by writing there what you learned.
 
+## The mark
+
+Bonseki is a model kit: its letters still hang from their sprue, with the parts of its places beside them (enuzzo,
+2027-01-02, over three other directions). Dark blue and yellow plastic, day and night.
+
+- `src/brand/sprue.mjs` draws it, and is the only place that does: the bare word, the b on its sprue (icon), the whole kit
+  (entry screen, link card). Never a typeface for the name, never a copy of the paths elsewhere.
+- Colours and typefaces of the interface are the `--bk-…` properties of `src/brand/brand.css`. Yellow marks what is chosen or
+  the main thing to press, one per bar.
+- While a place loads, plastic runs from the sprue into the letters (`--bk-full`, 0 to 1): it is the progress bar, moved by
+  the real stages in `src/visit/ingresso.mjs`. Behind it the place is drawn in pale blue, like an instruction sheet.
+- The sign opens the places, so its button is still called "Luoghi" for whoever listens, and in the tests.
+- `node tools/marchio.mjs <frame>` makes the two pictures that must be files, `icona.png` and `anteprima.jpg`.
+
 ## The picture we are after
 
 enuzzo, 2026-12-30: looking at a scene should feel like looking at real life, suspended halfway between a hyper-realistic

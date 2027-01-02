@@ -12,11 +12,11 @@ main .path-edits button {
   background: transparent;
 }
 main .path-edits button:hover {
-  background: #d9e7e3;
+  background: var(--bk-soft);
 }
 main .path-edits button:last-child:not(:only-child):hover {
-  background: #f9ddce;
-  color: #8a3525;
+  background: #43261f;
+  color: var(--bk-alarm);
 }
 main .path-edits .switch-rail {
   padding-left: 0;
@@ -24,7 +24,7 @@ main .path-edits .switch-rail {
 }
 .path-edits i {
   display: flex;
-  background: #97a9ab;
+  background: #5d6f7b;
   width: 26px;
   height: 16px;
   border-radius: 20px;
@@ -42,7 +42,7 @@ main .path-edits .switch-rail {
   transition: transform 0.19s;
 }
 .path-edits [aria-pressed="true"] i {
-  background: #165954;
+  background: var(--bk-plastic);
 }
 .path-edits [aria-pressed="true"] i::after {
   transform: translateX(10px);

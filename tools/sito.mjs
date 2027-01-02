@@ -13,6 +13,7 @@ import {
 } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
+import { icon, kit } from "../src/brand/sprue.mjs";
 import { ingresso } from "../src/visit/ingresso.mjs";
 import { tratti } from "../src/visit/tratti.mjs";
 import { fileURLToPath } from "node:url";
@@ -26,6 +27,8 @@ export const base = new URL(origin).pathname;
 export const staticFiles = [
   "Vita-Ignota-LICENSE.txt",
   "people-LICENSES.txt",
+  "anteprima.jpg",
+  "icona.png",
   "ultra/LICENSE",
   "ultra/THIRD_PARTY_NOTICES.md",
   ...places.map(({ id }) => "luoghi/" + id + ".jpg"),
@@ -126,12 +129,27 @@ export async function release() {
       src,
     };
   });
+  // The entry screen speaks before any stylesheet arrives: its typeface is named
+  // in the page itself, at the same address the application will ask for.
+  const face = [...result.keys()].filter((name) =>
+    /^assets\/sofia-sans-latin-wght-normal-.{8}\.woff2$/.test(name),
+  );
+  if (face.length !== 1) throw Error("Carattere dell’ingresso mancante");
+  const type =
+    '@font-face{font-family:"Sofia Sans Variable";font-weight:1 1000;' +
+    `font-display:swap;src:url(${base + face[0]}) format("woff2")}`;
   const args = JSON.stringify(drawings).replaceAll("<", "\\u003c");
   const markup =
     "<style>" +
+    type +
     ink +
     "</style>" +
-    paper +
+    paper.replace("<!-- kit -->", () =>
+      kit({
+        attributes: 'class="kit" role="img" aria-label="Bonseki"',
+        filling: true,
+      }),
+    ) +
     '<div id="root"></div><script>(' +
     ingresso.toString() +
     ")(" +
@@ -142,7 +160,16 @@ export async function release() {
     Buffer.from(
       html
         .replace('<div id="root"></div>', () => markup)
-        .replace(/<title>.*?<\/title>/, "<title>Bonseki</title>")
+        .replace(
+          /<title>.*?<\/title>/,
+          "<title>Bonseki</title>" +
+            card +
+            `\n<link rel="preload" as="font" type="font/woff2" crossorigin href="${base + face[0]}">`,
+        )
+        .replace(
+          'href="data:,"',
+          () => 'href="data:image/svg+xml,' + encodeURIComponent(icon()) + '"',
+        )
         .replace(
           /<html[^>]*>/,
           '$&\n<meta name="robots" content="noindex,nofollow">' +
@@ -152,6 +179,25 @@ export async function release() {
   );
   return result;
 }
+
+// What a link to the site shows when it is sent to somebody.
+const said = "Paesaggi in miniatura da esplorare e modellare";
+const card = [
+  '<link rel="apple-touch-icon" href="./icona.png">',
+  '<meta name="theme-color" content="#14222e">',
+  `<meta name="description" content="${said}">`,
+  '<meta property="og:type" content="website">',
+  '<meta property="og:site_name" content="Bonseki">',
+  '<meta property="og:title" content="Bonseki">',
+  `<meta property="og:description" content="${said}">`,
+  `<meta property="og:url" content="${origin}">`,
+  `<meta property="og:image" content="${origin}anteprima.jpg">`,
+  '<meta property="og:image:width" content="1200">',
+  '<meta property="og:image:height" content="630">',
+  '<meta name="twitter:card" content="summary_large_image">',
+]
+  .map((tag) => "\n" + tag)
+  .join("");
 
 // The site directory is also the publishing boundary for Pages.
 export const site = join(root, "docs");

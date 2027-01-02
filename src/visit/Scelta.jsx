@@ -19,6 +19,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { icon, word } from "../brand/sprue.mjs";
 import { releaseLabel } from "../app/release.mjs";
 import "./Scelta.css";
 
@@ -279,7 +280,11 @@ export default function Scelta({
             aria-haspopup="dialog"
             onClick={comando(luoghi)}
           >
-            <span className="ro-nome">Luoghi</span>
+            <span
+              className="ro-nome"
+              aria-hidden="true"
+              dangerouslySetInnerHTML={{ __html: icon() + word() }}
+            />
             <span className="ro-progetto">
               <span>{archivio}</span>
               <small>
