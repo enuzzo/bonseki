@@ -327,7 +327,14 @@ const nearer = { taxi: 30, scooter: 16, moped: 16, covered: 13, handcart: 13 };
 export const nearOf = (name) => nearer[name] ?? NEAR;
 // Small things of the shelves and of the gaps between two houses: from farther
 // than this many metres they are a few dark pixels, and are not drawn at all.
-const small = new Set([...sets.retro, ...sets.radios, ...sets.groceries]);
+const small = new Set([
+  ...sets.retro,
+  ...sets.radios,
+  ...sets.groceries,
+  // Of a room over the shops one still sees walls, curtains, bed and lamp.
+  ...["kitchenette", "chabudai", "zabuton", "clothes_rail", "desk", "sewing"],
+  ...["books", "fan", "vents_wall", "meter_row", "tiles_spare", "hanger"],
+]);
 export const goneOf = (name) => (small.has(name) ? 42 : Infinity);
 export const twinOf = (name) => {
   const twin = nearer[name]
