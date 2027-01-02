@@ -558,20 +558,20 @@ export function stone(u) {
  // Steep ground is the same rock as the blocks that stand on it: the same
  // photograph, seen from the side it faces instead of draped from above.
  float bare=smoothstep(.10,.34,slope);
- vec4 cleft=skinRound(worldP,landNormal,coast>1.5?2:6);
+ vec4 cleft=skinRound(coast>1.5?worldP*.8:worldP,landNormal,6);
  stoneColor*=mix(vec3(1.),cleft.rgb,bare);
  detailHeight+=bare*1.5*cleft.a;
  if(coast>1.5){
    // A forest on lava: dark stone, and under the leaves damp litter and moss.
    // Nothing laid from above: on a wall it would run down like cloth.
-   vec4 massive=skinRound(worldP*.27+.3,landNormal,2);
+   vec4 massive=skinRound(worldP.zxy*.21+.3,landNormal.zxy,6);
    stoneColor=vec3(.105,.096,.09)*pow(cleft.rgb*massive.rgb,vec3(1.7));
    detailHeight+=bare*26.*massive.a;
    grass=mix(vec3(.045,.03,.017),vec3(.14,.095,.05),.5*b+.5*grains.g);
    grass=mix(grass,vec3(.055,.08,.016)*(.7+.9*grains.r),smoothstep(.42,.64,.6*c+.4*a));
    // Above the spray even a wall is green with moss and damp.
    float mossy=smoothstep(1.1,3.2,h+1.6*(b-.5))*smoothstep(.72,1.02,.55*cleft.g+.45*massive.g);
-   stoneColor=mix(stoneColor,mix(vec3(.03,.026,.017),vec3(.05,.075,.014),smoothstep(.8,1.15,massive.g))*(.3+1.2*cleft.g),.8*mossy);
+   stoneColor=mix(stoneColor,mix(vec3(.03,.026,.017),vec3(.036,.05,.012),smoothstep(.8,1.15,massive.g))*(.3+1.2*cleft.g),.62*mossy);
  }
  sand=mix(sand,stoneColor,biome<1.5?smoothstep(.19,.42,slope+.08*(b-.5)):smoothstep(.12,.39,slope));
  grass=mix(grass,stoneColor,smoothstep(.07,.38,slope));
