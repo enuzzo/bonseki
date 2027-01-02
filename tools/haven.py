@@ -21,6 +21,8 @@ comes and goes in the picture.
 says under which brightness its picture is glass. They go into emissive.png as well.
 `skin` keeps what wears one material: the wood of a tree without its million leaves.
 `crown` says where those leaves were, as so many balls of them, in crowns.json.
+`laid`, beside "things", puts photographs of our own on the empty part of the atlas, for a
+shader that lays them in metres: {"picture.png": [x, y, width, height]}, beside the recipe.
 `far` adds a lighter copy of the same thing, for when the camera is away.
 
 The first step writes set.glb, whose triangles already look at one atlas; the second
@@ -300,6 +302,30 @@ def lit(picture, under):
     return Image.fromarray((own + (shine - own) * k).clip(0, 255).astype("u1")), Image.fromarray(((pane > 0.5) * 255).astype("u1"))
 
 
+def laid(path, w, h, edge=64):
+    """A photograph that repeats sideways, with a margin for the small copies a graphics card
+    makes, and its relief read from its light: what is pale stands out, seams are deep."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+
+    inner, band = w - 2 * edge, (w - 2 * edge) // 6
+    a = np.asarray(Image.open(path).convert("RGB").resize((inner + band, h), Image.LANCZOS), np.float32)
+    t = np.linspace(0, 1, band)[None, :, None]
+    a = np.concatenate([a[:, :band] * t + a[:, inner:] * (1 - t), a[:, band:inner]], 1)
+    a = np.concatenate([a[:, -edge:], a, a[:, :edge]], 1)
+    picture = Image.fromarray(a.clip(0, 255).astype("u1"))
+    grey = picture.convert("L")
+    soft = lambda r: np.asarray(grey.filter(ImageFilter.GaussianBlur(r)), np.float32) / 255
+    high = 5 * soft(1.2) + 9 * (soft(4) - soft(40))
+    up, along = np.gradient(high)
+    n = np.dstack([-along, up, np.ones_like(high)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    normal = Image.fromarray(((n * 0.5 + 0.5) * 255).round().astype("u1"))
+    hollow = (0.5 + 2.2 * (soft(3) - soft(24))).clip(0, 1)
+    orm = np.dstack([170 + 85 * hollow, np.full_like(hollow, 205), np.zeros_like(hollow)])
+    return picture, normal, Image.fromarray(orm.astype("u1"))
+
+
 def atlas(root, recipe, out):
     import numpy as np
     from PIL import Image
@@ -340,6 +366,9 @@ def atlas(root, recipe, out):
                 if pbr.get("metallicFactor", 1) == 0:
                     orm[..., 2] = 0
                 sheets["orm"].paste(Image.fromarray(orm), (x, y))
+    for name, (x, y, w, h) in recipe.get("laid", {}).items():
+        for k, im in zip(("colour", "normal", "orm"), laid(out.parent / name, w, h)):
+            sheets[k].paste(im, (x, y))
     for k, im in sheets.items():
         im.save(out / f"{k}.png")
     print(len(tiles), "pictures in the atlas")

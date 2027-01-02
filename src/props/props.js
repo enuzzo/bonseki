@@ -199,6 +199,7 @@ const files = {
     shapes: new URL("./ship.bin", import.meta.url),
     colour: shipColour,
     relief: shipRelief,
+    hull: true,
   },
   jungle: {
     shapes: new URL("./jungle.bin", import.meta.url),
@@ -253,6 +254,24 @@ vec3 paperLamp(float flat_,vec3 N){
 }
 `;
 
+// The bottom of a ship hauled out to be cleaned. Two photographs, three metres of planks
+// each, lie on the lower half of the atlas: the crust of a year at sea, and the same wood
+// burned and scraped. The crew works from the bow aft, plank by plank: there it is tarred
+// already, amidships bare, and the stern still wears its weed.
+const hullGLSL = `varying vec3 own;
+vec2 bottomAt(vec3 p){return vec2(p.x/3.1,(.0085*p.x*p.x-.1-p.y+.25*max(0.,1.94-abs(p.z)))/2.05);}
+float bottomOf(vec2 at,vec3 p){
+  float x=p.x;
+  // The stem is one timber, and is tarred first.
+  if(at.y<.004||x>9.||(x>4.5&&abs(p.z)<.16))return 0.;
+  float plank=floor(at.y*8.2),jut=fract(sin(plank*12.9898)*43758.5);
+  return x<-1.9+2.6*jut+.05*sin(at.y*170.+3.*sin(at.y*61.))?(at.y<.085+.02*sin(at.x*40.+sin(at.x*97.))?0.:1.):x<2.9+2.8*fract(jut*7.3)?2.:0.;
+}
+vec2 onSheet(vec2 at,float which){
+  return vec2((which-1.)*.5+(64.+1920.*fract(at.x))/4096.,.5+(6.+1268.*clamp(at.y,0.,1.))/4096.);
+}
+`;
+
 // The flash of lightning over the shop of the man who repairs radios.
 const STUTTERS = "fascia_icon_bolt";
 
@@ -282,6 +301,7 @@ export function showProps(scene, un, dress, repaint) {
         tired: mark,
         glow = "1.,.8,.55",
         mirror,
+        hull,
         // Lit at every hour.
         always,
         cut = leaves,
@@ -307,10 +327,10 @@ export function showProps(scene, un, dress, repaint) {
       s.uniforms.naturalLight = un.lampHour ?? un.day;
       s.uniforms.rooms = un.litRooms;
       s.vertexShader =
-        `varying vec3 propP; varying float propUp;${winds ? " attribute vec3 winds; varying vec3 wound;" : ""}\n` +
+        `varying vec3 propP; varying float propUp;${hull ? " varying vec3 own;" : ""}${winds ? " attribute vec3 winds; varying vec3 wound;" : ""}\n` +
         s.vertexShader.replace(
           "#include <begin_vertex>",
-          `#include <begin_vertex>\n${winds ? "wound=winds;" : ""}propUp=position.y; propP=(instanceMatrix*vec4(position,1.)).xyz;`,
+          `#include <begin_vertex>\n${winds ? "wound=winds;" : ""}${hull ? "own=position;" : ""}propUp=position.y; propP=(instanceMatrix*vec4(position,1.)).xyz;`,
         );
       s.fragmentShader =
         winter +
@@ -335,11 +355,22 @@ export function showProps(scene, un, dress, repaint) {
           )
           .replace(
             "#include <clipping_planes_pars_fragment>",
-            `#include <clipping_planes_pars_fragment>\n${winds ? paperGLSL : ""}`,
+            `#include <clipping_planes_pars_fragment>\n${winds ? paperGLSL : ""}${hull ? hullGLSL : ""}`,
+          )
+          .replace(
+            "#include <map_fragment>",
+            hull
+              ? `vec2 at=bottomAt(own),atX=dFdx(at)*vec2(.46875,.30957),atY=dFdy(at)*vec2(.46875,.30957);
+          float bottom=bottomOf(at,own);
+          vec2 sheet=bottom>0.?onSheet(at,bottom):vec2(0.);
+          if(bottom>0.) diffuseColor*=textureGrad(map,sheet,atX,atY)*vec4(vec3(bottom>1.5?.68:.86),1.);
+          else diffuseColor*=texture2D(map,vMapUv);`
+              : "#include <map_fragment>",
           )
           .replace(
             "#include <roughnessmap_fragment>",
             `vec4 fine=texture2D(relief,vMapUv);
+          ${hull ? "if(bottom>0.) fine=textureGrad(relief,sheet,atX,atY);" : ""}
           // Water fills the scratches of a painted thing and leaves it like glass.
           float roughnessFactor=${mirror ? "mix(fine.b,min(fine.b,.07+.3*fine.b),.8*rain)" : "mix(fine.b,.3,.6*rain)"};
           ${mark ? `float spark=vColor.g<${mark}?vColor.g:1.; diffuseColor.rgb/=spark;` : ""}
@@ -350,7 +381,7 @@ export function showProps(scene, un, dress, repaint) {
           .replace(
             "#include <normal_fragment_maps>",
             `#include <normal_fragment_maps>
-          normal=reliefNormal(-vViewPosition,normal,vMapUv,fine.rg*2.-1.);
+          normal=reliefNormal(-vViewPosition,normal,${hull ? "bottom>0.?at:vMapUv" : "vMapUv"},fine.rg*2.-1.);
           ${
             mirror
               ? `if(rain>0.&&fine.b<.7){
