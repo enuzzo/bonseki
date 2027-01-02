@@ -17,7 +17,16 @@ import {
 } from "../streets/lot.mjs";
 import { Choice } from "./menus";
 import "./houses.css";
-const short = ["Borgo", "Kyoto", "Villa", "Faro", "Palazzo", "Torre", "Costa"];
+const short = [
+  "Borgo",
+  "Kyoto",
+  "Villa",
+  "Faro",
+  "Palazzo",
+  "Torre",
+  "Costa",
+  "Riviera",
+];
 function sample(i) {
   if (i === 3)
     return (
@@ -115,6 +124,25 @@ function sample(i) {
           stroke="#4a3330"
           strokeWidth=".7"
           d="M18.700 21v11m2.600-11v11M11 12.500v4.500m5-4v5m4-5v5m4-5v5m5-5.500v4.500"
+        />
+      </svg>
+    );
+  if (i === 7)
+    return (
+      <svg
+        className="specimen house-sample beacon-sample"
+        viewBox="0 0 40 40"
+        aria-hidden="true"
+      >
+        <path fill="#8b8375" d="m11 31 9 3 9-3v5l-9 3-9-3Z" />
+        <path fill="#d98d74" d="m11 11 9 3v20l-9-3Z" />
+        <path fill="#b9705b" d="m20 14 9-3v20l-9 3Z" />
+        <path fill="#77736c" d="m10 11 8-5 12 4.500-10 4.200Z" />
+        <path fill="#c9bba4" d="M22 5h3v5h-3Z" />
+        <path
+          stroke="#1f4a41"
+          strokeWidth="2"
+          d="M14 15v3.500m3.500-2.500v3.500M14 21v3.500m3.500-2.500v3.500M14 27v3.500m9-14.500v3.500m3.500-4.500v3.500M23 22v3.500m3.500-4.500v3.500M23 28v3.500m3.500-4.500v3.500"
         />
       </svg>
     );

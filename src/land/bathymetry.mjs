@@ -1,6 +1,10 @@
 import { reliefAt, groundNoise } from "./landform.mjs";
 import { cutting } from "../streets/stairs.mjs";
 import { bored } from "./cave.mjs";
+import { bedded } from "../streets/railway.mjs";
+import { dredged } from "../streets/slipway.mjs";
+import { levelled } from "../streets/quay.mjs";
+import { heaped } from "./breakwater.mjs";
 const { sin, cos, hypot, min, max, exp } = Math;
 export const elevation = (s, x, z) =>
   s.caves?.length ? bored(s, x, z, hillside(s, x, z)) : hillside(s, x, z);
@@ -95,6 +99,9 @@ export function hillside(s, x, z) {
       (s.bankRelief / 100) *
       (0.124 * ridges + 0.097 * folds + 0.074 * clods);
   }
+  y = dredged(s.slipway, x, z, bedded(s.railway, x, z, y));
+  y = levelled(s.quays, x, z, y);
+  y = heaped(s, x, z, y);
   // A stair is cut into the slope.
   return s.stairs?.length ? min(y, cutting(s, x, z)) : y;
 }

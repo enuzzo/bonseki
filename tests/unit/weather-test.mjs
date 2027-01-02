@@ -27,3 +27,4 @@ for (const day of [0, 0.2, 0.4, 0.7, 1])
   }
 assert.equal(skyline({ day: 1, golden: 0, cloud: 0 }).day, 1);
 assert.equal(skyline({ day: 0, golden: 0, cloud: 0 }).night, 1);
+assert.equal(skyline({ day: 0, golden: 0, cloud: 0, blue: 1 }).dusk, 1);

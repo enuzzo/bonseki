@@ -4,19 +4,23 @@
 // blurred edges of the model and strays in the glass like everything else.
 import * as T from "three";
 import { skyline } from "./weather.mjs";
+import forest from "./skies/forest.webp";
+import woods from "./skies/woods.webp";
 import meadow from "./skies/meadow.webp";
 import lake from "./skies/lake.webp";
 import evening from "./skies/evening.webp";
+import summer from "./skies/summer.webp";
 import sea from "./skies/sea.webp";
 import moonlit from "./skies/moonlit.webp";
 import roofs from "./skies/roofs.webp";
 import city from "./skies/city.webp";
 import lane from "./skies/lane.webp";
+import dusk from "./skies/dusk.webp";
 import workshop from "./skies/workshop.webp";
 import sunset from "./skies/sunset.webp";
 
 // Each horizon by day, with a low sun and at night, and how bright it stands
-// next to the model. A third number says where in the picture its sun is: it is
+// next to the model. A fourth number turns it once and for all. A third one says where in the picture its sun is: it is
 // then turned until that sun stands where ours does. Number 0 is the plain
 // colour of the page.
 const horizons = [
@@ -29,6 +33,17 @@ const horizons = [
   },
   { day: [roofs, 0.16], gold: [lake, 0.7], night: [city, 0.8] },
   { day: [workshop, 1.25], gold: [workshop, 0.7], night: [workshop, 0.035] },
+  {
+    day: [summer, 0.72],
+    gold: [sunset, 1.25, 0.202],
+    night: [moonlit, 0.62, 0.2565],
+    dusk: [dusk, 0.6, 0.88],
+  },
+  {
+    day: [woods, 1.7],
+    gold: [woods, 1.2],
+    night: [forest, 1.15, null, 0.5295],
+  },
 ];
 export const stages = [
   "Tinta unita",
@@ -36,6 +51,8 @@ export const stages = [
   "Mare",
   "Città",
   "Laboratorio",
+  "Mare d’estate",
+  "Bosco d’inverno",
 ];
 
 export const behind = `
@@ -206,15 +223,19 @@ export function backdrop(repaint) {
       uniforms.staged.value = horizon ? 1 : 0;
       if (!horizon) return;
       const share = skyline(light);
-      const [a, b] = ["day", "gold", "night"].sort(
+      if (!horizon.dusk) {
+        share.night += share.dusk;
+        share.dusk = 0;
+      }
+      const [a, b] = ["day", "gold", "night", "dusk"].sort(
         (x, y) => share[y] - share[x],
       );
       uniforms.skyA.value = load(horizon[a][0]);
       const both = share[b] > 0.001;
       if (both) uniforms.skyB.value = load(horizon[b][0]);
-      const turned = ([, , at]) =>
-        at === undefined || !sun
-          ? 0
+      const turned = ([, , at, fixed = 0]) =>
+        at == null || !sun
+          ? fixed
           : at - Math.atan2(sun.z, sun.x) / (2 * Math.PI);
       uniforms.skyTurn.value.set(turned(horizon[a]), turned(horizon[b]));
       uniforms.skyMix.value.set(
@@ -222,7 +243,7 @@ export function backdrop(repaint) {
         horizon[a][1],
         horizon[b][1],
         // Clouds pass over a landscape, not over a room.
-        stage === 4 || share.night > 0.5 ? 0 : light.cloud,
+        stage === 4 || share.night + share.dusk > 0.5 ? 0 : light.cloud,
       );
       reflect();
     },

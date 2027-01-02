@@ -1,5 +1,6 @@
 // Draws the objects that props.mjs sets down. Every set has one material, made
 // of photographs, and every object is drawn once for all its copies.
+import { hues } from "./things.mjs";
 import * as T from "three";
 import { winter, seasons } from "../weather/winter";
 import { gleamGLSL } from "../render/gleam.mjs";
@@ -24,6 +25,22 @@ import {
 } from "./showroom.js";
 import azaleasColour from "./azaleas-colour.webp";
 import azaleasRelief from "./azaleas-relief.webp";
+import balconiesColour from "./balconies-colour.webp";
+import balconiesRelief from "./balconies-relief.webp";
+import bloomsColour from "./blooms-colour.webp";
+import bloomsRelief from "./blooms-relief.webp";
+import joineryColour from "./joinery-colour.webp";
+import joineryRelief from "./joinery-relief.webp";
+import winterhouseColour from "./winterhouse-colour.webp";
+import winterhouseRelief from "./winterhouse-relief.webp";
+import winterlaneColour from "./winterlane-colour.webp";
+import winterlaneRelief from "./winterlane-relief.webp";
+import wintertreesColour from "./wintertrees-colour.webp";
+import wintertreesRelief from "./wintertrees-relief.webp";
+import trainColour from "./train-colour.webp";
+import trainRelief from "./train-relief.webp";
+import bouldersColour from "./boulders-colour.webp";
+import bouldersRelief from "./boulders-relief.webp";
 import bridgesColour from "./bridges-colour.webp";
 import bridgesRelief from "./bridges-relief.webp";
 import lanternsColour from "./lanterns-colour.webp";
@@ -80,6 +97,28 @@ import beastsColour from "./beasts-colour.webp";
 import beastsRelief from "./beasts-relief.webp";
 import campColour from "./camp-colour.webp";
 import campRelief from "./camp-relief.webp";
+import boatsColour from "./boats-colour.webp";
+import boatsRelief from "./boats-relief.webp";
+import quaysideColour from "./quayside-colour.webp";
+import quaysideRelief from "./quayside-relief.webp";
+import doorstepColour from "./doorstep-colour.webp";
+import doorstepRelief from "./doorstep-relief.webp";
+import liguriaColour from "./liguria-colour.webp";
+import liguriaRelief from "./liguria-relief.webp";
+import linenColour from "./linen-colour.webp";
+import linenRelief from "./linen-relief.webp";
+import railwayColour from "./railway-colour.webp";
+import railwayRelief from "./railway-relief.webp";
+import roofsColour from "./roofs-colour.webp";
+import roofsRelief from "./roofs-relief.webp";
+import stonepinesColour from "./stonepines-colour.webp";
+import stonepinesRelief from "./stonepines-relief.webp";
+import trattoriaColour from "./trattoria-colour.webp";
+import trattoriaRelief from "./trattoria-relief.webp";
+import treesColour from "./trees-colour.webp";
+import treesRelief from "./trees-relief.webp";
+import washingColour from "./washing-colour.webp";
+import washingRelief from "./washing-relief.webp";
 
 const files = {
   azaleas: {
@@ -87,6 +126,14 @@ const files = {
     colour: azaleasColour,
     relief: azaleasRelief,
     leaves: true,
+  },
+  boulders: {
+    shapes: new URL("./boulders.bin", import.meta.url),
+    colour: bouldersColour,
+    relief: bouldersRelief,
+    // They lie in the sea: seen through it, dark and green where it wets them.
+    sea: true,
+    near: 26,
   },
   bridges: {
     shapes: new URL("./bridges.bin", import.meta.url),
@@ -293,6 +340,128 @@ const files = {
     glow: "1.,.86,.66",
     always: true,
   },
+  boats: {
+    shapes: new URL("./boats.bin", import.meta.url),
+    colour: boatsColour,
+    relief: boatsRelief,
+  },
+  quayside: {
+    shapes: new URL("./quayside.bin", import.meta.url),
+    colour: quaysideColour,
+    relief: quaysideRelief,
+  },
+  doorstep: {
+    shapes: new URL("./doorstep.bin", import.meta.url),
+    colour: doorstepColour,
+    relief: doorstepRelief,
+  },
+  liguria: {
+    shapes: new URL("./liguria.bin", import.meta.url),
+    colour: liguriaColour,
+    relief: liguriaRelief,
+    cut: true,
+  },
+  linen: {
+    shapes: new URL("./linen.bin", import.meta.url),
+    colour: linenColour,
+    relief: linenRelief,
+  },
+  railway: {
+    shapes: new URL("./railway.bin", import.meta.url),
+    colour: railwayColour,
+    relief: railwayRelief,
+  },
+  roofs: {
+    shapes: new URL("./roofs.bin", import.meta.url),
+    colour: roofsColour,
+    relief: roofsRelief,
+    cut: true,
+  },
+  stonepines: {
+    shapes: new URL("./stonepines.bin", import.meta.url),
+    colour: stonepinesColour,
+    relief: stonepinesRelief,
+    leaves: true,
+    near: 60,
+  },
+  trattoria: {
+    shapes: new URL("./trattoria.bin", import.meta.url),
+    colour: trattoriaColour,
+    relief: trattoriaRelief,
+    cut: true,
+    // The string of bulbs and the candles.
+    lamps: "1.5",
+    glow: "1.,.7,.36",
+  },
+  trees: {
+    shapes: new URL("./trees.bin", import.meta.url),
+    colour: treesColour,
+    relief: treesRelief,
+    leaves: true,
+    // A crown is ten times as wide as a bush: it keeps its leaves for longer.
+    near: 45,
+  },
+  washing: {
+    shapes: new URL("./washing.bin", import.meta.url),
+    colour: washingColour,
+    relief: washingRelief,
+  },
+  balconies: {
+    shapes: new URL("./balconies.bin", import.meta.url),
+    colour: balconiesColour,
+    relief: balconiesRelief,
+    leaves: true,
+    near: 30,
+  },
+  blooms: {
+    shapes: new URL("./blooms.bin", import.meta.url),
+    colour: bloomsColour,
+    relief: bloomsRelief,
+    leaves: true,
+    near: 30,
+  },
+  joinery: {
+    shapes: new URL("./joinery.bin", import.meta.url),
+    colour: joineryColour,
+    relief: joineryRelief,
+    near: 30,
+    // The bulb of the street lantern.
+    lamps: "1.1",
+    // White cloth in the atlas: the curtains of whoever is at home.
+    cloth: [0.203, 0.602, 0.304, 1],
+  },
+  winterhouse: {
+    shapes: new URL("./winterhouse.bin", import.meta.url),
+    colour: winterhouseColour,
+    relief: winterhouseRelief,
+    near: 30,
+    lamps: "1.2",
+    glow: "1.,.8,.5",
+  },
+  winterlane: {
+    shapes: new URL("./winterlane.bin", import.meta.url),
+    colour: winterlaneColour,
+    relief: winterlaneRelief,
+    near: 30,
+    // The bowl of the street lamp, and the candle in its lantern.
+    lamps: "6.",
+    glow: "1.,.56,.2",
+  },
+  wintertrees: {
+    shapes: new URL("./wintertrees.bin", import.meta.url),
+    colour: wintertreesColour,
+    relief: wintertreesRelief,
+    leaves: true,
+    frost: true,
+    near: 45,
+  },
+  train: {
+    shapes: new URL("./train.bin", import.meta.url),
+    colour: trainColour,
+    relief: trainRelief,
+    lamps: "1.3",
+    glow: "1.,.88,.66",
+  },
 };
 
 // A lantern of paper wound on bamboo. Its bulb is seen best where the paper faces
@@ -373,7 +542,8 @@ async function picture(url, space) {
   return t;
 }
 
-export function showProps(scene, un, dress, repaint) {
+// `prepare` hands pictures and meshes to the graphics card before a camera sees them.
+export function showProps(scene, un, dress, repaint, prepare) {
   const known = {};
   let meshes = [],
     pairs = [],
@@ -386,6 +556,7 @@ export function showProps(scene, un, dress, repaint) {
   function material(name, f = files[name]) {
     const {
         leaves,
+        frost,
         lamps,
         winds,
         tired: mark,
@@ -394,6 +565,7 @@ export function showProps(scene, un, dress, repaint) {
         hull,
         // Lit at every hour.
         always,
+        cloth,
         cut = leaves,
         // How far above a white wall a lit lamp stands: a bare bulb burns out on
         // film, paper keeps its ribs and a printed pane its colours.
@@ -472,6 +644,15 @@ export function showProps(scene, un, dress, repaint) {
           ${mark ? `float spark=vColor.g<${mark}?vColor.g:1.; diffuseColor.rgb/=spark;` : ""}
           vec3 upright=inverseTransformDirection(normalize(vNormal)*(gl_FrontFacing?1.:-1.),viewMatrix);
           diffuseColor.rgb*=1.-.3*rain;
+          ${
+            f.sea
+              ? `float above=propP.y-sea+.22*(fine.r-.5)+.12*sin(propP.x*1.7+propP.z*2.3);
+          // A black band that the waves keep wet, weed just below it.
+          diffuseColor.rgb*=mix(vec3(.3,.31,.26),vec3(1.),smoothstep(.02,.85,above));
+          diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.5,1.9,1.2),diffuseColor.rgb,smoothstep(-.9,-.1,above));
+          roughnessFactor=mix(.34,roughnessFactor,smoothstep(.05,.5,above));`
+              : ""
+          }
           if(snow>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.95),snow*smoothstep(.35,.75,upright.y));`,
           )
           .replace(
@@ -515,9 +696,9 @@ export function showProps(scene, un, dress, repaint) {
           ${
             leaves
               ? `#if NUM_DIR_LIGHTS > 0
-            // Leaves let the sun through.
+            // Leaves let the sun through, and give it their colour. Snow does not.
             float rear=max(0.,dot(-normalize(vViewPosition),directionalLights[0].direction));
-            reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vec3(1.,.95,.5)*(.04+.22*rear*rear*rear);
+            reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*${frost ? "vec3(.9,.96,1.)*(.03+.1*rear*rear*rear)" : "vec3(1.,.95,.5)*(.04+.22*rear*rear*rear)"};
           #endif
           // A card stands for a hundred small leaves, each turned its own way:
           // together they are no mirror for the sky.
@@ -565,6 +746,12 @@ export function showProps(scene, un, dress, repaint) {
               vec3 skin=mix(vec3(${leaves ? ".5" : "1."}),25.*diffuseColor.rgb,metalnessFactor);
               totalEmissiveRadiance+=skin*flux*gleam(way,towards,normalize(from+vec3(0.,1e-3,0.)),max(.16,roughnessFactor),agree,.04)
                 *rooms*paperLit*(1.-smoothstep(.05,.84,naturalLight))*(1.-smoothstep(cells-1.5,cells,h));
+            }
+            ${
+              cloth
+                ? `vec2 weave=step(vec2(${cloth.slice(0, 2)}),vMapUv)*step(vMapUv,vec2(${cloth.slice(2)}));
+            totalEmissiveRadiance+=weave.x*weave.y*step(1.025*vColor.r,vColor.b)*diffuseColor.rgb*vec3(1.5,.78,.3)*rooms*(1.-smoothstep(.05,.84,naturalLight));`
+                : ""
             }
           }
           // The glass and the paper of a lamp, lit from inside.
@@ -740,8 +927,13 @@ export function showProps(scene, un, dress, repaint) {
         }
         mesh.setMatrixAt(i, o.matrix);
         // No two of a kind have weathered alike.
-        const v = 0.9 + 0.14 * chance;
-        mesh.setColorAt(i, tint.setRGB(v, v * (0.985 + 0.02 * chance), v));
+        const luck = chance % 1,
+          [r, g, b] = hues[Math.floor(chance)] ?? hues[0],
+          v = 0.9 + 0.14 * luck;
+        mesh.setColorAt(
+          i,
+          tint.setRGB(v * r, v * (0.985 + 0.02 * luck) * g, v * b),
+        );
       });
       enlighten(mesh, beams);
       mesh.computeBoundingSphere();
@@ -781,7 +973,7 @@ export function showProps(scene, un, dress, repaint) {
       pairs.push({
         near: mesh,
         far: light,
-        reach: twin ? nearOf(name) : goneOf(name),
+        reach: twin ? (files[set].near ?? nearOf(name)) : goneOf(name),
         places: mesh.instanceMatrix.array.slice(),
         tints: mesh.instanceColor.array.slice(),
         beams,
@@ -861,6 +1053,25 @@ export function showProps(scene, un, dress, repaint) {
     }
   }
 
+  // The photographs and the shapes of a set, for whoever draws them elsewhere.
+  function ask(name) {
+    known[name] ??= {
+      asked: fetchSet(name).then((kit) => {
+        known[name].ready = kit;
+        draw();
+        // A large picture takes some hundredths of a second to go up. Done here,
+        // and not when its first thing comes into view in the middle of a turn.
+        prepare?.(
+          [kit.m.map, kit.relief.value],
+          meshes.filter((m) => m.userData.set === name),
+        );
+        repaint?.();
+        return kit;
+      }),
+    };
+    return known[name].asked;
+  }
+
   // True when a sign near the camera has changed and the scene must be painted
   // again: a few frames, a few times a minute.
   function stutter(time, camera) {
@@ -930,6 +1141,7 @@ export function showProps(scene, un, dress, repaint) {
   return {
     matter: material,
     select,
+    kit: ask,
     stutter,
     mirror,
     set(list, homes = []) {
@@ -939,15 +1151,7 @@ export function showProps(scene, un, dress, repaint) {
       for (let i = 0; i < (current?.length ?? 0); i += STRIDE)
         wanted.add(thing(current[i]).set);
       for (const name of wanted)
-        known[name] ??= {
-          asked: fetchSet(name)
-            .then((kit) => {
-              known[name].ready = kit;
-              draw();
-              repaint?.();
-            })
-            .catch((e) => console.warn("Oggetti non caricati", name, e)),
-        };
+        ask(name).catch((e) => console.warn("Oggetti non caricati", name, e));
       draw();
       return (current?.length ?? 0) / STRIDE;
     },

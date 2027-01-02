@@ -29,6 +29,8 @@
 !/src/water/falling.webp
 !/src/land/scans/basalt.bin
 !/src/land/scans/granite.bin
+!/src/land/scans/macigno.bin
+!/src/land/scans/macigno-*.webp
 !/src/people/*.bin
 !/src/people/*.webp
 !/src/props/*.bin
@@ -45,6 +47,7 @@
 /tools/*
 !/tools/*.mjs
 !/tools/*.js
+!/tools/boulders.py
 !/tools/falling.py
 !/tools/haven.py
 !/tools/people.py
@@ -54,17 +57,20 @@
 !/tools/scans.py
 !/tools/scrub.py
 !/tools/skies.py
+!/tools/strata.py
 !/tools/steam.py
 !/tools/steam_light.py
 !/tools/steam_sim.py
 !/tools/surfaces.py
 !/tools/takes.py
+!/tools/twins.py
 !/tools/rooms_layers.py
 
-# What the two specialists know, and who they are.
+# What the specialists and the workshop know, and who they are.
 !/guides/
 /guides/*
 !/guides/CAMERA.md
+!/guides/CODEX.md
 !/guides/SOUND.md
 !/.claude/
 /.claude/*

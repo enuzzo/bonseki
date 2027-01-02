@@ -2,6 +2,7 @@
 // file is read, and where each thing stands. tools/props.py makes the files.
 import { burning, lamps } from "./lamplight.mjs";
 import { frame } from "../streets/lot.mjs";
+import { cellars } from "../streets/quay.mjs";
 import { onStairs, pieces } from "../streets/stairs.mjs";
 import { hashCell } from "../land/landform.mjs";
 import { plate } from "../land/plate.mjs";
@@ -25,6 +26,34 @@ export const sets = {
     "nandina",
     "soil",
     "tamaryu",
+  ],
+  boulders: [
+    "boulder_a",
+    "boulder_b",
+    "boulder_c",
+    "boulder_d",
+    "boulder_e",
+    "boulder_f",
+    "boulder_g",
+    "boulder_h",
+    "boulder_i",
+    "boulder_j",
+    "boulder_k",
+    "boulder_l",
+    "boulder_m",
+    "boulder_far_a",
+    "boulder_far_b",
+    "boulder_far_c",
+    "boulder_far_d",
+    "boulder_far_e",
+    "boulder_far_f",
+    "boulder_far_g",
+    "boulder_far_h",
+    "boulder_far_i",
+    "boulder_far_j",
+    "boulder_far_k",
+    "boulder_far_l",
+    "boulder_far_m",
   ],
   bridges: [
     "meguro_barrier",
@@ -406,6 +435,312 @@ export const sets = {
     "sabre",
     "stool",
   ],
+  // The village in Liguria: harbour, walls, washing, line and roofs.
+  boats: [
+    "boat_blue_a",
+    "boat_blue_b",
+    "boat_blue_c",
+    "boat_cover_a",
+    "boat_cover_b",
+    "boat_over_a",
+    "boat_over_b",
+    "boat_red_a",
+    "boat_white_a",
+    "chocks_a",
+    "chocks_b",
+  ],
+  quayside: [
+    "bar_table",
+    "bar_umbrella",
+    "barrels",
+    "boards",
+    "crates_a",
+    "crates_b",
+    "floats_a",
+    "floats_b",
+    "hand_winch",
+    "iron_bollard",
+    "kayak_heap",
+    "net_heap_a",
+    "net_heap_b",
+    "quay_oars_a",
+    "quay_oars_b",
+    "rope_coil",
+    "skids_a",
+    "skids_b",
+    "tender_a",
+    "tender_b",
+    "wall_ladder",
+    "wall_ring",
+  ],
+  doorstep: [
+    "awning_pole",
+    "bicycle",
+    "broom_bucket",
+    "cat_asleep",
+    "cat_loaf",
+    "cat_sitting",
+    "door_bench",
+    "door_mat_shoes",
+    "gas_bottle_wood",
+    "greens_crates",
+    "hand_cart",
+    "harvest_basket",
+    "house_shrine",
+    "lemon_crates",
+    "letter_boxes",
+    "meter_boxes",
+    "straw_chair_a",
+    "straw_chair_b",
+    "wine_crates",
+  ],
+  liguria: [
+    "balcony_a",
+    "balcony_far_a",
+    "cafe_awning",
+    "fish_crates",
+    "fishing_nets",
+    "gozzo_long",
+    "gozzo_short",
+    "house_door_a",
+    "house_door_far_a",
+    "shutters_a",
+    "shutters_b",
+    "shutters_c",
+    "shutters_far_a",
+    "shutters_far_b",
+    "shutters_far_c",
+    "sill",
+    "small_window_a",
+    "small_window_far_a",
+    "terracotta_pots_a",
+    "terracotta_pots_far_a",
+    "wall_lamp",
+  ],
+  linen: [
+    "line_empty",
+    "line_sheets_a",
+    "line_sheets_b",
+    "line_sheets_far_a",
+    "line_sheets_far_b",
+  ],
+  railway: [
+    "car_end",
+    "car_mid",
+    "car_old",
+    "mast",
+    "platform_bench",
+    "platform_edge",
+    "platform_lamp",
+    "signal",
+    "track",
+    "track_old",
+    "wires",
+  ],
+  roofs: [
+    "chimney_a",
+    "chimney_c",
+    "chimney_far_a",
+    "chimney_far_c",
+    "chimney_wide",
+    "dish_a",
+    "dish_far_a",
+    "dormer_a",
+    "dormer_far_a",
+    "downpipe_a",
+    "downpipe_far_a",
+    "eave_gutter_a",
+    "eave_gutter_far_a",
+    "eave_slate_a",
+    "eave_slate_far_a",
+    "pergola_a",
+    "pergola_far_a",
+    "pots_row_a",
+    "pots_row_far_a",
+    "ridge_tiles_a",
+    "ridge_tiles_far_a",
+    "roof_antenna",
+    "roof_cable",
+    "skylight_a",
+    "skylight_far_a",
+    "tank_a",
+    "tank_far_a",
+    "terrace_set_a",
+    "terrace_set_far_a",
+  ],
+  trees: [
+    "bougainvillea_a",
+    "bright_tree_a",
+    "bright_tree_b",
+    "bright_tree_far_a",
+    "bright_tree_far_b",
+    "broom_a",
+    "broom_b",
+    "holm_oak_a",
+    "holm_oak_b",
+    "holm_oak_far_a",
+    "holm_oak_far_b",
+    "lemon_tree_a",
+    "olive_a",
+    "prickly_pear_a",
+    "umbrella_pine_a",
+    "umbrella_pine_b",
+    "umbrella_pine_far_a",
+    "umbrella_pine_far_b",
+    "vine_row_a",
+    "vine_row_b",
+    "vine_row_far_a",
+    "vine_row_far_b",
+  ],
+  stonepines: [
+    "stone_pine_a",
+    "stone_pine_b",
+    "stone_pine_c",
+    "stone_pine_far_a",
+    "stone_pine_far_b",
+    "stone_pine_far_c",
+  ],
+  trattoria: [
+    "festoon_a",
+    "festoon_pole_a",
+    "olive_pot_a",
+    "trattoria_parasol_a",
+    "trattoria_parasol_b",
+    "trattoria_table_a",
+    "trattoria_table_b",
+    "trattoria_table_c",
+  ],
+  washing: [
+    "wash_line_a",
+    "wash_line_b",
+    "wash_line_c",
+    "wash_line_far_a",
+    "wash_line_far_b",
+    "wash_line_far_c",
+  ],
+  blooms: [
+    "bougain_a",
+    "bougain_b",
+    "bougain_far_a",
+    "bougain_far_b",
+    "climber_a",
+    "climber_far_a",
+    "flower_box_a",
+    "flower_box_b",
+    "flower_box_c",
+    "flower_box_far_a",
+    "flower_box_far_b",
+    "flower_box_far_c",
+    "hanging_a",
+    "hanging_far_a",
+    "oleander_a",
+    "oleander_far_a",
+    "pots_wall_a",
+    "pots_wall_b",
+    "pots_wall_far_a",
+    "pots_wall_far_b",
+  ],
+  joinery: [
+    "awning_a",
+    "awning_b",
+    "cables_a",
+    "frame_stucco_a",
+    "lantern_a",
+    "linen_arm_a",
+    "linen_arm_b",
+    "linen_arm_c",
+    "meter_box_a",
+    "persiana_a",
+    "persiana_b",
+    "persiana_brown_a",
+    "persiana_brown_far_a",
+    "persiana_c",
+    "persiana_d",
+    "persiana_e",
+    "persiana_far_a",
+    "persiana_far_b",
+    "persiana_far_c",
+    "persiana_far_d",
+    "persiana_far_e",
+    "portone_a",
+    "portone_b",
+    "portone_c",
+    "portone_d",
+  ],
+  balconies: [
+    "balcony_long_a",
+    "balcony_long_b",
+    "balcony_long_far_a",
+    "balcony_long_far_b",
+    "balcony_mid_a",
+    "balcony_mid_b",
+    "balcony_mid_far_a",
+    "balcony_mid_far_b",
+    "balcony_small_a",
+    "balcony_small_far_a",
+    "balcony_stone_a",
+    "balcony_stone_far_a",
+  ],
+  // A street in the snow: what stands along it, its wooden houses, its trees.
+  winterhouse: [
+    "chimney_brick_a",
+    "chimney_metal_a",
+    "downpipe_snow_a",
+    "icicles_a",
+    "icicles_b",
+    "porch_steps_a",
+    "porch_steps_b",
+    "porch_window_a",
+    "porch_window_b",
+    "roof_ladder_a",
+    "talo_door_a",
+    "talo_door_b",
+    "talo_window_a",
+    "talo_window_b",
+    "talo_window_c",
+    "talo_window_d",
+    "talo_window_small_a",
+    "wall_lamp_a",
+  ],
+  winterlane: [
+    "bench_a",
+    "bird_table_a",
+    "board_fence_a",
+    "board_fence_b",
+    "candle_lantern_a",
+    "kick_sled_a",
+    "letter_boxes_a",
+    "marker_pole_a",
+    "marker_pole_b",
+    "picket_fence_a",
+    "picket_fence_b",
+    "picket_fence_c",
+    "picket_gate_a",
+    "sledge_a",
+    "snow_scoop_a",
+    "snow_shovel_a",
+    "street_lamp_a",
+    "street_lamp_b",
+    "wood_stack_a",
+  ],
+  wintertrees: [
+    "apple_tree_a",
+    "dry_stalks_a",
+    "lilac_bush_a",
+    "lilac_bush_b",
+    "silver_birch_a",
+    "silver_birch_b",
+    "silver_birch_far_a",
+    "silver_birch_far_b",
+    "snow_hedge_a",
+    "snow_hedge_b",
+    "snow_spruce_a",
+    "snow_spruce_b",
+    "snow_spruce_c",
+    "snow_spruce_far_a",
+    "snow_spruce_far_b",
+  ],
+  train: ["coach_a", "loco_a", "loco_b", "pilot_a", "pilot_b"],
 };
 const order = Object.entries(sets).flatMap(([set, names]) =>
   names.map((name) => ({ set, name })),
@@ -601,6 +936,17 @@ const at = (world, x, y, z) => {
   return [a, y, b];
 };
 
+// Lanterns that light what stands around them, and where their flame is.
+const flames = {
+  lantern_a: { kind: "street", up: -0.15, out: 1.05 },
+  street_lamp_a: { kind: "sodium", up: 6.85, out: 1.5 },
+  // The same one, larger, is the floodlight of a harbour.
+  wall_lamp_a: { kind: "porch", up: 0, out: 0.16, large: "flood" },
+  festoon_a: { kind: "festoon", up: 2.2, out: 0 },
+  candle_lantern_a: { kind: "lantern", up: 0.2, out: 0 },
+  platform_lamp: { kind: "platform", up: 2.9, out: 0.3 },
+};
+
 export function setOut(s, district, surfaceAt, foot, standing = []) {
   const out = [],
     light = lamps();
@@ -624,11 +970,23 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
   // What the streets have already found a place for.
   for (const thing of standing) {
     put(...thing);
-    const [name, x, y, z, , scale = 1] = thing,
-      fire = burning[name];
+    const [name, x, y, z, turn, scale = 1] = thing,
+      fire = burning[name],
+      lamp = flames[name];
     if (fire)
       light.put(fire[0], x, y + fire[1] * scale, z, fire[2], !inCave(s, x, z));
+    if (!lamp) continue;
+    const flood = lamp.large && scale > 1.2,
+      { kind, up } = lamp,
+      out = flood ? 0.75 : lamp.out;
+    light.put(
+      flood ? lamp.large : kind,
+      x + scale * out * Math.sin(turn),
+      y + scale * up,
+      z + scale * out * Math.cos(turn),
+    );
   }
+  for (const [x, y, z] of cellars(s.quays)) light.put("cellar", x, y, z);
   for (const { h, y } of district) {
     if (h.stair || h.style !== 6) continue;
     const { world } = frame(h),
@@ -657,11 +1015,12 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
     });
   }
   // Beds along a stair, in the pockets of the rock.
+  const planted = (s.stairs ?? []).filter((t) => !t.stone);
   const scan = rockOf(s)?.scan,
     amount = (s.growth ?? 0) / 100;
   if (scan && amount > 0.02) {
     const p = plate(s),
-      on = onStairs(s.stairs),
+      on = onStairs(planted),
       taken = [],
       shrubs = [],
       homes = (s.houses ?? []).map((h) => ({ h, q: frame(h) }));
@@ -680,12 +1039,10 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
       });
     const edge = (axis, way) =>
       way *
-      max(
-        ...s.stairs.flatMap(({ points }) => points.map((q) => way * q[axis])),
-      );
+      max(...planted.flatMap(({ points }) => points.map((q) => way * q[axis])));
     const cell = 0.5,
       far = 5.5;
-    if (s.stairs?.length)
+    if (planted.length)
       for (
         let i = floor((edge(0, -1) - far) / cell);
         i * cell < edge(0, 1) + far;
@@ -782,7 +1139,7 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
       if (lit.some(([a, b]) => hypot(a - x, b - z) < 2.1)) continue;
       lit.push([x, z]);
       let best = null;
-      for (const p of s.stairs.flatMap(pieces)) {
+      for (const p of planted.flatMap(pieces)) {
         const d = hypot(p.x - x, p.z - z);
         if (!best || d < best.d) best = { d, p };
       }
@@ -792,7 +1149,8 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
       light.put("spot", a, max(surfaceAt(a, b), y) + 0.14, b);
     }
   }
-  for (const stair of s.stairs ?? []) dress(stair, surfaceAt, put, light);
+  for (const stair of s.stairs ?? [])
+    if (!stair.stone) dress(stair, surfaceAt, put, light);
   for (const stair of s.stairs ?? [])
     if (stair.lit !== 0)
       for (const p of pieces(stair))

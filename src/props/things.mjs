@@ -1,11 +1,32 @@
 // Objects a place sets down one by one: [name, x, z, turn in degrees, metres above
 // the floor, size, paint, lean along x, lean along z]. Each finds the floor under it,
-// or floats. In a cave that floor is the one under the vault.
+// or floats. In a cave that floor is the one under the vault; on a slipway it is the ramp.
 import { inCave } from "../land/cave.mjs";
-const { PI, abs, cos, sin } = Math;
+import { rampHeight, onSlipway } from "../streets/slipway.mjs";
+import { deck } from "../streets/quay.mjs";
+const { PI, abs, cos, hypot, max, sin } = Math;
 
-// Paint over the colours of an object: 0 leaves it as it is.
-export const hues = [[1, 1, 1]];
+// Paint over the colours of an object: 0 leaves it as it is. The number of the
+// paint travels in front of the point of its chance.
+export const hues = [
+  [1, 1, 1],
+  // Rubber boats: orange, yellow, white.
+  [1.9, 0.52, 0.12],
+  [1.9, 1.05, 0.12],
+  [1.9, 1.9, 1.85],
+  // Quarried blocks: bleached (canvas in the sun too), warm, grey.
+  [1.3, 1.3, 1.27],
+  [1.08, 0.97, 0.82],
+  [0.74, 0.76, 0.78],
+  // Leaves that a dry summer has dulled.
+  [0.8, 0.7, 0.72],
+  // An open window with somebody at home: its curtains glow after dark.
+  [1, 1, 1.05],
+];
+export const AWAKE = hues.length - 1;
+// Which of the windows that stand open are lit, by the number of the room behind
+// (the shader of the rooms, buildings/rooms.js, follows the same rule).
+export const awake = (seed) => seed > 0.26 && seed < 0.72;
 
 // What a thing covers of the floor, half its width and half its depth, and how
 // dark it is under it: nothing stands on legs or hangs and still blackens the sand.
@@ -86,10 +107,12 @@ export function takenBy(s) {
 }
 
 export function loose(s, ground, shade) {
-  const things = s.things ?? [];
+  const slip = s.slipway,
+    on = onSlipway(slip);
   // The dark where it meets the floor.
   function cast([name, x, z, turn, lift = 0, scale = 1]) {
-    const [wide, deep, dark = 0.97] = covers[name] ?? [0.1, 0.1];
+    if (!covers[name]) return shade(x, z, 0.5 * scale, 0.5);
+    const [wide, deep, dark = 0.97] = covers[name];
     if (lift > 0.1 || !dark) return;
     shade(
       x,
@@ -100,12 +123,28 @@ export function loose(s, ground, shade) {
       (turn * PI) / 180,
     );
   }
-  return things.map((thing, i) => {
-    const [name, x, z, turn, lift = 0, scale = 1, hue = 0, ex = 0, ez = 0] =
-      thing;
-    let y = ground(x, z);
-    if (y < s.level - 0.3) y = s.level;
-    else if (shade) cast(thing);
+  return (s.things ?? []).map((thing, i) => {
+    const [name, x, z, turn, lift = 0, scale = 1, hue = 0] = thing;
+    let y = max(ground(x, z), deck(s.quays, x, z)),
+      [ex, ez] = [thing[7] ?? 0, thing[8] ?? 0];
+    if (slip && on(x, z)) {
+      const { top, toe } = slip,
+        long = hypot(toe[0] - top[0], toe[2] - top[2]),
+        ux = (toe[0] - top[0]) / long,
+        uz = (toe[2] - top[2]) / long;
+      y = max(
+        y,
+        rampHeight(slip, (x - top[0]) * ux + (z - top[2]) * uz) + 0.06,
+      );
+      // It lies along the slope.
+      const fall = (top[1] - toe[1]) / long;
+      ex = ux * fall;
+      ez = uz * fall;
+    }
+    if (y < s.level - 0.3) {
+      y = s.level;
+      if (slip) ex = ez = 0;
+    } else if (shade) cast(thing);
     return [
       name,
       x,

@@ -8,10 +8,15 @@ import { hashCell } from "./landform.mjs";
 import { rasterise, light } from "./cliff.mjs";
 import { frame } from "../streets/lot.mjs";
 import { facesOf } from "./scans.mjs";
+import { bookOf, layBeds } from "./strata.mjs";
 import { reach, basin } from "../buildings/coast-house.mjs";
 import { clearance, onStairs } from "../streets/stairs.mjs";
 import { cavesOf } from "./cave.mjs";
 import { gape, line, trim } from "./lining.mjs";
+import { loading } from "../streets/railway.mjs";
+import { overSlip } from "../streets/slipway.mjs";
+import { overQuays } from "../streets/quay.mjs";
+import { overHeap } from "./breakwater.mjs";
 const { abs, ceil, cos, floor, hypot, max, min, round, sin, PI } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
 const smooth = (a, b, v) => {
@@ -45,10 +50,11 @@ function patch(x, z, seed) {
   );
 }
 
-export function clad(s, height, blocked = () => false) {
+export function clad(s, height, blocked = () => false, spared) {
   const record = rockOf(s),
-    faces = record?.scan && facesOf(record.scan);
-  if (!faces || !s.faces?.length) return { mesh: null };
+    faces = record?.scan && !record.beds && facesOf(record.scan);
+  if (record?.beds ? !bookOf(record.scan) : !faces || !s.faces?.length)
+    return { mesh: null };
   const caves = cavesOf(s) ?? [];
   const p = plate(s),
     { nx, nz } = p;
@@ -103,10 +109,21 @@ export function clad(s, height, blocked = () => false) {
   const flight = onStairs(s.stairs);
   // How high rock may stand here, or Infinity far from any wall.
   function ceiling(x, z) {
-    let top = clearance(s, x, z);
+    let top = min(
+      clearance(s, x, z),
+      loading(s.railway, x, z),
+      s.slipway ? overSlip(s.slipway, x, z) + 0.1 : Infinity,
+      overQuays(s.quays, x, z),
+      s.breakwater ? overHeap(s, x, z, height(x, z)) : Infinity,
+    );
     for (const { h, local, y } of homes) {
       const [a, b] = local(x, z);
       const away = hypot(max(0, abs(a) - h.w / 2), max(0, abs(b) - h.d / 2));
+      // A tower house is dug into the slope: the rock only keeps out of it.
+      if (h.style === 7) {
+        if (away < 0.5) top = min(top, height(x, z) - 0.1 + 2 * away);
+        continue;
+      }
       const left =
         shelf.brink *
         smooth(shelf.level, shelf.level + 2, away) *
@@ -126,159 +143,168 @@ export function clad(s, height, blocked = () => false) {
     return top;
   }
 
-  const worn = [],
+  const laid = record.beds
+    ? layBeds(s, p, record, under, ceiling, spared)
+    : null;
+  const {
+    worn,
+    P,
+    U,
+    T,
+    I,
     from = [],
-    P = [],
-    U = [],
-    T = [],
-    I = [];
+  } = laid ?? { worn: [], P: [], U: [], T: [], I: [] };
   const spans = [];
-  s.faces.forEach(([kind, x0, z0, spin, scale, sunk], order) => {
-    const face = faces[kind];
-    if (!face) return;
-    const { position: S, rim, uv, twin, index } = face,
-      n = rim.length,
-      base = P.length / 3;
-    under(clamp(x0, -p.hx, p.hx), clamp(z0, -p.hz, p.hz));
-    const N = [q[1], q[2], q[3]];
-    // Up the slope, and to its right.
-    let up = [-N[1] * N[0], 1 - N[1] * N[1], -N[1] * N[2]];
-    let l = hypot(...up);
-    up = l > 1e-3 ? up.map((v) => v / l) : [0, 0, -1];
-    const right = [
-      up[1] * N[2] - up[2] * N[1],
-      up[2] * N[0] - up[0] * N[2],
-      up[0] * N[1] - up[1] * N[0],
-    ];
-    const c = cos((spin * PI) / 180),
-      e = sin((spin * PI) / 180);
-    const place = new Float32Array(3 * n),
-      flat = new Float32Array(n),
-      done = new Int32Array(n).fill(-1);
-    for (let i = 0; i < n; i++) {
-      // Both sides of a seam land on the same spot, to the last bit.
-      if (done[twin[i]] >= 0) {
-        const k = 3 * done[twin[i]];
-        place.set(place.subarray(k, k + 3), 3 * i);
-        flat[i] = flat[k / 3];
-        continue;
-      }
-      done[twin[i]] = i;
-      const a = scale * (S[3 * i] * c - S[3 * i + 1] * e),
-        b = scale * (S[3 * i] * e + S[3 * i + 1] * c),
-        far = hypot(a, b);
-      let x = x0,
-        z = z0,
-        dx = (a * right[0] + b * up[0]) / (far || 1),
-        dy = (a * right[1] + b * up[1]) / (far || 1),
-        dz = (a * right[2] + b * up[2]) / (far || 1);
-      for (let k = 0; k < steps; k++) {
-        under(x, z);
-        const t = dx * q[1] + dy * q[2] + dz * q[3];
-        dx -= t * q[1];
-        dy -= t * q[2];
-        dz -= t * q[3];
-        l = 1 / (hypot(dx, dy, dz) || 1);
-        dx *= l;
-        dy *= l;
-        dz *= l;
-        x += (dx * far) / steps;
-        z += (dz * far) / steps;
-        if (!record.sheer) continue;
-        // On a wall a hair sideways is metres of height: back to the height the
-        // step was meant to reach, straight up or down the slope.
-        const wanted = q[0] + (dy * far) / steps;
-        for (let r = 0; r < 2; r++) {
+  if (laid) {
+    for (let i = P.length / 3; i--;) from.push(0);
+    spans.push([0, 0, I.length]);
+  } else
+    s.faces.forEach(([kind, x0, z0, spin, scale, sunk], order) => {
+      const face = faces[kind];
+      if (!face) return;
+      const { position: S, rim, uv, twin, index } = face,
+        n = rim.length,
+        base = P.length / 3;
+      under(clamp(x0, -p.hx, p.hx), clamp(z0, -p.hz, p.hz));
+      const N = [q[1], q[2], q[3]];
+      // Up the slope, and to its right.
+      let up = [-N[1] * N[0], 1 - N[1] * N[1], -N[1] * N[2]];
+      let l = hypot(...up);
+      up = l > 1e-3 ? up.map((v) => v / l) : [0, 0, -1];
+      const right = [
+        up[1] * N[2] - up[2] * N[1],
+        up[2] * N[0] - up[0] * N[2],
+        up[0] * N[1] - up[1] * N[0],
+      ];
+      const c = cos((spin * PI) / 180),
+        e = sin((spin * PI) / 180);
+      const place = new Float32Array(3 * n),
+        flat = new Float32Array(n),
+        done = new Int32Array(n).fill(-1);
+      for (let i = 0; i < n; i++) {
+        // Both sides of a seam land on the same spot, to the last bit.
+        if (done[twin[i]] >= 0) {
+          const k = 3 * done[twin[i]];
+          place.set(place.subarray(k, k + 3), 3 * i);
+          flat[i] = flat[k / 3];
+          continue;
+        }
+        done[twin[i]] = i;
+        const a = scale * (S[3 * i] * c - S[3 * i + 1] * e),
+          b = scale * (S[3 * i] * e + S[3 * i + 1] * c),
+          far = hypot(a, b);
+        let x = x0,
+          z = z0,
+          dx = (a * right[0] + b * up[0]) / (far || 1),
+          dy = (a * right[1] + b * up[1]) / (far || 1),
+          dz = (a * right[2] + b * up[2]) / (far || 1);
+        for (let k = 0; k < steps; k++) {
           under(x, z);
-          const gx = -q[1] / (q[2] || 1e-3),
-            gz = -q[3] / (q[2] || 1e-3),
-            back = (wanted - q[0]) / (1 + gx * gx + gz * gz);
-          x += clamp(back * gx, -0.3, 0.3);
-          z += clamp(back * gz, -0.3, 0.3);
+          const t = dx * q[1] + dy * q[2] + dz * q[3];
+          dx -= t * q[1];
+          dy -= t * q[2];
+          dz -= t * q[3];
+          l = 1 / (hypot(dx, dy, dz) || 1);
+          dx *= l;
+          dy *= l;
+          dz *= l;
+          x += (dx * far) / steps;
+          z += (dz * far) / steps;
+          if (!record.sheer) continue;
+          // On a wall a hair sideways is metres of height: back to the height the
+          // step was meant to reach, straight up or down the slope.
+          const wanted = q[0] + (dy * far) / steps;
+          for (let r = 0; r < 2; r++) {
+            under(x, z);
+            const gx = -q[1] / (q[2] || 1e-3),
+              gz = -q[3] / (q[2] || 1e-3),
+              back = (wanted - q[0]) / (1 + gx * gx + gz * gz);
+            x += clamp(back * gx, -0.3, 0.3);
+            z += clamp(back * gz, -0.3, 0.3);
+          }
         }
+        under(x, z);
+        let out = scale * S[3 * i + 2] - sunk;
+        out -= max(0, 1 - (rim[i] * scale) / 1.1) * max(0.9, out + 0.6);
+        const [y0, n0, n1, n2] = q,
+          x1 = x,
+          z1 = z;
+        const over = (d) => {
+          x = x1 + d * n0;
+          z = z1 + d * n2;
+          return y0 + d * n1 - max(ceiling(x, z), under(x, z)[0] + 0.03);
+        };
+        let above = over(out);
+        // Worn level where people walk: the cracks stay, the bumps go. A bump is
+        // pushed back the way it came out, or it would smear along the slope.
+        if (above > 0) {
+          flat[i] = smooth(0, 0.5, above);
+          let lo = min(0, out),
+            hi = out;
+          for (let k = 0; k < 7; k++) {
+            const mid = (lo + hi) / 2;
+            if (over(mid) > 0) hi = mid;
+            else lo = mid;
+          }
+          out = lo + shelf.relief * Math.tanh(above / 1.5);
+          over(out);
+        }
+        let y = y0 + out * n1;
+        // Under a house the rock stays, worn level: the floor stands on it.
+        // Under a stair it goes on as it is: the ceiling keeps it below the slab.
+        if (
+          blocked(x, z, 0.15) &&
+          !flight(x, z, 0.4) &&
+          !homes.some(({ q }) => q.covers(x, z, 1.4))
+        )
+          y = min(y, height(x, z) - 0.12);
+        place[3 * i] = x;
+        place[3 * i + 1] = y;
+        place[3 * i + 2] = z;
       }
-      under(x, z);
-      let out = scale * S[3 * i + 2] - sunk;
-      out -= max(0, 1 - (rim[i] * scale) / 1.1) * max(0.9, out + 0.6);
-      const [y0, n0, n1, n2] = q,
-        x1 = x,
-        z1 = z;
-      const over = (d) => {
-        x = x1 + d * n0;
-        z = z1 + d * n2;
-        return y0 + d * n1 - max(ceiling(x, z), under(x, z)[0] + 0.03);
+      // The mouth of a cave stays open, with a clean lip.
+      const open = caves.length
+        ? trim(place, index, (x, y, z) => gape(caves, x, y, z))
+        : null;
+      for (const v of place) P.push(v);
+      for (const v of flat) {
+        worn.push(v);
+        from.push(order);
+      }
+      const start = I.length;
+      for (let i = 0; i < n; i++) {
+        U.push(uv[2 * i], uv[2 * i + 1]);
+        T.push(
+          record.sheets?.[kind] ?? kind,
+          (hashCell(order, 7, s.seed) % 1000) / 1000,
+        );
+      }
+      const inside = (k) => p.margin(place[3 * k], place[3 * k + 2]) > 0.02;
+      // Beside a steep cut worn rock can fold over itself and show its back.
+      const folded = (a, b, d) => {
+        const at = (k, i) => place[3 * k + i],
+          [ux, uy, uz] = [0, 1, 2].map((i) => at(b, i) - at(a, i)),
+          [vx, vy, vz] = [0, 1, 2].map((i) => at(d, i) - at(a, i)),
+          x = uy * vz - uz * vy,
+          y = uz * vx - ux * vz,
+          z = ux * vy - uy * vx;
+        under(at(a, 0), at(a, 2));
+        return x * q[1] + y * q[2] + z * q[3] < 0;
       };
-      let above = over(out);
-      // Worn level where people walk: the cracks stay, the bumps go. A bump is
-      // pushed back the way it came out, or it would smear along the slope.
-      if (above > 0) {
-        flat[i] = smooth(0, 0.5, above);
-        let lo = min(0, out),
-          hi = out;
-        for (let k = 0; k < 7; k++) {
-          const mid = (lo + hi) / 2;
-          if (over(mid) > 0) hi = mid;
-          else lo = mid;
-        }
-        out = lo + shelf.relief * Math.tanh(above / 1.5);
-        over(out);
+      const buried = (k) =>
+        place[3 * k + 1] < under(place[3 * k], place[3 * k + 2])[0] - 0.06;
+      for (let i = 0; i < index.length; i += 3) {
+        const a = index[i],
+          b = index[i + 1],
+          d = index[i + 2];
+        if (!inside(a) || !inside(b) || !inside(d)) continue;
+        if (open?.[a] && open[b] && open[d]) continue;
+        if (buried(a) && buried(b) && buried(d)) continue;
+        if (flat[a] && flat[b] && flat[d] && folded(a, b, d)) continue;
+        I.push(base + a, base + b, base + d);
       }
-      let y = y0 + out * n1;
-      // Under a house the rock stays, worn level: the floor stands on it.
-      // Under a stair it goes on as it is: the ceiling keeps it below the slab.
-      if (
-        blocked(x, z, 0.15) &&
-        !flight(x, z, 0.4) &&
-        !homes.some(({ q }) => q.covers(x, z, 1.4))
-      )
-        y = min(y, height(x, z) - 0.12);
-      place[3 * i] = x;
-      place[3 * i + 1] = y;
-      place[3 * i + 2] = z;
-    }
-    // The mouth of a cave stays open, with a clean lip.
-    const open = caves.length
-      ? trim(place, index, (x, y, z) => gape(caves, x, y, z))
-      : null;
-    for (const v of place) P.push(v);
-    for (const v of flat) {
-      worn.push(v);
-      from.push(order);
-    }
-    const start = I.length;
-    for (let i = 0; i < n; i++) {
-      U.push(uv[2 * i], uv[2 * i + 1]);
-      T.push(
-        record.sheets?.[kind] ?? kind,
-        (hashCell(order, 7, s.seed) % 1000) / 1000,
-      );
-    }
-    const inside = (k) => p.margin(place[3 * k], place[3 * k + 2]) > 0.02;
-    // Beside a steep cut worn rock can fold over itself and show its back.
-    const folded = (a, b, d) => {
-      const at = (k, i) => place[3 * k + i],
-        [ux, uy, uz] = [0, 1, 2].map((i) => at(b, i) - at(a, i)),
-        [vx, vy, vz] = [0, 1, 2].map((i) => at(d, i) - at(a, i)),
-        x = uy * vz - uz * vy,
-        y = uz * vx - ux * vz,
-        z = ux * vy - uy * vx;
-      under(at(a, 0), at(a, 2));
-      return x * q[1] + y * q[2] + z * q[3] < 0;
-    };
-    const buried = (k) =>
-      place[3 * k + 1] < under(place[3 * k], place[3 * k + 2])[0] - 0.06;
-    for (let i = 0; i < index.length; i += 3) {
-      const a = index[i],
-        b = index[i + 1],
-        d = index[i + 2];
-      if (!inside(a) || !inside(b) || !inside(d)) continue;
-      if (open?.[a] && open[b] && open[d]) continue;
-      if (buried(a) && buried(b) && buried(d)) continue;
-      if (flat[a] && flat[b] && flat[d] && folded(a, b, d)) continue;
-      I.push(base + a, base + b, base + d);
-    }
-    spans.push([order, start, I.length]);
-  });
+      spans.push([order, start, I.length]);
+    });
 
   const fine = clamp(p.pitch / 2, 0.1, 0.4),
     fx = ceil(p.width / fine) + 1,
@@ -353,7 +379,7 @@ export function clad(s, height, blocked = () => false) {
     on(x, z) > height(x, z) + 0.03 &&
     hashCell(round(x * 8), round(z * 8), s.seed + 17) % 100 > 6;
   return {
-    mesh,
+    mesh: Object.assign(mesh, { scan: record.scan }),
     barren,
     sink: new Float32Array(2 * p.size),
     tops,

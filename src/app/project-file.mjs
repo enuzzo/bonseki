@@ -4,11 +4,15 @@ import { initial, springLimit } from "./setup.mjs";
 import { distances, pitches, plate, sides } from "../land/plate.mjs";
 import { home } from "../streets/lot.mjs";
 import { stairLimit } from "../streets/stairs.mjs";
+import { archLimit, fromLine } from "../streets/railway.mjs";
+import { quayLimit } from "../streets/quay.mjs";
 import { vehicles } from "../streets/vehicles.mjs";
 import { carried, figures } from "../people/people.mjs";
 import { kindOf } from "../props/props.mjs";
 import { hues } from "../props/things.mjs";
 import { films } from "../render/film.mjs";
+import { schoolLimit, species } from "../life/schools.mjs";
+import { snowpack } from "../weather/snowpack.mjs";
 import { distance } from "../streets/ways.mjs";
 import { stand, closest, macroStart } from "../render/optics.mjs";
 export const maxBytes = 6 * 1024 * 1024;
@@ -69,11 +73,12 @@ const rules = {
   film: [0, films.length - 1, true],
   edges: [0, 2, true],
   theme: [-1, 9, true],
-  stage: [0, 4, true],
+  stage: [0, 6, true],
   rock: [0, rocks.length - 1, true],
   cut: [0, 1, true],
   boardSeed: [0, 99999, true],
   landform: [0, 8, true],
+  offset: [-100, 100],
   islands: [0, 2, true],
   treeKind: [0, 5, true],
   specimen: [0, 11, true],
@@ -189,7 +194,127 @@ function flight(f, p) {
     width: number(f.width, 0.6, 6, "scala"),
     foot: number(f.foot ?? f.width, 0.6, 12, "scala"),
     lit: number(f.lit ?? 1, 0, 1, "scala", true),
+    // Stone steps of an old village, where others are cast in concrete.
+    ...(f.stone ? { stone: 1 } : {}),
     points,
+  };
+}
+function railway(f, p) {
+  check(object(f), "ferrovia");
+  const of = (v, half) =>
+      f.turn
+        ? number(v, -2 * half, 2 * half, "ferrovia")
+        : within(v, half, "ferrovia"),
+    size = number(f.size ?? 1, 0.4, 1, "ferrovia");
+  const line = {
+    y: number(f.y, 1, 60, "ferrovia"),
+    from: of(f.from, p.hx),
+    to: of(f.to, p.hx),
+    front: of(f.front, p.hz),
+    back: of(f.back, p.hz),
+    foot: number(f.foot, -30, 60, "ferrovia"),
+    tracks: list(f.tracks, 2, "ferrovia").map((z) => of(z, p.hz)),
+    arches: list(f.arches ?? [], archLimit, "ferrovia").map((a) => {
+      check(Array.isArray(a) && (a.length === 3 || a.length === 4), "ferrovia");
+      return [
+        of(a[0], p.hx),
+        number(a[1], 0.5, 15, "ferrovia"),
+        number(a[2], -30, 60, "ferrovia"),
+        ...a.slice(3).map((rise) => number(rise, 0.5, 15, "ferrovia")),
+      ];
+    }),
+  };
+  check(line.to - line.from >= 10 && line.tracks.length, "ferrovia");
+  for (const z of line.tracks)
+    check(z < line.front - 2 * size && z > line.back + 2 * size, "ferrovia");
+  for (const [x, half, spring, rise = half] of line.arches)
+    check(
+      x - half > line.from && x + half < line.to && spring + rise < line.y,
+      "ferrovia",
+    );
+  if (size !== 1) line.size = size;
+  if (f.nose) line.nose = number(f.nose, 0, 1, "ferrovia", true);
+  if (f.bore) line.bore = tuple(f.bore, 2, 0, 400, "ferrovia");
+  if (f.turn) {
+    line.turn = number(f.turn, -180, 180, "ferrovia");
+    // A turned line says how long its tunnels are, and its corners are on the plate.
+    check(line.bore, "ferrovia");
+    for (const x of [line.from, line.to])
+      for (const z of [line.front, line.back]) {
+        const [a, b] = fromLine(line, x, z);
+        within(a, p.hx, "ferrovia");
+        within(b, p.hz, "ferrovia");
+      }
+  }
+  if (f.train) {
+    check(Array.isArray(f.train) && f.train.length === 3, "ferrovia");
+    line.train = [
+      number(f.train[0], 0, line.tracks.length - 1, "ferrovia", true),
+      of(f.train[1], p.hx),
+      number(f.train[2], 0, 1, "ferrovia", true),
+    ];
+  }
+  if (f.through) {
+    // The train waits inside the hill, and something has to hide it there.
+    check(line.bore && line.tracks.length === 1, "ferrovia");
+    line.through = 1;
+    line.bend = tuple(f.bend ?? [18, 18], 2, 6, 60, "ferrovia");
+  }
+  return line;
+}
+function slipway(f, p) {
+  check(object(f), "scivolo");
+  const [top, toe] = [f.top, f.toe].map((v) => {
+    check(Array.isArray(v) && v.length === 3, "scivolo");
+    return [
+      within(v[0], p.hx, "scivolo"),
+      number(v[1], -30, 60, "scivolo"),
+      within(v[2], p.hz, "scivolo"),
+    ];
+  });
+  check(
+    Math.hypot(toe[0] - top[0], toe[2] - top[2]) > 2 && top[1] > toe[1],
+    "scivolo",
+  );
+  return { top, toe, width: number(f.width, 1.5, 20, "scivolo") };
+}
+function quay(f, p) {
+  const name = "banchina";
+  check(object(f) && Array.isArray(f.at) && f.at.length === 4, name);
+  const at = f.at.map((v) => {
+    check(Array.isArray(v) && v.length === 3, name);
+    return [
+      within(v[0], p.hx, name),
+      number(v[1], -30, 90, name),
+      within(v[2], p.hz, name),
+    ];
+  });
+  // Convex, and in the right order.
+  for (let i = 0; i < 4; i++) {
+    const [a, b, c] = [0, 1, 2].map((k) => at[(i + k) % 4]);
+    check(
+      (b[0] - a[0]) * (c[2] - b[2]) - (b[2] - a[2]) * (c[0] - b[0]) < -0.01,
+      name,
+    );
+  }
+  check(Array.isArray(f.walls) && f.walls.length === 4, name);
+  return {
+    at,
+    tile: number(f.tile ?? 1.1, 0.3, 4, name),
+    ...(f.rough ? { rough: number(f.rough, 1, 2, name, true) } : {}),
+    walls: f.walls.map((w) =>
+      w
+        ? {
+            foot: number(w.foot, -30, 90, name),
+            top: number(w.top ?? 0, 0, 2, name, true),
+            rail: number(w.rail ?? 0, 0, 1, name, true),
+            deep: number(w.deep ?? 4, 0.5, 30, name),
+            arches: list(w.arches ?? [], archLimit, name).map((a) => [
+              ...tuple(a, 3, -30, 90, name),
+            ]),
+          }
+        : null,
+    ),
   };
 }
 function thing(f, p) {
@@ -377,7 +502,52 @@ export function readState(src) {
     const [x, z, r] = tuple(f, 3, -200, 200, "radure");
     return [x, z, number(r, 0, 30, "radure")];
   });
-  out.things = list(src.things ?? [], 300, "oggetti").map((f) => thing(f, p));
+  out.railway = src.railway ? railway(src.railway, p) : null;
+  out.fields = src.fields
+    ? {
+        from: number(src.fields.from, 1, 100, "terrazze"),
+        tall: number(src.fields.tall, 1, 4, "terrazze"),
+        ...(src.fields.share === undefined
+          ? {}
+          : { share: number(src.fields.share, 0, 1, "terrazze") }),
+      }
+    : null;
+  out.breakwater = src.breakwater
+    ? {
+        at: list(src.breakwater.at, 12, "scogliera").map((t) => {
+          const [x, z] = tuple(t, 2, -sides[1], sides[1], "scogliera");
+          return [within(x, p.hx, "scogliera"), within(z, p.hz, "scogliera")];
+        }),
+        top: number(src.breakwater.top, 0.2, 4, "scogliera"),
+        half: number(src.breakwater.half, 0.3, 8, "scogliera"),
+      }
+    : null;
+  check(!out.breakwater || out.breakwater.at.length > 1, "scogliera");
+  out.snowpack = src.snowpack
+    ? snowpack(src.snowpack, p, { number, list, tuple })
+    : null;
+  let swimming = 0;
+  out.schools = list(src.schools ?? [], 12, "banchi di pesci").map((f) => {
+    check(Array.isArray(f) && f.length === 7 && f[0] in species, "pesci");
+    swimming += f[1];
+    return [
+      f[0],
+      number(f[1], 1, schoolLimit, "pesci", true),
+      within(f[2], p.hx, "pesci"),
+      within(f[3], p.hz, "pesci"),
+      number(f[4], 1, sides[1], "pesci"),
+      number(f[5], 1, sides[1], "pesci"),
+      number(f[6], -60, 20, "pesci"),
+    ];
+  });
+  check(swimming <= schoolLimit, "pesci");
+  out.slipway = src.slipway ? slipway(src.slipway, p) : null;
+  out.quays = list(src.quays ?? [], quayLimit, "banchine").map((f) =>
+    quay(f, p),
+  );
+  out.things = list(src.things ?? [], room(300), "oggetti").map((f) =>
+    thing(f, p),
+  );
   out.parked = list(src.parked ?? [], 24, "veicoli").map((v) => {
     check(Array.isArray(v) && vehicles.includes(v[0]), "veicolo");
     const [x, z, turn] = tuple(v.slice(1), 3, -1e3, 1e3, "veicolo");

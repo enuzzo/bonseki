@@ -109,7 +109,10 @@ function build(stair, ground, seed) {
   const g = joinery(seed),
     list = pieces(stair),
     lit = stair.lit !== 0;
-  const { boarded: concrete, metal, glow, step, steel, boardwalk } = MAT;
+  const { metal, glow, steel } = MAT,
+    concrete = stair.stone ? MAT.masonry : MAT.boarded,
+    step = stair.stone ? MAT.coping : MAT.step,
+    boardwalk = stair.stone ? MAT.coping : MAT.boardwalk;
   // A wall down to the ground, in boards; it stands on what it finds.
   // a and b are places along the flight, side which of its two flanks.
   const drop = (p, a, b) => {
@@ -217,10 +220,10 @@ function build(stair, ground, seed) {
           concrete,
           cast,
         );
-        // The fin that carries it, wider at the foot.
+        // The fin that carries it, wider at the foot; of stone, it is a pier.
         const soil = min(drop(p, 0, 0), drop(p, -half, 0), drop(p, half, 0));
         if (p.rest != null && flat() - soil > NEAR - 0.6) {
-          const T = 0.16,
+          const T = stair.stone ? 0.72 * half : 0.16,
             a = 0.62 * wide,
             b = min(1.25 * wide, a + 0.12 * (flat() - soil)),
             lo = soil - 0.6,

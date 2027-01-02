@@ -173,7 +173,9 @@ export function previewClock(mode = 0, t = 0) {
     input(ms) {
       activity = ms;
     },
-    due(ms, force = false, focused = true) {
+    // `falling`: snow or rain comes down. Watching it without touching anything is
+    // the point of such a place, and at 15 images a second it would stutter.
+    due(ms, force = false, focused = true, falling = false) {
       const quiet = ms - activity;
       const hz =
         mode !== 1 && !focused && quiet > 1400
@@ -184,8 +186,8 @@ export function previewClock(mode = 0, t = 0) {
               : 30
             : mode === 1
               ? 0
-              : quiet > 12000
-                ? level >= 3 || quiet > 45000
+              : quiet > (falling && level < 3 ? 180000 : 12000)
+                ? level >= 3 || (quiet > 45000 && !falling)
                   ? 15
                   : 30
                 : 0;

@@ -25,13 +25,22 @@ import {
 import { LAMP } from "../../src/props/lamplight.mjs";
 
 // Half the length of the largest thing in a set, in metres.
+// A climber counts from its foot, up to the second floor.
 const reach = {
+  blooms: 5.6,
   poles: 9.1,
   bridges: 5.2,
   ship: 17.7,
   pirates: 4.3,
   careen: 5.3,
   jungle: 6.1,
+  railway: 13.1,
+  train: 7.4,
+  stonepines: 10.6,
+  trattoria: 3.3,
+  trees: 11.9,
+  winterlane: 7.6,
+  wintertrees: 11.2,
 };
 const read = (path) => {
   const b = readFileSync(new URL(path, import.meta.url));

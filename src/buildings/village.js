@@ -9,7 +9,8 @@ import { arcadeScreens } from "../shops/arcade-screens";
 import { litPlane } from "../render/lit-plane";
 import { lampLit } from "../render/lamps.js";
 import { gleamGLSL } from "../render/gleam.mjs";
-import { snowSheet, blanketMaterial } from "../weather/roof-snow.mjs";
+import { snowSheet } from "../weather/roof-snow.mjs";
+import { blanketMaterial } from "../weather/roof-blanket.js";
 import { winter, seasons } from "../weather/winter";
 import { thinOut } from "../render/farDetail.js";
 import * as T from "three";
@@ -50,7 +51,7 @@ varying vec4 toLampA,toLampB;
 uniform sampler2D patina, footing, roomPools, groundWays;
 uniform float graniteNearby;
 uniform vec3 heavens, keySun;
-uniform float beam,daylight,lampHour, overcast, seaLine,litRooms,rootShade,lanterns;
+uniform float seaside,beam,daylight,lampHour, overcast, seaLine,litRooms,rootShade,lanterns;
 uniform float ageing,wetWeather;
 // Inverse square away from the core. Cut off above the porch fascia and
 // use the actual surface normal, including the underside of the eaves.
@@ -131,6 +132,7 @@ if(wetCap||outdoorCase)kind=7.;
 bool walled=kind>75.5&&kind<80.5;
 // What lies on the floor of a shop, or closes it.
 bool laid=kind>80.5&&kind<84.5;
+bool village=kind>85.5&&kind<89.5;
 vec2 p=faceUV.xy;
 // The grain runs in the plane of the wall. One oblique cut for all of them
 // drew it into diagonal streaks on every wall that faces sideways.
@@ -348,6 +350,8 @@ else if(kind==74.){
 else if(kind==75.){wears=10;cut=faceUV.xy+key*vec2(0.,7.31);}
 else if(walled){wears=int(kind)-62;cut=vec2(faceUV.x,-faceUV.y*(kind==79.?.969:1.));}
 else if(laid){wears=int(kind)-61;cut=vec2(faceUV.x,-faceUV.y);}
+else if(kind==90.){wears=39;cut=vec2(faceUV.x,-faceUV.y);}
+else if(village){wears=int(kind)-58;cut=vec2(faceUV.x,-faceUV.y);}
 vec2 lean=vec2(0.);
 // The tar around a manhole or under a pier is that of the street.
 if(kind==65.)diffuseColor.rgb=vec3(.074,.0735,.0725);
@@ -393,10 +397,114 @@ if(walled){
     shine*=1.+much*(1.-past.a);
   }
 }
+if(village){
+  // Slow differences from wall to wall: sun, salt, a repair.
+  vec2 broad=texture2D(patina,cut*.0035+key*.37).rg-.5;
+  shine=.5*(1.+.8*wetWeather);
+  if(kind==86.){
+    // The hundreds of the key say how poor the house is, the rest how tall.
+    float poor=floor(key/100.)/3.,low=1.-smoothstep(.3,3.4,faceUV.y);
+    vec4 past=rained(faceUV.x,faceUV.y,max(1.,mod(key,100.)),false);
+    diffuseColor.rgb*=mix(vec3(1.),past.rgb,.22+.2*poor);
+    // What years of sun and salt, a mason and a roller have left: the picture of
+    // a whole wall, sound or poor.
+    float bad=smoothstep(.55,.72,.85*poor+.7*broad.x);
+    vec4 old=mix(fronted(faceUV.xy,34.),fronted(faceUV.xy+vec2(3.7,0.),35.),bad);
+    vec3 ground=diffuseColor.rgb;
+    diffuseColor.rgb*=mix(vec3(1.),old.rgb*2.,.85+.15*poor);
+    // Here and there, low and where it stays damp, the plaster lifts in scales.
+    vec2 lift;
+    vec4 torn=skinOf(cut,32,broad.y+.5,lift);
+    float scale=smoothstep(.12,.2,broad.y+.16*pat.g+.22*low+.34*poor-.33);
+    diffuseColor.rgb=mix(diffuseColor.rgb,ground*torn.rgb,.85*scale);
+    lean=mix(lean,lift,scale);
+    // The picture of a wall has a texel every five millimetres; from a metre away
+    // the sand of the lime and its hair cracks take over.
+    if(w<.006){
+      vec2 sand;
+      vec4 lime=skinOf(cut*3.7+key,0,broad.x+.5,sand);
+      float close=1.-smoothstep(.002,.006,w);
+      diffuseColor.rgb*=mix(vec3(1.),lime.rgb,.8*close);
+      lean+=.45*close*sand;
+    }
+    // Bare: old lime, render, and the stones of the wall.
+    // The picture only says where; plaster breaks along its own grain, also where
+    // a better kept stretch of wall begins.
+    float crumb=.6*texture2D(patina,cut*.21+key,2.).r+.4*texture2D(patina,cut*.045+key,1.).g-.5;
+    float kept=1.-smoothstep(-.12,.1,broad.y+.45*poor-.17);
+    float brink=old.a-.9*kept+.7*crumb*smoothstep(.02,.2,old.a);
+    float thin=max(.07,1.2*fwidth(brink)),bare=smoothstep(.5-thin,.5+thin,brink);
+    // Around a hole the paint has gone first and its edge stands in light.
+    float rim=smoothstep(.22,.46,brink)*(1.-bare);
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(ground,vec3(.62,.57,.49),.72),.6*rim);
+    vec2 rock;
+    vec4 rubble=skinOf(cut,33,broad.x+.5,rock);
+    diffuseColor.rgb=mix(diffuseColor.rgb,old.rgb*mix(vec3(1.),rubble.rgb,.5),bare);
+    lean=mix(lean,rock,bare)-.01*vec2(dFdx(bare),dFdy(bare));
+    shine*=1.-.4*bare;
+  }else if(kind==87.){
+    diffuseColor.rgb*=1.+.5*broad.x;
+    if(facet.y<max(facet.x,facet.z)){
+      // A sea wall is never of one piece: stones of several years, mended with
+      // what was at hand, under everything that runs down from the top.
+      float up=houseP.y-seaLine;
+      vec3 slow=texture2D(patina,cut*.013+key*.37+.21).rgb-.5,mid=texture2D(patina,cut*.057+key).rgb-.5;
+      float crumb=.6*texture2D(patina,cut*.21,2.).r+.4*texture2D(patina,cut*.045,1.).g-.5;
+      diffuseColor.rgb*=mix(vec3(.88,.95,1.02),vec3(1.14,1.02,.86),smoothstep(-.3,.3,slow.g+.5*mid.b))*(1.+.5*slow.r);
+      // Render thrown over the worst stretches, and lost again at its edges.
+      float thrown=slow.b+.4*mid.r+.38*crumb-.14,thin=max(.055,1.2*fwidth(thrown));
+      float coat=smoothstep(-thin,thin,thrown);
+      vec2 trowel;
+      vec4 mortar=skinOf(cut,32,broad.y+.5,trowel);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.395,.33)*mortar.rgb*(1.+.8*mid.g),.8*coat);
+      lean=mix(lean,trowel,coat)-.0022*vec2(dFdx(coat),dFdy(coat));
+      // Runs of soot and rust under the coping; damp and weed near the water.
+      vec4 past=stains(vec2(cut.x,clamp(1.-up/13.,.12,1.)));
+      diffuseColor.rgb*=mix(vec3(1.),past.rgb,.12+.6*smoothstep(-.06,.22,slow.g-.5*slow.r));
+      float salt=smoothstep(.5,1.3,up+2.*mid.g)*(1.-smoothstep(1.4,3.4,up+3.*mid.r));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6,.57,.5),.16*salt);
+      float weed=1.-smoothstep(.1,.6,up+.9*mid.b+.5*crumb);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.34,.4,.24),weed);
+      shine*=1.+1.6*weed;
+    }
+  }else{
+    // Lichen grows in rounds on slate and on clay.
+    float spot=smoothstep(.2,.36,texture2D(patina,cut*.05+key).b-.5+.5*broad.x);
+    diffuseColor.rgb*=1.+.4*broad.y;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.4,.3),.35*spot);
+    shine=kind==88.?1.1:.6;
+    shine*=1.+2.*wetWeather;
+  }
+}
+// Cement of a harbour: salt, oil, feet, and the green line of the sea.
+if(wetCap&&seaside>1.5){
+  float up=houseP.y-seaLine;
+  vec2 on=facet.y>max(facet.x,facet.z)?houseP.xz:cut;
+  vec3 wide=texture2D(patina,on*.021+.13).rgb-.5,small=texture2D(patina,on*.11+.57).rgb-.5,fine=texture2D(patina,on*.47,1.).rgb-.5;
+  diffuseColor.rgb*=1.+.55*wide.r+.4*small.g;
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.6,.55,.46),.75*smoothstep(-.02,.22,wide.g+.6*small.r+.4*fine.b-.03));
+  // Where the skin of the cement is gone the gravel shows.
+  float gone=smoothstep(.1,.17,small.b+.5*wide.b+.5*fine.r);
+  vec2 grit;
+  vec4 gravel=skinOf(on,32,.5,grit);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.8,.76,.7)*gravel.rgb,gone);
+  lean=mix(lean,grit,gone);
+  float weed=1.-smoothstep(.2,1.1,up+1.1*small.r+.8*wide.b);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.5,.3),.85*weed);
+  shine*=1.+1.5*weed;
+}
 if(laid){
   // Feet polish the middle of a floor and leave the dust along the walls.
   shine=(kind==82.?4.2:kind==83.?3.:kind==84.?2.2:1.3)*(.75+.5*darkPat.g+.3*pat.r);
   diffuseColor.rgb*=.93+.2*darkPat.r+.16*pat.g;
+}
+if(kind==90.){
+  // Old paint: paler where the weather beats, thin along the edges of the boards.
+  vec2 slow=texture2D(patina,cut*.021+key).rg-.5;
+  diffuseColor.rgb*=1.+.35*slow.x+.25*pat.r;
+  float low=1.-smoothstep(20.,20.9,faceUV.y+.5*slow.y);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.72+vec3(.03),.6*low);
+  shine=.8;
 }
 if(kind==85.){
   // Runs of rust hang from the ridge; rain leaves the whole sheet shining.
@@ -859,6 +967,7 @@ export function facade(un, commercial = false, dryCourt = false) {
       overcast: un.cloud,
       seaLine: un.sea,
       litRooms: un.litRooms,
+      seaside: un.coast ?? { value: 0 },
       lanterns: un.lanterns ?? { value: 1 },
       ageing: un.wear ?? { value: 0.61 },
       wetWeather: un.rain ?? { value: 0 },
@@ -1251,6 +1360,7 @@ export function settlement(scene, un, canvas, view, furnish) {
   }
   const plots = new Map();
   const blanket = blanketMaterial(un);
+  throughWater(lampLit(litPlane(blanket, un.solarDepth), un), un);
   function drape(obj, active) {
     if (active && !obj.drift && obj.pitches?.length) {
       obj.drift = new T.Mesh(snowSheet(obj.pitches), blanket);
@@ -1382,7 +1492,7 @@ export function settlement(scene, un, canvas, view, furnish) {
       if (!obj) {
         obj = thinOut(new T.Mesh(asGeometry(mesh), skin(mesh)));
         obj.castShadow = obj.receiveShadow = true;
-        obj.onAfterRender = record;
+        if (!h.stair) obj.onAfterRender = record;
         obj.layers.enable(3);
         root.add(obj);
         plots.set(h.id, obj);

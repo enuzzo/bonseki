@@ -199,7 +199,8 @@ export function bounce(renderer, scene, un, sun) {
       }
       if (changed && un.snowMap.value) {
         un.probeRise.value.set(
-          level - 0.6,
+          // Under deep snow the lowest points would be buried, and blind.
+          un.snowTop?.value ?? level - 0.6,
           p.air > skies[0] ? p.air - 6 : 0.38 * p.air + 8,
         );
         photographFromSun();

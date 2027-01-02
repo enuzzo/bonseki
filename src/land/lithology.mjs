@@ -53,15 +53,24 @@ export const islandBasalt = {
   jungle: true,
 };
 
+// The sandstone of Riomaggiore: beds a hand or two thick that stand upright and
+// run down to the sea like the pages of a book, brown ribs with dark gaps.
+export const macigno = {
+  name: "Macigno",
+  scan: "macigno",
+  // Degrees between the beds and the axis of depth, and from the vertical.
+  beds: true,
+  strike: 12,
+  // Tufts take hold between the beds, more than in a wall of granite.
+  tufts: 2.4,
+  // Rain and sun together: the scrub is green and in flower (plants/scrub.js).
+  lush: true,
+  lean: 14,
+};
+
 // The number kept in a project. 0 is the ground of the first releases, with
 // blocks dropped on it.
-export const rocks = [
-  null,
-  granodiorite,
-  coastGranite,
-  null, // the sandstone of Riomaggiore
-  islandBasalt,
-];
+export const rocks = [null, granodiorite, coastGranite, macigno, islandBasalt];
 export const rockOf = (s) =>
   (s.rockiness ?? 64) > 0 && !(s.bed === 5 && !s.islands)
     ? (rocks[s.rock ?? 0] ?? null)

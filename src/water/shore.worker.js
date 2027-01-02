@@ -7,6 +7,7 @@ import { surfaceWriter } from "./river.mjs";
 import { current } from "./current.mjs";
 import { rockOf } from "../land/lithology.mjs";
 import { facesOf, learnFaces } from "../land/scans.mjs";
+import { bookOf, learnBook } from "../land/strata.mjs";
 import { surveyPassage } from "../boat/pilot.mjs";
 import { bakeShoreMap } from "../ultra/water/shoreMap";
 let writer, token, solids;
@@ -15,6 +16,7 @@ const footprints = new WeakMap();
 const scans = {
   granite: new URL("../land/scans/granite.bin", import.meta.url),
   basalt: new URL("../land/scans/basalt.bin", import.meta.url),
+  macigno: new URL("../land/scans/macigno.bin", import.meta.url),
 };
 const asked = new Set();
 self.onmessage = ({
@@ -37,12 +39,13 @@ self.onmessage = ({
   }
   // Scanned rock travels only to the places made of it. If it does not arrive
   // the place still opens, on bare ground.
-  const scan = population?.s.faces?.length && rockOf(population.s)?.scan;
-  if (scan && !facesOf(scan) && !asked.has(scan)) {
+  const record = population && rockOf(population.s),
+    scan = (record?.beds || population?.s.faces?.length) && record?.scan;
+  if (scan && !(facesOf(scan) ?? bookOf(scan)) && !asked.has(scan)) {
     asked.add(scan);
     fetch(scans[scan])
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
-      .then((buffer) => learnFaces(scan, buffer))
+      .then((buffer) => (record.beds ? learnBook : learnFaces)(scan, buffer))
       .catch((e) => console.warn("Roccia non caricata", e))
       .then(() => self.onmessage({ data: { population } }));
     return;

@@ -35,7 +35,74 @@ Its granite is the model for the rock of the other places: real scans laid over 
 front stays walkable, on rock levelled or filled with concrete, and natural boulders remain on the brink, as at Partington
 Point. Moss and earth sit in the cracks.
 
-Its house is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones
+Riomaggiore (`src/places/riomaggiore.mjs`) is a small caricature of the real layout (enuzzo, 2027-01-01), not a survey: few
+houses, each after a real one with its real colour (`paint`, `trim`), and the key things in their place: the red house with
+white corners, the slipway with its boats, the belvedere with its stair, the bare rocks where people bathe. On the left of the
+town only rocks; on the right a tiny station over one single arch, where the train is swallowed by the hill at both ends. Its
+mood is an order too: "it shines and it really is saturated, realistic but very alive", emerald and cobalt, joy everywhere;
+one step less loud than the first vivid version, which was "even too much". From the sea the village opens in a V and a street
+goes in between two rows of houses: nothing may stand across it. Up the slopes stand small houses, not blocks, and
+only where a lane or a stair reaches them: cottages scattered on the hill were refused, "they would make no sense". A drop in
+front of a door has an iron rail (`rail` of a wall in `quays`). The hill is rough, scrub, straw and bare earth, with a few terraces only (`fields.share`). Photographs that set the colours are in `$PAYLOAD_DIR/traguardi/riomaggiore-colori/`.
+
+- Fronts (`src/buildings/riviera.mjs`) were refused once as "3D sketches": what made them real is photographs of Via Colombo
+  (`traguardi/riomaggiore-facciate/`), two pictures of whole walls over the paint (surface layers 34 and 35, `fronted`; where the
+  paint is gone their alpha says so), and three sets by Codex: `balconies`, `blooms`, `joinery`. `wear` says how poor a house is,
+  `plinth` gives it a foot of grey render. Nothing that hangs may reach the house next door: `riviera-test` checks it.
+- Everything there must hold up from a metre away, flowers first (enuzzo, 2027-01-01). Lanes are laid with `rough: 2` of a quay:
+  courses of uneven stones and a gutter on edge. A door over a sloping lane gets its own steps. Behind its windows are the
+  photographed rooms (`USES.coast`); `open: true` tells `rooms.js` that the curtains are modelled, so it draws none.
+- Ground in `src/land/harbour.mjs`. `fields` cuts a hill into terraces with dry-stone walls, some fallen
+  (`src/streets/drystone.mjs`); `src/plants/vineyard.mjs` plants vines and trees on them (`src/props/trees`).
+- The tongue of blocks that shelters the harbour is `breakwater` (`src/land/breakwater.mjs`): a line, a ridge of ground under it
+  and thirteen scanned boulders of Poly Haven (`src/props/boulders`, `tools/boulders.py`). Use it for any heap of quarried stone.
+- Rock: three scanned cliffs of Poly Haven on beds standing upright (`src/land/strata.mjs`, sheet made by `tools/strata.py`).
+  enuzzo refused the version drawn from photographs: the texture was not credible. Use scans.
+- Sea: a rock with `lush` gets emerald shallows, pale sand and seagrass. `schools` are shoals of fish worked out from the clock
+  (`src/life/schools.mjs`), larger than life on purpose. Where there are schools, the cut side of the plate
+  does not refract like the surface (`src/water/refraction.mjs`, `openSide`), or nothing that swims would be seen through it.
+  Not yet for the reef: a coral near the edge stretches at middle heights, until the bed is drawn twice.
+- The line, the slipway and the terraces of stone are primitives (`src/streets/railway.mjs`, `slipway.mjs`, `quay.mjs`). The
+  train is the blue regional one of the Cinque Terre (enuzzo chose it on 2027-01-01), set `train` by Codex: locomotive, coach and
+  driving trailer, cars shorter than real ones, at 0.64 (`size`), with two noses to choose from (`nose`). It runs on the timetable of
+  `src/streets/shuttle.mjs` and is drawn by `src/props/train.js` over the picture of the village, which is not redrawn. `tests/unit/shuttle-test.mjs` walks the
+  whole line, so no house can stand in its way. `things` sets single objects down by hand (`src/props/things.mjs`).
+- Its evening is the blue hour: `twilight` in the state (`blueHour` in `src/render/daylight.mjs`) keeps the sky blue while the lamps
+  burn, and `other` lets the wind drop, so that the water holds the lights. Hand lanterns (`lantern_a`), platform lamps and the
+  cellars behind the arches give real light: 43 lamps of the 48 the shader takes (`most` in `lamps.js`).
+  Photographs in `traguardi/riomaggiore-notte/`.
+- Walls and cement of a harbour are dirty (enuzzo, 2027-01-01: "a little too clean to be credible"): mended stones, patches of
+  render, runs from the coping, weed at the water line, all in `src/buildings/village.js`; bushes in the cracks are
+  `src/plants/crevices.mjs`.
+- After dark the lanes give back their light: a lamp of a street (reach over 10 m) also lights the fronts from below, faintly and less red
+  than itself (`src/render/lamps.js`), or roofs float in the dark. Raised above .2 it drowns the blue. Two white floodlights rake the
+  wall under the red house, as in the photographs; a window with somebody home glows through its curtains (`awake` in `things.mjs`).
+- A scan seen from a metre is read a second time, five times smaller, and fades into the first with distance
+  (`src/render/scanned-rock.js`). Ochre and lichen come from broad noise: small spots look like a leopard.
+- Blocks of a breakwater are checked: none hangs in the air (`breakwater-test`).
+- Stone pines (set `stonepines`) are cushions of short sprays that point outwards, each card with its front away from the heart. Cards
+  wrapped round a cushion look like boxes, and a card turned the wrong way is black. The table of a bar is the set `trattoria`.
+- Boats and gear (sets `boats` and `quayside`) are worn like the walls, and no two boats that lie side by side are alike: `ashore`
+  in the place puts one on its cradles. What floats needs its outline in `src/water/hulls.mjs`, or the sea is drawn inside it.
+- What people leave at their doors (set `doorstep`) is the table `doorsteps` of the place: house, thing, metres along its front and out from
+  it. `tests/unit/doorsteps-test.mjs` measures the real models, so nothing stands in a pot or a shutter. Long things want level ground: the
+  street climbs 20 cm a metre.
+
+Kotikatu (`src/places/kotikatu.mjs`, 2027-01-01) is the street at night in the snow that enuzzo has dreamt of "all my life": one lamp, little
+light, soft snow, peace. He chose a Finnish neighbourhood: three wooden houses of the years after the war (`src/buildings/talo.mjs`), 30 x 40 m, so that a
+car can come out of the dark and go back into it. The lamp is the stage and darkness is part of the picture; orange stays rare; one slow event at a time.
+His words are in `traguardi/strada-neve/TRAGUARDO.md`, the photographs in `studio-20270101/` beside it. The car, then the man who lights a cigarette, come next.
+
+- Lying snow is a height field of 2.5 cm (`src/weather/snowpack.mjs`, drawn by `snowpack.js`): `snowpack` in a place lists how deep it is,
+  lanes the plough has opened, paths, trails of boots. It makes banks, lumps, hollows round whatever stands in it and wheel tracks worn to wet asphalt.
+  `tests/unit/snowpack-test.mjs` checks that every door can be reached and nothing stands on the lane. Roofs wear `roof-blanket.js`.
+- After dark the strongest lamp with a reach over 14 m borrows the shadow map of the sun (`lampShadow` in `src/render/lamps.js`): one key
+  lamp a place, with its hood, true shadows and lit flakes. The others throw none.
+- A camera can never look upwards, so an opening keeps its eye at least as high as its target.
+- While snow or rain falls the picture keeps its full rate for three minutes without a touch (`due` in `src/app/governor.mjs`): watching is the point.
+- Objects are three sets by Codex: `winterhouse`, `winterlane`, `wintertrees` (`frost`: snow on a branch does not turn yellow against the sun).
+
+The house at Big Sur is a villa with a pool that hangs over the sea ("Costa", `src/buildings/coast-house.mjs`), after real ones
 studied in the payload; enuzzo asked for it (2026-12-31) because the glass octagon of Partington Point looked like a hut. The water
 is traced ray by ray inside its box (`src/buildings/pool.js`) and is drawn in every frame, on layer 1; the rock under and
 beside the basin is cut away in `cladding.mjs` (`reach`). The hill wears scrub made of photographed branches
@@ -67,6 +134,9 @@ with their credits in its folder in the payload, never only on one Mac.
 Photography and sound each have a guide and an agent of their own (enuzzo, 2026-12-31): `guides/CAMERA.md` with
 `bonseki-camera`, `guides/SOUND.md` with `bonseki-sound` (`.claude/agents/`). Read the guide before touching the subject,
 study before inventing, and finish by writing there what you learned.
+
+Whatever Codex makes (objects, surfaces, signs, interiors, mockups) goes through `guides/CODEX.md`: how to write a brief, launch it
+with `tools/codex.mjs`, judge the previews and bring a set into the engine.
 
 ## The mark
 
@@ -107,7 +177,7 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   map, then `tools/rooms_layers.py`. Pictures and prompts are in `$PAYLOAD_DIR/stanze/`. Homes differ on purpose
   (enuzzo, 2026-12-31): rich and poor, tidy and not, each with its own lamps, some lit by day when it rains.
 - Good textures everywhere are a dogma (enuzzo, 2026-12-31): no surface that a camera can come near stays a plain colour.
-- Surfaces are photographs too: `tools/surfaces.py` makes the twenty-eight layers of `src/render/surfaces/` from the pictures
+- Surfaces are photographs too: `tools/surfaces.py` makes the forty-two layers of `src/render/surfaces/` from the pictures
   and scans in `$PAYLOAD_DIR/materia/`. They carry only what departs from the average, so the colour still comes from the
   place. All live in one array: a new layer costs memory, never a texture unit. Twenty-seven scans already chosen for Tokyo,
   the desert, the river village and Liguria wait in `materia/libreria/`.
@@ -157,7 +227,7 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   lanterns read `lampHour`, the day as a lamp sees it, never `day`: clouds darken it wherever there is asphalt.
 - Each place is shot on its own film: `film` in its state, looks in `src/render/film.mjs`.
 - A place can be small. Fifty metres of one quiet street, done completely, are worth more than a district. The first such
-  goal is parked in `$PAYLOAD_DIR/traguardi/strada-neve/`: a street at night in the snow, for when the primitives are ready.
+  goal was the street in the snow: see Kotikatu above.
 
 ## Real things, placed by rules
 
@@ -170,7 +240,8 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   limits and photographs of the real thing, a list of what gets an object rejected, two passes, stop. Whoever leads opens
   every preview beside the photographs and sends back what fails. Sources and briefs are archived in the payload.
 - `tools/props.py` turns a set (GLB and atlas) into `src/props/`; `src/props/props.mjs` places it, `props.js` draws it.
-  Sets load after the scene is on screen. A `tone.json` beside a set calms the colour of single objects without touching
+  Sets load after the scene is on screen. What lands goes up to the graphics card at once (`prepare` in
+  `oceanLab.js`): a picture first seen in the middle of a turn cost 150 ms. A `tone.json` beside a set calms the colour of single objects without touching
   the atlas. Next step: textures that stay compressed on the graphics card (KTX2), nearest things first.
 - Buildings and streets set objects down through the builder (`src/buildings/joinery.mjs`): `g.object` for a thing,
   `g.span` for a cable, `g.bay` for a length that repeats along a line, such as a railing or a hedge.
@@ -224,13 +295,15 @@ materials. Rules only decide where a thing stands, how many there are, how it is
   the depth of the frame: it needs both. Photographs and what they teach: `$PAYLOAD_DIR/vapore/`.
 - A paper lantern is a volume, not a disc: brightest where the paper faces the eye, with its bamboo dark against the light
   (`paperLamp` in `props.js`).
-- `src/render/lamps.js` holds the small lamps (spots, lanterns, fires), each with a place in space, forty at most.
+- `src/render/lamps.js` holds the small lamps (spots, lanterns, fires), each with a place in space, forty-eight at most.
 
 ## Goals for later
 
 - Places to come (enuzzo, 2026-12-31): a petrol station in the middle of nowhere, in the desert, and new houses for the
   village on the river. Each starts from a real, hand-built diorama, chosen and archived with maker and source: its
   quality and its composition have already been proved by someone. No hurry: few things, done well.
+- A street lamp in falling snow is kept for later (enuzzo, 2027-01-01, "bellissima"): `traguardi/neve-ginzan/` in the payload, next to
+  `strada-neve/`. The candidates for the third place, with their mood pictures, are in `traguardi/terzo-luogo/`.
 - Weather leaves traces (enuzzo, 2026-12-31). Rain now bounces on whatever is open to the sky and drips from every edge
   (`src/weather/splashes.js`, around the camera; the survey from above tells what is open). The rest of the chain is missing:
   rain should gather on roofs and

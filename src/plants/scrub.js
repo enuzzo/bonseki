@@ -4,6 +4,7 @@
 // it. Ivy, placed by embankment.mjs: strands that hang over the edge of a wall.
 import * as T from "three";
 import branchesURL from "./scrub/branches.webp";
+import liguriaURL from "./scrub/liguria.webp";
 import ivyURL from "./scrub/ivy.webp";
 import jungleURL from "./scrub/jungle.webp";
 import canopyURL from "./scrub/canopy.webp";
@@ -291,6 +292,19 @@ const looks = {
         vec3 leafColour=mix(frond.rgb,dull,.42)*(.26+.34*leafTone)*mix(vec3(.66,.92,.78),vec3(1.06,1.,.7),smoothstep(.3,.7,patchy));
         float inner=mix(.4,1.,smoothstep(.95,.35,leafAt.y));`,
   },
+  // The wet, green scrub of the Ligurian coast.
+  maquis: {
+    url: liguriaURL,
+    shape: dome,
+    colour: `float patchy=texture2D(noiseMap,leafP.xz*.043).r;
+        // Dark in the dips, olive where it is dry; by July the grass is straw.
+        vec3 leafColour=frond.rgb*mix(vec3(.5,.62,.56),vec3(.92,.8,.58),smoothstep(.3,.75,patchy))*(.6+.4*leafTone);
+        float straw=step(5.5,leafKind)*step(leafKind,6.5);
+        leafColour=mix(leafColour,dot(frond.rgb,vec3(.35,.5,.15))*vec3(1.5,1.16,.56),straw*(.45+.5*leafTone));
+        // Samphire and the like, on bare rock: fleshy, grey with salt.
+        leafColour=mix(leafColour,dot(frond.rgb,vec3(.3,.5,.2))*vec3(.78,.84,.6),.72*(1.-smoothstep(.2,.24,leafTone))*(1.-straw));
+        float inner=mix(.24,1.,smoothstep(.12,.9,leafDeep));`,
+  },
   ivy: {
     url: ivyURL,
     // What the lanterns of a street send into the air, as the blossom takes it.
@@ -307,7 +321,7 @@ const looks = {
         }`,
     shape: strand,
     colour: `float patchy=texture2D(noiseMap,leafP.xz*.09+leafP.y*.05).r;
-        vec3 leafColour=frond.rgb*(.62+.34*leafTone)*(coast>1.5?vec3(.62,.58,.5):vec3(1.))*mix(vec3(.6,.97,.86),vec3(.92,1.,.7),smoothstep(.45,.85,patchy));
+        vec3 leafColour=frond.rgb*(.62+.34*leafTone)*(coast>2.5?vec3(.62,.58,.5):vec3(1.))*mix(vec3(.6,.97,.86),vec3(.92,1.,.7),smoothstep(.45,.85,patchy));
         // Under the leaves that come over the edge it is darker.
         float inner=mix(.5,1.,smoothstep(.05,.5,leafDeep));`,
   },

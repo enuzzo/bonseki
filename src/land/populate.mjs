@@ -1,3 +1,5 @@
+import { crevices } from "../plants/crevices.mjs";
+import { layPack } from "../weather/snowpack.mjs";
 import { plate } from "./plate.mjs";
 import { floatingSites } from "../plants/watergarden.mjs";
 import { plantRibbons } from "../reef/eelgrass.mjs";
@@ -7,6 +9,10 @@ import { gardenShade } from "../plants/shade-trees.mjs";
 import { courtPacket } from "../buildings/courtyard.mjs";
 import { pathObstacles } from "../streets/ways.mjs";
 import { castStairs } from "../streets/stairs.mjs";
+import { castDrystone, terraces } from "../streets/drystone.mjs";
+import { castRailway, inMouth } from "../streets/railway.mjs";
+import { castSlipway } from "../streets/slipway.mjs";
+import { castQuays, deck } from "../streets/quay.mjs";
 import { frame } from "../streets/lot.mjs";
 import { reach } from "../buildings/coast-house.mjs";
 import { connections } from "../streets/crossing.mjs";
@@ -22,11 +28,13 @@ import { cliff } from "./cliff.mjs";
 import { clad } from "./cladding.mjs";
 import { inCave, lidOf } from "./cave.mjs";
 import { hillside } from "./bathymetry.mjs";
+import { boulders as quarried } from "./breakwater.mjs";
 import { rockOf } from "./lithology.mjs";
 import { curtains } from "../plants/curtains.mjs";
 import { growScrub } from "../plants/scrub.mjs";
 import { growJungle } from "../plants/jungle.mjs";
 import { hangingIvy } from "../streets/embankment.mjs";
+import { cultivate } from "../plants/vineyard.mjs";
 import { setOut } from "../props/props.mjs";
 import { loose, takenBy } from "../props/things.mjs";
 import { gardenLayout, growPalm } from "../plants/garden.mjs";
@@ -125,11 +133,21 @@ export function populate({
     ? (x, z, ...rest) => inCave(s, x, z) || foot.put(x, z, ...rest)
     : foot.put;
   const spill =
-    s.houses?.length || s.stairs?.length ? contactField(256, p) : null;
+    s.houses?.length ||
+    s.stairs?.length ||
+    s.quays?.length ||
+    s.railway ||
+    s.fields ||
+    s.slipway
+      ? contactField(256, p)
+      : null;
   const district = buildDistrict(
     s.houses,
     s.level,
-    surfaceAt,
+    // A door may open on a terrace made by hand.
+    s.quays?.length
+      ? (x, z) => max(surfaceAt(x, z), deck(s.quays, x, z))
+      : surfaceAt,
     shadeFoot,
     known,
     spill?.put,
@@ -139,6 +157,14 @@ export function populate({
     ),
   );
   district.push(...castStairs(s.stairs, surfaceAt, shadeFoot, known));
+  district.push(...castQuays(s.quays, known, shadeFoot));
+  district.push(...castRailway(s.railway, p, surfaceAt, known, shadeFoot));
+  district.push(
+    ...castSlipway(s.slipway, surfaceAt, s.level, known, shadeFoot),
+  );
+  const steps = terraces(s, p, surfaceAt, blocked);
+  district.push(...castDrystone(s, p, steps, known, shadeFoot));
+  const crops = cultivate(s, p, steps, surfaceAt, blocked, shadeFoot);
   const ways = connections(
     s,
     surfaceAt,
@@ -187,7 +213,9 @@ export function populate({
     const hill = Float32Array.from(grid, (y, k) => roof.top.get(k) ?? y);
     surfaceAt = gridSampler(hill, p);
   }
-  const rock = (rockOf(s)?.scan ? clad : cliff)(s, surfaceAt, blocked);
+  const rock = (rockOf(s)?.scan ? clad : cliff)(s, surfaceAt, blocked, (x, z) =>
+    inMouth(s.railway, x, z, 1.4),
+  );
   if (rock.mesh) surfaceAt = rock.stand;
   if (rock.tops) breakers(rock.tops, grid, terrain, s.level, p);
   for (const { x, z, wide } of rock.rubble ?? [])
@@ -638,6 +666,9 @@ export function populate({
     ...indoors(district, known),
     ...loose(s, floorAt, foot.put),
     ...(jungle?.trunks ?? []),
+    ...crevices(s),
+    ...crops,
+    ...quarried(s, p, surfaceAt, shadeFoot),
   ]);
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {
@@ -717,9 +748,11 @@ export function populate({
       ...(thresholds ? { thresholds } : {}),
     };
   });
+  const pack = layPack(s, surfaceAt);
   return {
     pads,
     bank,
+    pack: pack && { mesh: pack.mesh, field: pack.field, size: pack.size },
     ways,
     flowers,
     packets,
@@ -806,6 +839,7 @@ export function populationBuffers({
   glow,
   spill,
   cliff: rock,
+  pack,
 }) {
   const list = [
     ...bankBuffers(bank),
@@ -822,9 +856,14 @@ export function populationBuffers({
   if (lamps) list.push(lamps.buffer);
   if (rock)
     list.push(
-      ...Object.values(rock.mesh).map((a) => a.buffer),
+      ...Object.values(rock.mesh).flatMap((a) => a.buffer ?? []),
       rock.sink.buffer,
       rock.tops.buffer,
+    );
+  if (pack)
+    list.push(
+      pack.field.buffer,
+      ...Object.values(pack.mesh).map((a) => a.buffer),
     );
   if (clasts) list.push(clasts.buffer);
   const court = ways?.courtyard?.mesh;

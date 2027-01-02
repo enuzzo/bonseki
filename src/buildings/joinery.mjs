@@ -94,6 +94,13 @@ export const MAT = {
   slats: 84,
   // Sheet iron of a roof, painted once and rusting since.
   tin: 85,
+  // A village on the Ligurian coast: plaster, mortared stone, two roofs.
+  riviera: 86,
+  masonry: 87,
+  slates: 88,
+  pantile: 89,
+  // Painted boards of a wooden house in the north.
+  siding: 90,
 };
 const { cos, sin, hypot, PI } = Math;
 const cross = (a, b) => [

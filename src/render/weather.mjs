@@ -19,9 +19,16 @@ export function airOver(p, s, { golden, level }) {
   return [lost / (0.6 * across), tall, level, level + 3.2 * tall];
 }
 
-// How much of each panorama belongs to this light.
-export function skyline({ day, golden, cloud }) {
+// How much of each panorama belongs to this light. The dusk of a place that has a
+// blue hour takes its share from the night.
+export function skyline({ day, golden, cloud, blue = 0 }) {
   const dark = 1 - min(1, max(0, (day - 0.12) / 0.5));
   const warm = (1 - dark) * min(1, golden * 1.6);
-  return { day: 1 - dark - warm, gold: warm, night: dark, cloud };
+  return {
+    day: 1 - dark - warm,
+    gold: warm,
+    night: dark * (1 - blue),
+    dusk: dark * blue,
+    cloud,
+  };
 }

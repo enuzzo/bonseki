@@ -558,10 +558,10 @@ export function stone(u) {
  // Steep ground is the same rock as the blocks that stand on it: the same
  // photograph, seen from the side it faces instead of draped from above.
  float bare=smoothstep(.10,.34,slope);
- vec4 cleft=skinRound(coast>1.5?worldP*.8:worldP,landNormal,6);
+ vec4 cleft=skinRound(coast>2.5?worldP*.8:worldP,landNormal,6);
  stoneColor*=mix(vec3(1.),cleft.rgb,bare);
  detailHeight+=bare*1.5*cleft.a;
- if(coast>1.5){
+ if(coast>2.5){
    // A forest on lava: dark stone, and under the leaves damp litter and moss.
    // Nothing laid from above: on a wall it would run down like cloth.
    vec4 massive=skinRound(worldP.zxy*.21+.3,landNormal.zxy,6);
@@ -671,7 +671,7 @@ export function stone(u) {
    sand=mix(sand,wetFloor/(1.+pow(max(0.,in_.x)/(.5*denSize.y),2.)),inside);
  }
  diffuseColor.rgb=mix(sand,grass,sward);
- if(coast>.5&&coast<1.5){
+ if(coast>.5&&coast<2.5){
    // Between the rocks of a headland: thin brown earth and grit, mats of low
    // green and rusty leaves, and bare wet stone where the waves reach.
    vec4 crumbs=texture2D(gravelMap,mat2(.83,.41,-.41,.83)*q*.61+.03*vec2(a,b));
@@ -692,6 +692,21 @@ export function stone(u) {
    diffuseColor.rgb=mix(shoreRock,ground,smoothstep(.9,2.6,h+(a-.5)*1.6));
    detailHeight+=.02*crumbs.b+cover*(.03*c+.02*grains.g);
    sward*=.35*cover;
+   if(coast>1.5){
+     // A dry hill over the sea: short grass, straw in July, pale earth showing.
+     vec3 blade=mix(vec3(.034,.07,.018),vec3(.115,.16,.045),.45*c+.35*grains.b+.2*b);
+     blade=mix(blade,vec3(.3,.235,.085),smoothstep(.5,.72,broad.r+.25*(mats.r-.5)));
+     vec3 field=mix(earth*1.1,blade*(.55+.6*turf.g+.25*crumbs.r),smoothstep(.34,.56,mats.g+.3*(c-.5)+.1));
+     // A bank too steep to mow shows its earth and its stones.
+     field=mix(field,mix(earth*.8,stoneColor*.8,smoothstep(.3,.7,crumbs.r)),.75*smoothstep(.3,.55,slope+.2*(c-.5)));
+     diffuseColor.rgb=mix(diffuseColor.rgb,field,smoothstep(7.,11.,h+(a-.5)*2.));
+     // Under water: pale sand and broken shells, with dark meadows of seagrass.
+     vec3 shoal=mix(vec3(.26,.25,.18),vec3(.47,.44,.34),.4*b+.4*grains.g+.3*crumbs.r);
+     float weed=smoothstep(.52,.64,broad.g+.22*(mats.r-.5)+.1*(c-.5))*smoothstep(-2.2,-4.,h);
+     shoal=mix(shoal,vec3(.035,.085,.03)*(.5+grains.r),.85*weed);
+     shoal=mix(shoal,stoneColor*.7,smoothstep(.45,.75,slope));
+     diffuseColor.rgb=mix(shoal,diffuseColor.rgb,smoothstep(-1.1,-.2,h+.4*(a-.5)));
+   }
  }
  diffuseColor.rgb=mix(diffuseColor.rgb,paint.rgb*(.62+.38*b+.23*c),paint.a);
  // An oblique section through clasts and finer inclusions in the cliff.
@@ -910,7 +925,7 @@ const shared = `
 uniform sampler2D reflectedLand,hydroField,froth,rainMap;uniform float inspect,roughSea,speed,flowPhase,beach;uniform vec2 breeze;uniform float golden;
 uniform float shoalActive; uniform sampler2D shoalImage,shoalDepth;
 uniform sampler2D shore,travel,d0,d1,d2,s0,s1,s2,s3,opaque,zbuf;
-uniform vec3 eye,sun,light,sky,water,absorb;
+uniform vec3 eye,sun,light,sky,water,absorb,shallows;
 uniform float amber,beam,flux;
 uniform mat4 clipToGround;
 uniform vec2 res;
@@ -1365,10 +1380,17 @@ export function surface(uniforms, side) {
    sand*=mix(vec3(1.),incident,.35+.21*(1.-cloud)*day);
  }
  float lux=(.21+day*.79)*(1.-cloud*.49);
- vec3 col=mix(water*lux*(.61+.56*exp(-depth*.19)),sand*mix(vec3(.81,1.18,1.18),vec3(.96,1.,.96),amber),transmit);
+ // Over a pale shelf the same water is a brighter green than over the deep.
+ vec3 body=mix(shallows,water,smoothstep(.5,8.,depth));
+ vec3 col=mix(body*lux*(.61+.56*exp(-depth*.19)),sand*mix(vec3(.81,1.18,1.18),vec3(.96,1.,.96),amber),transmit);
  #ifdef WALL
  col=mix(col,water*lux*(.58+.18*n(q+pos.y)),1.-smoothstep(0.,6.,exitDistance));
  vec3 wall=water*lux*(.34+.44*exp(-max(.0,sea-pos.y)*.32))*(.8+.28*n(q*.5+pos.y*.17));
+ // Light comes down in shafts where the shallows are brighter than the deep.
+ float under=max(.0,sea-pos.y),across=dot(q,vec2(1.,-.35))+.42*under;
+ float shafts=.72+.5*smoothstep(.25,.85,n(vec2(across*.3,time*.05)))*(.6+.8*n(vec2(across*.9,7.+time*.08)));
+ vec3 gleam=max(shallows,water)-water;
+ wall+=(gleam+.5*water*min(1.,8.*gleam.g))*lux*.8*shafts*exp(-under*.28);
  col=mix(col,wall,smoothstep(6.,16.,path));
  col+=.11*lux*exp(-max(.0,sea-pos.y)*3.)*vec3(.48,.86,.92);
  #endif

@@ -1,6 +1,6 @@
 """Objects for src/props from a set modelled in Blender: a GLB and its atlas.
 
-    python tools/props.py <folder with set.glb, colour.png, normal.png, orm.png> <name> [metal] [without=a,b]
+    python tools/props.py <folder with set.glb, colour.png, normal.png, orm.png> <name> [side] [metal] [without=a,b]
 
 Writes src/props/<name>.bin (tenths of a millimetre, or as fine as the largest
 object allows, one shared atlas) and two pictures: colour, with the cut-out of
@@ -16,6 +16,7 @@ that did not stand up to the photographs, and wipes their part of the atlas.
 """
 
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -24,6 +25,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 folder, name = Path(sys.argv[1]), sys.argv[2]
+# A number is the side of the two pictures, when the atlas came larger.
+side = next((int(w) for w in sys.argv[3:] if w.isdigit()), None)
 out = Path(__file__).resolve().parent.parent / "src/props"
 blob = (folder / "set.glb").read_bytes()
 size = struct.unpack("<I", blob[12:16])[0]
@@ -38,10 +41,21 @@ def read(i):
     v = gltf["bufferViews"][a["bufferView"]]
     w, kind = WIDE[a["type"]], np.dtype(KIND[a["componentType"]])
     at = v.get("byteOffset", 0) + a.get("byteOffset", 0)
-    assert v.get("byteStride", w * kind.itemsize) == w * kind.itemsize
-    return np.frombuffer(data, kind, a["count"] * w, at).reshape(-1, w)
+    step = v.get("byteStride", w * kind.itemsize)
+    # Some exporters weave the attributes together: every row is then `step` bytes from the last.
+    return np.ndarray((a["count"], w), kind, data, at, (step, kind.itemsize)).copy()
 
 
+# panes.json beside the set: glass that the engine draws itself, with a room behind it.
+# {"of": [objects], "at": [x, y, width, height] of the glass in the atlas}.
+panes = folder / "panes.json"
+panes = json.loads(panes.read_text()) if panes.exists() else {"of": []}
+bare = set(panes["of"])
+for node in gltf["nodes"]:
+    # The light twin of balcony_long_a is called balcony_long_far_a.
+    drop = node["name"] in bare
+    node["name"] = re.sub(r"^(.+?)_far_(.+)_([a-z])$", r"\1_\2_far_\3", node["name"])
+    node["glazed"] = drop
 nodes = sorted((n for n in gltf["nodes"] if "mesh" in n), key=lambda n: n["name"])
 failed = next((a[8:].split(",") for a in sys.argv[3:] if a.startswith("without=")), [])
 assert set(failed) <= {n["name"] for n in nodes}, failed
@@ -57,6 +71,11 @@ for node in nodes:
     at = piece["attributes"]
     P, N, U = (read(at[k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0"))
     I = read(piece["indices"]).ravel()
+    if node["glazed"]:
+        x, y, w, h = np.array(panes["at"]) / 2048
+        glass = np.all((U > (x, y)) & (U < (x + w, y + h)), 1)
+        I = I.reshape(-1, 3)
+        I = I[~glass[I].all(1)].ravel()
     assert len(P) < 65536 and U.min() >= 0 and U.max() <= 1
     names.append(node["name"])
     sizes.append([len(P), len(I)])
@@ -98,6 +117,11 @@ def used(node, shape):
     return np.asarray(mask.filter(ImageFilter.MaxFilter(9))) > 0
 
 
+def fit(pixels):
+    image = Image.fromarray(pixels)
+    return image.resize((side, side), Image.LANCZOS) if side else image
+
+
 colour = np.array(Image.open(folder / "colour.png").convert("RGBA"), np.float32)
 normal = np.array(Image.open(folder / "normal.png").convert("RGB"))
 orm = np.array(Image.open(folder / "orm.png").convert("RGB"), np.float32)
@@ -121,7 +145,7 @@ if (folder / "tone.json").exists():
     grey = rgb @ np.float32([0.2126, 0.7152, 0.0722])[:, None]
     rgb = ((grey + (rgb - grey) * keep[..., :1]) * keep[..., 1:]).clip(0, 255)
 sheet = np.dstack([rgb, colour[..., 3]]) if cut else rgb
-Image.fromarray(sheet.round().astype("u1")).save(out / f"{name}-colour.webp", quality=88, method=6, exact=True)
+fit(sheet.round().astype("u1")).save(out / f"{name}-colour.webp", quality=88, method=6, exact=True)
 rough = orm[..., 1]
 if (folder / "emissive.png").exists():
     # What shines may be painted at a lower resolution than the rest.
@@ -137,5 +161,5 @@ relief = [normal[..., 0], normal[..., 1], rough.round().astype("u1")]
 if "metal" in sys.argv[3:]:
     relief.append((255 - orm[..., 2] / 2).round().astype("u1"))
 relief = np.dstack(relief)
-Image.fromarray(relief).save(out / f"{name}-relief.webp", quality=90, method=6, exact=True)
+fit(relief).save(out / f"{name}-relief.webp", quality=90, method=6, exact=True)
 print(name, len(names), "objects", sum(s[1] for s in sizes) // 3, "triangles")

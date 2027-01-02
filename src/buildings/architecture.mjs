@@ -6,6 +6,8 @@ import { lighthouse } from "./faro.mjs";
 import { mansion } from "./mansion.mjs";
 import { skyscraper } from "./skyscraper.mjs";
 import { coastHouse } from "./coast-house.mjs";
+import { riviera, surroundings } from "./riviera.mjs";
+import { talo } from "./talo.mjs";
 import { grade } from "./grades.mjs";
 import { sixMats } from "./six-mats.mjs";
 import { tileSheet } from "./kawara.mjs";
@@ -1466,6 +1468,14 @@ export function buildHome(h, site, gate = false) {
     coastHouse(g, h, site);
     return g.finish();
   }
+  if (h.style === 7) {
+    riviera(g, h, site);
+    return g.finish();
+  }
+  if (h.style === 8) {
+    talo(g, h);
+    return g.finish();
+  }
   substructure(g, h, site, k, gate);
   if (h.shop) storefront(g, h, k, site);
   [medieval, machiya, modern, lighthouse, mansion, skyscraper][h.style](
@@ -1487,8 +1497,11 @@ export function buildDistrict(
   gates,
 ) {
   const editions = shopEditions(houses ?? []);
-  return (houses ?? []).map((h) => {
-    const site = foundation(h, at, level, stage);
+  const sites = (houses ?? []).map((h) => foundation(h, at, level, stage));
+  const leaning = (houses ?? []).map((h, i) => ({ h, base: sites[i].base }));
+  return (houses ?? []).map((h, i) => {
+    const site = sites[i];
+    if (h.style === 7) site.around = surroundings(h, site.base, at, leaning);
     const gate = h.style === 1 && !!gates?.has(h.id);
     if (gate) porchSteps(site);
     footHouse(h, site, shadeFoot);
@@ -1523,6 +1536,7 @@ export function buildDistrict(
       site.piers,
       site.treads,
       site.dock,
+      site.around,
     ]);
     const mesh =
       known?.[id] === key ? null : grade(buildHome(decorated, site, gate));

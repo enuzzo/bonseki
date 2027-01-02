@@ -27,10 +27,13 @@ export function growScrub(s, height, barren, blocked, foot) {
   const amount = (s.growth ?? 74) / 100;
   if (!rockOf(s)?.scan || rockOf(s).jungle || !amount) return null;
   const p = plate(s),
+    { tufts = 1, lush } = rockOf(s),
+    // Rough country: low, with dry grass and bare earth showing through.
+    rough = lush && (s.fields?.share ?? 1) < 1,
     out = [],
     cell = 0.58,
     // Somebody waters what grows along a stair.
-    steps = onStairs(s.stairs);
+    steps = onStairs(s.stairs?.filter((t) => !t.stone));
   const nx = floor(p.width / cell),
     nz = floor(p.length / cell);
   for (let j = 0; j < nz; j++)
@@ -46,14 +49,19 @@ export function growScrub(s, height, barren, blocked, foot) {
         ez = (height(x, z + 0.4) - height(x, z - 0.4)) / 0.8,
         steep = hypot(ex, ez);
       const kept = steps(x, z, 2.4);
-      if (steep > (kept ? 4 : 1.7)) continue;
+      // Between upright beds plants climb where no hill would hold them.
+      if (steep > (kept ? 4 : tufts > 1 && rise > 6 ? 3.4 : 1.7)) continue;
       const wide = groundNoise(0.11 * x, 0.11 * z, s.seed + 31),
         near = groundNoise(0.37 * x, 0.37 * z, s.seed + 57),
         kin = groundNoise(0.17 * x + 40, 0.17 * z, s.seed + 83);
       const cracked = barren(x, z);
       // Salt wind keeps the plants of the brink low.
-      const shelter = min(1, max(0.42, rise / 15));
-      const cover = 0.42 + 0.34 * amount + 0.42 * wide + 0.3 * near;
+      const shelter = rough ? 1.02 : lush ? 1.25 : min(1, max(0.42, rise / 15));
+      const cover =
+        (rough ? 0.3 : lush ? 0.58 : 0.42) +
+        0.34 * amount +
+        0.42 * wide +
+        0.3 * near;
       let kind,
         scale = 0.62 + 0.62 * rand(5) ** 1.6;
       if (kept && rand(4) < 0.4 * amount) {
@@ -61,13 +69,15 @@ export function growScrub(s, height, barren, blocked, foot) {
         scale *= 0.8;
       } else if (cracked) {
         // On the rock plants keep to the ledges that hold some earth, together.
-        const ledge = steep < 0.95 && near + 0.6 * wide > 0.04;
-        if (rand(4) > (ledge ? 0.5 : 0.05) * amount) continue;
+        const ledge =
+          steep < (tufts > 1 ? 1.5 : 0.95) &&
+          near + 0.6 * wide > (tufts > 1 ? -0.25 : 0.04);
+        if (rand(4) > (ledge ? 0.5 : 0.05) * amount * tufts) continue;
         kind = [4, 5, 6, 5, 3, 1, 5, 0][floor(8 * rand(6))];
         scale *= ledge ? 0.78 : 0.6;
       } else if (rand(4) > cover) {
         if (rand(7) > 0.62) continue;
-        kind = rand(8) < 0.94 ? 6 : 7;
+        kind = rand(8) < (rough ? 0.99 : 0.94) ? 6 : 7;
       } else {
         const t = kin + 0.42 * (rand(6) - 0.5);
         kind =
@@ -82,7 +92,7 @@ export function growScrub(s, height, barren, blocked, foot) {
                   : t < 0.42
                     ? 3
                     : 2;
-        if (rand(9) < 0.045) kind = 7;
+        if (rand(9) < (rough ? 0.012 : 0.045)) kind = 7;
         else if (rand(9) > 0.88) kind = 6;
       }
       scale *= kept ? 1 : shelter;
@@ -100,7 +110,8 @@ export function growScrub(s, height, barren, blocked, foot) {
         h * scale * (0.85 + 0.3 * rand(12)),
         -min(0.7, max(-0.7, 0.45 * ex)) + 0.1 * cos(turn),
         -min(0.7, max(-0.7, 0.45 * ez)) + 0.1 * sin(turn),
-        kind + 0.999 * rand(13),
+        // What lives on bare rock is grey with salt: the dark end of the shades.
+        kind + (cracked && lush ? 0.2 : 0.999) * rand(13),
       );
       if (kind !== 6) foot(x, z, 0.12 + 0.75 * wideness, 0.62);
     }

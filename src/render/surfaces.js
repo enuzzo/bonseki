@@ -1,4 +1,4 @@
-// Twenty-eight photographed surfaces that every built thing and every rock can wear.
+// Forty photographed surfaces that every built thing and every rock can wear.
 // They say how a point differs from its surroundings, not what colour it is:
 // a green wall and a pink one share one plaster. Some are scans from Poly Haven
 // (CC0). Made by tools/surfaces.py.
@@ -6,7 +6,8 @@ import * as T from "three";
 import colourURL from "./surfaces/colour.webp";
 import reliefURL from "./surfaces/relief.webp";
 
-const LAYERS = 28;
+// The last two are empty.
+const LAYERS = 42;
 function stack(data, side) {
   const t = new T.DataArrayTexture(data, side, side, LAYERS);
   t.colorSpace = T.SRGBColorSpace;
@@ -22,9 +23,9 @@ async function pixels(url, side) {
   const im = new Image();
   im.src = url;
   await im.decode();
-  // Two columns, read downwards. One square at a time: a canvas has limits.
-  const rows = Math.ceil(LAYERS / 2),
-    size = im.naturalWidth / 2;
+  // Three columns, read downwards. One square at a time: a canvas has limits.
+  const rows = Math.ceil(LAYERS / 3),
+    size = im.naturalWidth / 3;
   const out = new Uint8Array(side * side * 4 * LAYERS);
   const c = document.createElement("canvas");
   c.width = c.height = side;
@@ -80,23 +81,33 @@ export function surfaces(arrived) {
 // 19 pavement slabs, six by six, 20 worn floorboards, 21 terrazzo, 22 small
 // rounded tiles, 23 the slats of a rolling shutter, 24 worn road paint, whose
 // alpha says where the coat is whole, 25 cracks and trenches of an old street,
-// 26 rust on sheet iron, 27 a coarser asphalt. From 15 on the pattern has a
-// step of its own and is never mixed with itself.
+// 26 rust on sheet iron, 27 a coarser asphalt, 28 painted plaster worn by the sun,
+// 29 stone in mortar, 30 a roof of slates, 31 one of red tiles, 32 plaster that
+// comes off, 33 stones that come through it, 34 and 35 the whole front of a house,
+// sound and poor, where alpha says what has lost its paint, 36 snow as it fell, 37 broken
+// snow, 38 asphalt with snow in its pores, 39 painted boards. From 15 on the pattern
+// has a step of its own and most are never mixed with themselves.
 export const skin = `
 #ifndef SKIN
 #define SKIN
 uniform highp sampler2DArray skins;
 uniform float skinned;
 // Metres that one square covers, and how deep its relief goes.
-const float skinSpan[28]=float[28](1.6,1.2,1.,.6,1.,1.5,1.2,.8,2.1,1.8,.74,1.1,4.6,3.,1.8,1.82,2.7,.95,1.13,1.8,1.2,2.,1.3,2.,1.,3.,1.6,2.);
-const float skinDeep[28]=float[28](.0045,.0035,.0045,.0025,.0018,.0035,.011,.0009,.014,.008,.006,.007,0.,0.,.006,.016,.02,.005,.005,.007,.003,.0012,.005,.014,0.,.004,.0012,.002);
+const float skinSpan[42]=float[42](1.6,1.2,1.,.6,1.,1.5,1.2,.8,2.1,1.8,.74,1.1,4.6,3.,1.8,1.82,2.7,.95,1.13,1.8,1.2,2.,1.3,2.,1.,3.,1.6,2.,2.3,2.4,2.4,2.5,1.5,2.3,10.,10.,2.,2.,2.,1.57,1.,1.);
+const float skinDeep[42]=float[42](.0045,.0035,.0045,.0025,.0018,.0035,.011,.0009,.014,.008,.006,.007,0.,0.,.006,.016,.02,.005,.005,.007,.003,.0012,.005,.014,0.,.004,.0012,.002,.004,.03,.014,.045,.016,.03,0.,0.,.03,.05,.006,.016,0.,0.);
 // Two different places of the same photograph, taking turns along a slow
 // drift, so that no stain comes back every metre and a half.
 vec4 skinRead(vec2 uv,float layer,float drift,vec2 dx,vec2 dy){
-  if(layer>14.5&&(layer<23.5||abs(layer-25.)<.5))return textureGrad(skins,vec3(uv,layer),dx,dy);
+  if(layer>14.5&&(layer<23.5||abs(layer-25.)<.5||(layer>29.5&&layer!=32.&&(layer<35.5||layer>38.5))))return textureGrad(skins,vec3(uv,layer),dx,dy);
   float k=drift*7.,i=floor(k),f=smoothstep(.3,.7,k-i);
   vec4 a=textureGrad(skins,vec3(uv+fract(vec2(.7548,.5698)*i),layer),dx,dy);
   vec4 b=textureGrad(skins,vec3(uv+fract(vec2(.7548,.5698)*(i+1.)),layer),dx,dy);
+  if(layer==29.){
+    // Rubble stones stay whole where two parts of the picture meet, and the
+    // one pale stone of the sample does not come back every three metres.
+    f=smoothstep(.46,.54,k-i+.6*(b.a-a.a));
+    a.rgb=min(a.rgb,vec3(.6)); b.rgb=min(b.rgb,vec3(.6));
+  }
   return mix(a,b,f);
 }
 // A picture that hangs from the top of a wall.
@@ -109,6 +120,13 @@ vec4 hung(vec2 uv,float layer){
   vec4 two=textureGrad(skins,vec3(uv.x*b.x+b.y,uv.y,layer),dx*vec2(b.x,1.),dy*vec2(b.x,1.));
   vec4 t=mix(one,two,f);
   return mix(vec4(1.),vec4(t.rgb*2.,2.*t.a),skinned);
+}
+// The front of a whole house, its foot on the lower edge of the picture. Both
+// ways it is mirrored where it ends, so it has no seam.
+vec4 fronted(vec2 at,float layer){
+  vec2 uv=at/10.,dx=dFdx(uv),dy=dFdy(uv);
+  uv=abs(mod(uv+1.,2.)-1.);
+  return mix(vec4(.5,.5,.5,0.),textureGrad(skins,vec3(uv.x,1.-uv.y,layer),dx,dy),skinned);
 }
 // x in metres along the wall, y from the coping (0) to the water (1).
 vec4 stains(vec2 at){return hung(vec2(at.x/4.6,clamp(at.y*.86,.004,.996)),12.);}

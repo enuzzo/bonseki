@@ -64,6 +64,8 @@ export const initial = {
   figure: 74,
   islands: 2,
   landform: 0,
+  // How far a landform that has its own metres stands from the middle of the plate.
+  offset: 0,
   rockiness: 64,
   // Which rock the steep ground is made of (src/land/lithology.mjs); 0 is the
   // ground of the first releases, with blocks dropped on it.
@@ -92,6 +94,19 @@ export const initial = {
   smokes: [],
   // Circles without trees in a forest: [x, z, radius].
   glades: [],
+  // A railway between two tunnels, see src/streets/railway.mjs.
+  railway: null,
+  fields: null,
+  // Blocks heaped in the sea, see src/land/breakwater.mjs.
+  breakwater: null,
+  // Snow with its thickness, see src/weather/snowpack.mjs.
+  snowpack: null,
+  schools: [],
+  // Where boats are pulled out of the water, see src/streets/slipway.mjs.
+  slipway: null,
+  // Places levelled by hand: lanes, terraces, belvederes, see
+  // src/streets/quay.mjs.
+  quays: [],
   // What stands parked in the streets, see src/streets/vehicles.mjs.
   parked: [],
   // Who is out in the streets, see src/people/people.mjs.

@@ -127,7 +127,8 @@ export function paintPlot(
   if (k === 9) return patch(mark, at, level, add, excluded);
   if (k <= 4 || k === blackPine) {
     growTrees(
-      [createTree(treeKind(k), x, y, z, id, size)],
+      // A black pine this tall is an old one.
+      [createTree(treeKind(k), x, y, z, id, size, size > 1.6)],
       add,
       shadeFoot,
       stance,

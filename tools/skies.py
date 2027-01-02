@@ -14,9 +14,33 @@ from PIL import Image, ImageFilter
 
 W, H, SEAM = 1536, 768, 220
 # Clouds that are read as clouds keep their edges.
-SHARP = {"sunset", "sea", "moonlit"}
+SHARP = {"sunset", "sea", "moonlit", "summer", "forest", "woods"}
 # The meadow would lend its green to everything in front of it.
 COLOUR = {"meadow": 0.62, "lake": 0.9}
+# Codex draws a forest as a wide lens sees it, its horizon too low and its trees
+# far too large for a full turn. Where the horizon stands in the picture, from the
+# top: it goes to half height, the trees shrink to a quarter, and the turn holds
+# the picture four times, every other one mirrored.
+LOW = {"forest": 0.592, "woods": 0.589}
+
+
+def levelled(a, low):
+    # Any glow in the sky would come four times: take the slow changes out.
+    n = W // 5 | 1
+    wide = np.pad(a, ((0, 0), (n // 2 + 1, n // 2), (0, 0)), "wrap").cumsum(1)
+    slow = (wide[:, n:] - wide[:, :-n]) / n
+    a = a * a.mean(1, keepdims=True) / slow
+    h, w = 1024, 512
+    e = (np.arange(h) + 0.5) / h * 2 - 1
+    up = -np.sign(e) * (1 - (1 - np.abs(e)) ** 4)
+    row = np.where(up > 0, low * (1 - up), low - (1 - low) * up) * H - 0.5
+    row = row.clip(0, H - 1.001)
+    k = row.astype(int)
+    t = (row - k).astype(np.float32)[:, None, None]
+    a = (a[k] * (1 - t) + a[k + 1] * t).reshape(h, w, W // w, 3).mean(2)
+    return np.concatenate([a, a[:, ::-1]] * 2, 1)
+
+
 out = Path(__file__).resolve().parent.parent / "src/render/skies"
 out.mkdir(exist_ok=True)
 folder = Path(sys.argv[1])
@@ -44,6 +68,8 @@ for pair in sys.argv[2:]:
     t = t * t * (3 - 2 * t)
     body = a[:, :W].copy()
     body[:, :SEAM] = a[:, W:] * (1 - t) + body[:, :SEAM] * t
+    if name in LOW:
+        body = levelled(body, LOW[name])
     # Lossless: a few of these pixels fill the screen, and a lossy file shows its
     # squares there. The shader smooths between them, and the film adds the grain.
     Image.fromarray((body + 0.5).clip(0, 255).astype(np.uint8)).save(
