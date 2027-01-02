@@ -52,6 +52,9 @@ their names into its boulders, and it has no frogs. Study, mockups, recipes and 
   (`faces`) stand wherever a camera looks straight at a wall.
 - `tools/haven.py` makes a set out of finished Poly Haven models; `laid` puts photographs of ours on the empty part of its atlas, and a
   shader lays them in metres: the bottom of the ship tells how far the cleaning has come (`hullGLSL` in `props.js`).
+- Whoever comes near finds the names cut in a boulder, a chest half dug out (`pit` in `src/land/bay.mjs` lowers the ground under it), a
+  letter in a bottle, a card game. Its crabs, turtle and macaw stood up to the photographs; the sea birds looked like toys and stayed out
+  (`without` in `tools/props.py`).
 - Things out of doors are rows of `things` in a place (`src/props/things.mjs`); `caves`, `cascades`, `smokes` and `glades` are its other fields.
   Sound reads the same rows, so a thing that moves takes its voice along.
 

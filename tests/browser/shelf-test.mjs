@@ -248,7 +248,7 @@ try {
       if (width === 320 || width === 740) await shot("luoghi-" + width);
     }
     await page.setViewportSize({ width: 390, height: 778 });
-    await go(() => name("Punta Corallo").tap());
+    await go(() => name("L'isola dei pirati").tap());
     await title.tap();
     await sheet.waitFor();
     await name("Salva una copia").tap();

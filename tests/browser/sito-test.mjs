@@ -303,7 +303,7 @@ try {
       assert.deepEqual(bad, []);
       console.log(
         photos.length,
-        "anteprime e passaggio con tocco a Punta Corallo",
+        "anteprime e passaggio con tocco all'isola dei pirati",
       );
     } finally {
       await p.close();
