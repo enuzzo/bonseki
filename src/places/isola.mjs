@@ -40,7 +40,7 @@ export const isola = () => ({
   // [recipe, x, z, height over the floor, size]: the supper, and the pitch for her hull.
   smokes: [
     ["campfire", 7.1, -3.4, 0.3, 0.8],
-    ["hearth", -2.6, -2.2, 0.85, 0.7],
+    ["hearth", -4.5, -3, 0.85, 0.7],
   ],
   sunTurn: 130,
   sunLift: 8,
@@ -90,8 +90,8 @@ export const isola = () => ({
     ["scaffold", -15.4, 1.3, 2, -0.1],
     ["log_a", -5.6, -0.9, 80, -0.03],
     ["log_b", -4.9, -1.5, 62],
-    ["tarpot", -2.6, -2.2, 30],
-    ["faggots", -3.9, -3.1, 110],
+    ["tarpot", -4.5, -3, 30],
+    ["faggots", -4.1, -4.2, 110],
     ["tackle", -1.2, -3.4, 200],
     ["coil_a", -2.3, -4.2, 0],
     ["coil_b", 0.1, -2.4, 50],
