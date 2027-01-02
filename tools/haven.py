@@ -13,6 +13,12 @@ which things to take from it, how light each must be and how it stands:
                          "skin": "part of a material's name", "crown": [leaves, 20],
                          "far": {"light_name": 900}}}}
 
+`without` takes loose parts away: those that lie whole within a distance of a line, each
+[[x, y, z], [x, y, z], metres] in the axes of Blender and the size of the original.
+`swell` thickens what wears a material, {"rigging": 0.012}: a rope thinner than a pixel
+comes and goes in the picture.
+`glow`, beside "things", lights the dark panes of a lantern from behind: {"material": 0.16}
+says under which brightness its picture is glass. They go into emissive.png as well.
 `skin` keeps what wears one material: the wood of a tree without its million leaves.
 `crown` says where those leaves were, as so many balls of them, in crowns.json.
 `far` adds a lighter copy of the same thing, for when the camera is away.
@@ -100,6 +106,68 @@ def thinner(o, keep):
     bpy.ops.object.modifier_apply(modifier=thin.name)
 
 
+def parts(mesh):
+    """The loose parts of a mesh, as lists of vertices. Both sides of a seam count as one."""
+    import bmesh
+
+    b = bmesh.new()
+    b.from_mesh(mesh)
+    b.verts.ensure_lookup_table()
+    near = {}
+    for v in b.verts:
+        near.setdefault(tuple(round(c, 4) for c in v.co), []).append(v)
+    seen = [False] * len(b.verts)
+    for start in b.verts:
+        if seen[start.index]:
+            continue
+        seen[start.index] = True
+        todo, mine = [start], []
+        while todo:
+            v = todo.pop()
+            mine.append(v.index)
+            around = [e.other_vert(v) for e in v.link_edges] + near[tuple(round(c, 4) for c in v.co)]
+            for w in around:
+                if not seen[w.index]:
+                    seen[w.index] = True
+                    todo.append(w)
+        yield mine
+    b.free()
+
+
+def without(mesh, lines):
+    import bmesh
+    from mathutils import Vector
+    from mathutils.geometry import intersect_point_line
+
+    def near(p, a, c, reach):
+        q, t = intersect_point_line(p, a, c)
+        return (p - (a if t < 0 else c if t > 1 else q)).length < reach
+
+    lines = [(Vector(a), Vector(c), r) for a, c, r in lines]
+    gone = set()
+    for part in parts(mesh):
+        if any(all(near(mesh.vertices[i].co, *line) for i in part) for line in lines):
+            gone.update(part)
+    b = bmesh.new()
+    b.from_mesh(mesh)
+    bmesh.ops.delete(b, geom=[v for v in b.verts if v.index in gone], context="VERTS")
+    b.to_mesh(mesh)
+    b.free()
+
+
+def swell(mesh, by):
+    from mathutils import Vector
+
+    push = {}
+    key = lambda v: tuple(round(c, 4) for c in v.co)
+    for p in mesh.polygons:
+        for i in p.vertices:
+            push.setdefault(key(mesh.vertices[i]), Vector()).__iadd__(p.normal * p.area)
+    moves = [push.get(key(v), Vector()).normalized() * by for v in mesh.vertices]
+    for v, m in zip(mesh.vertices, moves):
+        v.co += m
+
+
 def models(root, recipe, out):
     import bpy
     from mathutils import Euler, Matrix, Vector
@@ -130,6 +198,11 @@ def models(root, recipe, out):
             if "skin" in t:
                 o.data = only(o.data, [k for k, m in enumerate(o.data.materials) if re.search(t["skin"], label(m))])
             o.data.transform(o.matrix_world)
+            if "without" in t:
+                without(o.data, t["without"])
+            for wears, by in t.get("swell", {}).items():
+                if re.search(wears, label(o.data.materials[0])):
+                    swell(o.data, by)
             o.parent = None
             o.matrix_world = Matrix()
             for m in o.data.materials:
@@ -209,6 +282,24 @@ def models(root, recipe, out):
         (out / "crowns.json").write_text(json.dumps(crowns))
 
 
+def lit(picture, under):
+    """A flame behind dirty glass: hot in the middle of a pane, amber towards its soot."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+
+    grey = np.asarray(picture.convert("L"), np.float32) / 255
+    pane = np.clip((under - grey) / (0.4 * under), 0, 1)
+    wide = Image.fromarray((pane * 255).astype("u1"))
+    deep = np.asarray(wide.filter(ImageFilter.GaussianBlur(picture.width * 0.055)), np.float32) / 255
+    heat = np.clip((deep - 0.45) / 0.5, 0, 1)[..., None] ** 1.6
+    amber, flame = np.float32([196, 82, 18]), np.float32([255, 214, 138])
+    dirt = (1 - 1.4 * grey)[..., None]
+    shine = (amber + (flame - amber) * heat) * dirt
+    k = np.clip(pane * 1.5, 0, 1)[..., None]
+    own = np.asarray(picture.convert("RGB"), np.float32)
+    return Image.fromarray((own + (shine - own) * k).clip(0, 255).astype("u1")), Image.fromarray(((pane > 0.5) * 255).astype("u1"))
+
+
 def atlas(root, recipe, out):
     import numpy as np
     from PIL import Image
@@ -220,6 +311,9 @@ def atlas(root, recipe, out):
         "normal": Image.new("RGB", (side, side), (128, 128, 255)),
         "orm": Image.new("RGB", (side, side), (255, 220, 0)),
     }
+    glows = recipe.get("glow", {})
+    if glows:
+        sheets["emissive"] = Image.new("RGB", (side, side))
     wanted = {t["from"] for t in recipe["things"].values()}
     for gltf in (p for a in sorted(wanted) for p in sorted((root / a).glob("*.gltf"))[:1]):
         g = json.loads(gltf.read_text())
@@ -233,6 +327,9 @@ def atlas(root, recipe, out):
             colour = Image.open(where(pbr["baseColorTexture"]))
             cut = colour.getchannel("A") if "A" in colour.getbands() else None
             colour = size(colour.convert("RGB")).convert("RGBA")
+            if m["name"] in glows:
+                colour, pane = lit(colour, glows[m["name"]])
+                sheets["emissive"].paste(pane, (x, y))
             if cut:
                 colour.putalpha(size(cut))
             sheets["colour"].paste(colour, (x, y))

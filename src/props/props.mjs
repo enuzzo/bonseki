@@ -1,6 +1,6 @@
 // Objects modelled one by one and set down by hand: what is in a set, how its
 // file is read, and where each thing stands. tools/props.py makes the files.
-import { lamps } from "./lamplight.mjs";
+import { burning, lamps } from "./lamplight.mjs";
 import { frame } from "../streets/lot.mjs";
 import { onStairs, pieces } from "../streets/stairs.mjs";
 import { hashCell } from "../land/landform.mjs";
@@ -232,7 +232,6 @@ export const sets = {
     "barrel_a",
     "barrel_b",
     "barrel_wine",
-    "brass_lantern",
     "bucket_a",
     "bucket_b",
     "cannon",
@@ -455,7 +454,12 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
     long = 1,
   ) => out.push(kindOf.get(name), x, y, z, turn, scale, ex, ez, chance, long);
   // What the streets have already found a place for.
-  for (const thing of standing) put(...thing);
+  for (const thing of standing) {
+    put(...thing);
+    const [name, x, y, z, , scale = 1] = thing,
+      fire = burning[name];
+    if (fire) light.put(fire[0], x, y + fire[1] * scale, z, fire[2]);
+  }
   for (const { h, y } of district) {
     if (h.stair || h.style !== 6) continue;
     const { world } = frame(h),

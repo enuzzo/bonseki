@@ -206,6 +206,9 @@ const files = {
     shapes: new URL("./pirates.bin", import.meta.url),
     colour: piratesColour,
     relief: piratesRelief,
+    lamps: "1.5",
+    glow: "1.,.86,.66",
+    always: true,
   },
 };
 
@@ -259,6 +262,8 @@ export function showProps(scene, un, dress, repaint) {
         tired: mark,
         glow = "1.,.8,.55",
         mirror,
+        // Lit at every hour.
+        always,
         cut = leaves,
         // How far above a white wall a lit lamp stands: a bare bulb burns out on
         // film, paper keeps its ribs and a printed pane its colours.
@@ -390,9 +395,10 @@ export function showProps(scene, un, dress, repaint) {
               totalEmissiveRadiance+=skin*flux*gleam(way,towards,normalize(from+vec3(0.,1e-3,0.)),max(.16,roughnessFactor),agree,.04)
                 *rooms*paperLit*(1.-smoothstep(.05,.84,naturalLight))*(1.-smoothstep(cells-1.5,cells,h));
             }
-            // The glass and the paper of a lamp, lit from inside.
-            ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(${glow})*smoothstep(.965,.99,fine.b)*min(paperLit,1.)*rooms*(1.-smoothstep(.05,.84,naturalLight))*${blaze.toFixed(2)};
-          }`,
+          }
+          // The glass and the paper of a lamp, lit from inside.
+          ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(${glow})*smoothstep(.965,.99,fine.b)*${always ? "1." : "(naturalLight<.84&&rooms>0.?min(paperLit,1.)*rooms*(1.-smoothstep(.05,.84,naturalLight)):0.)"}*${blaze.toFixed(2)};
+          `,
           );
     };
     dress(m);
