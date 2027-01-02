@@ -182,10 +182,12 @@ export function rockFace(scene, un, bed, dress, repaint) {
         if (mesh) mesh.visible = false;
         return;
       }
-      const kind = rock.mesh.uv ? "scanned" : "modelled";
+      const kind = rock.mesh.uv ? rock.scan : "modelled";
       if (!worn[kind])
         dress(
-          (worn[kind] = (rock.mesh.uv ? scannedRock : granite)(un, repaint)),
+          (worn[kind] = rock.mesh.uv
+            ? scannedRock(un, repaint, kind)
+            : granite(un)),
         );
       if (!mesh) {
         mesh = new T.Mesh(new T.BufferGeometry(), worn[kind]);

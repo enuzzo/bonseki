@@ -1,7 +1,11 @@
 import { reliefAt, groundNoise } from "./landform.mjs";
 import { cutting } from "../streets/stairs.mjs";
+import { bored } from "./cave.mjs";
 const { sin, cos, hypot, min, max, exp } = Math;
-export function elevation(s, x, z) {
+export const elevation = (s, x, z) =>
+  s.caves?.length ? bored(s, x, z, hillside(s, x, z)) : hillside(s, x, z);
+// The same ground before any cave was cut into it.
+export function hillside(s, x, z) {
   const k = s.seed * 1.35;
   const rock =
     sin(0.61 * x + k) * sin(0.83 * z) +

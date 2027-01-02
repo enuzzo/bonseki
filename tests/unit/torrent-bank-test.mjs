@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { forra } from "../../src/places/forra.mjs";
+import { forra } from "../support/forra.mjs";
 import { elevation } from "../../src/land/bathymetry.mjs";
 import { cascadeField } from "../../src/water/cascades.mjs";
 import { treeStart, treeForms } from "../../src/plants/arboretum.mjs";

@@ -1,10 +1,11 @@
 // Objects modelled one by one and set down by hand: what is in a set, how its
 // file is read, and where each thing stands. tools/props.py makes the files.
-import { lamps } from "./lamplight.mjs";
+import { burning, lamps } from "./lamplight.mjs";
 import { frame } from "../streets/lot.mjs";
 import { onStairs, pieces } from "../streets/stairs.mjs";
 import { hashCell } from "../land/landform.mjs";
 import { plate } from "../land/plate.mjs";
+import { inCave } from "../land/cave.mjs";
 import { rockOf } from "../land/lithology.mjs";
 import { belongings, reach } from "../buildings/coast-house.mjs";
 const { PI, atan2, floor, hypot, max } = Math;
@@ -114,6 +115,19 @@ export const sets = {
     "noren_yoichi",
     "shutter",
   ],
+  // For who comes near the pirates: names cut in the rock, a hole in the sand.
+  finds: [
+    "boots",
+    "cards",
+    "carved_a",
+    "carved_b",
+    "dig",
+    "letter",
+    "map_scrap",
+    "spade",
+  ],
+  // The land crabs and the turtle of the island, and a macaw that came by ship.
+  beasts: ["crab_a", "crab_b", "crab_c", "macaw", "turtle"],
   // The three signs of a dairy that wears the studio's emblem.
   dairy: ["milk_lamp", "milk_plate", "milk_round"],
   fascias: [
@@ -314,6 +328,84 @@ export const sets = {
     "trough_corten_b",
     "trough_corten_c",
   ],
+  ship: ["ship", "ship_far", "ship_sails"],
+  jungle: [
+    "aroid",
+    "bole_a",
+    "bole_b",
+    "bole_c",
+    "bole_far_a",
+    "bole_far_b",
+    "bole_far_c",
+    "fern_a",
+    "fern_b",
+  ],
+  // A crew at work on her hull, and the camp they live in meanwhile.
+  careen: [
+    "longboat",
+    "longboat_far",
+    "oars",
+    "prop_a",
+    "prop_b",
+    "prop_c",
+    "log_a",
+    "log_b",
+    "tackle",
+    "coil_a",
+    "coil_b",
+    "anchor",
+    "tarpot",
+    "faggots",
+    "scaffold",
+    "stake",
+  ],
+  camp: [
+    "awning_a",
+    "awning_b",
+    "tent_a",
+    "hammock_a",
+    "line",
+    "table",
+    "bench_a",
+    "bench_b",
+    "hearth",
+    "kettle",
+    "sacks_a",
+    "sacks_b",
+    "bottles",
+    "hoard",
+    "candles",
+    "flag",
+  ],
+  pirates: [
+    "barrel_a",
+    "barrel_b",
+    "barrel_wine",
+    "bucket_a",
+    "bucket_b",
+    "cannon",
+    "cannonball",
+    "chest",
+    "compass",
+    "conch",
+    "crate",
+    "driftwood",
+    "hand_lantern",
+    "ladder_short",
+    "mossrock_a",
+    "mossrock_b",
+    "mossrock_c",
+    "mossrock_d",
+    "mossrock_e",
+    "pier_a",
+    "pier_b",
+    "pier_c",
+    "planks",
+    "poles",
+    "roots",
+    "sabre",
+    "stool",
+  ],
 };
 const order = Object.entries(sets).flatMap(([set, names]) =>
   names.map((name) => ({ set, name })),
@@ -323,7 +415,15 @@ export const thing = (k) => order[k];
 // Some things have a lighter twin, for a camera that stands farther than NEAR.
 export const NEAR = 12;
 // A large thing, of which there is one, keeps its detail for longer.
-const nearer = { taxi: 30, scooter: 16, moped: 16, covered: 13, handcart: 13 };
+const nearer = {
+  taxi: 30,
+  scooter: 16,
+  moped: 16,
+  covered: 13,
+  handcart: 13,
+  ship: 34,
+  longboat: 26,
+};
 export const nearOf = (name) => nearer[name] ?? NEAR;
 // Small things of the shelves and of the gaps between two houses: from farther
 // than this many metres they are a few dark pixels, and are not drawn at all.
@@ -522,7 +622,13 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
       ...(lamp.length ? lamp : DARK),
     );
   // What the streets have already found a place for.
-  for (const thing of standing) put(...thing);
+  for (const thing of standing) {
+    put(...thing);
+    const [name, x, y, z, , scale = 1] = thing,
+      fire = burning[name];
+    if (fire)
+      light.put(fire[0], x, y + fire[1] * scale, z, fire[2], !inCave(s, x, z));
+  }
   for (const { h, y } of district) {
     if (h.stair || h.style !== 6) continue;
     const { world } = frame(h),

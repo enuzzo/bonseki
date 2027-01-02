@@ -225,7 +225,7 @@ export async function openLibrary() {
   const showcase =
     onPages &&
     !["acqua", "luogo", "progetto", "scatto"].some((key) => q.has(key));
-  const study = findPlace(showcase ? "corallo" : q.get("luogo"));
+  const study = findPlace(showcase ? "isola" : q.get("luogo"));
   const id = q.get("progetto");
   const proof = q.get("scatto") === "caraibi";
   if (id && !/^[a-f0-9]{24}$/.test(id))

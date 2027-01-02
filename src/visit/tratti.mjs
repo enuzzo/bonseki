@@ -4,6 +4,7 @@ import { Matrix4, MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { plate } from "../land/plate.mjs";
 import { elevation } from "../land/bathymetry.mjs";
 import { cascadeField } from "../water/cascades.mjs";
+import { silhouette } from "../water/plunge.mjs";
 import { appendCurtain, falling } from "../water/overfall.mjs";
 import { populate } from "../land/populate.mjs";
 import { angleAt, near, far } from "../render/optics.mjs";
@@ -421,6 +422,15 @@ function sheetFor({ pose, state: s }) {
     solid(
       sheet.vertices,
       sheet.indices,
+      new Matrix4().makeTranslation(0, s.level, 0),
+      detail + 1,
+    );
+  }
+  for (const row of s.cascades ?? []) {
+    const { points, indices } = silhouette(row);
+    solid(
+      points,
+      indices,
       new Matrix4().makeTranslation(0, s.level, 0),
       detail + 1,
     );

@@ -1,7 +1,10 @@
-// Places the visit no longer shows: Via Sakura took over from two of them, and
+// Places the visit no longer shows: Via Sakura took over from two of them, the
+// pirates' island from Punta Corallo and the gorge (forra.mjs, beside this), and
 // the house on the lake moved to the cliffs of Big Sur (scogliera.mjs). Their
 // recipes stay here because the primitives were proved on them, and because
 // people may have saved projects that began there.
+import { crisp } from "../../src/render/optics.mjs";
+import { forra } from "./forra.mjs";
 import { littleTokyo } from "./little-tokyo.mjs";
 import { plantMark } from "../../src/plants/garden.mjs";
 import { home } from "../../src/streets/lot.mjs";
@@ -56,6 +59,78 @@ const sow = (seed, plants) =>
     ),
   );
 export const oldPlaces = [
+  place(
+    "corallo",
+    "Punta Corallo",
+    [13.8, 25.8, -75],
+    [-0.36, 1.15, -11.8],
+    [-1, 0, -12],
+    {
+      ...crisp,
+      stage: 2,
+      type: 0,
+      bed: 0,
+      seed: 12,
+      depth: 5,
+      relief: 3,
+      theme: 0,
+      treeSize: 123,
+      growth: 90,
+      tide: 2,
+      wind: 4,
+      hour: 10,
+      sunTurn: 6,
+      sunLift: 17,
+      direct: 64,
+      contact: 86,
+      roots: 67,
+      weather: 0,
+      cloud: 11,
+      clarity: 94,
+      density: 88,
+      reef: 0,
+      spume: 85,
+      strand: 85,
+      boatMode: 1,
+      mooring: [0.75, -19, -0.25],
+      fish: 1,
+      fishCount: 28,
+      season: 2,
+      marks: [
+        terrace(-14, -7, 6, 1.73, 0.74),
+        terrace(-9, -16, 8, -1.23, 1, 0.72),
+        terrace(1, -19, 7, -2.62, 0.92, 0.78),
+        terrace(9, -10, 6, 0.93, 0.9, 0.63),
+      ],
+      paths: [
+        line(
+          1,
+          [
+            [-11.8, -10],
+            [-9.8, -12],
+            [-7.4, -13.3],
+            [-3.2, -13.4],
+            [-1.2, -16.2],
+          ],
+          1.62,
+          2,
+          0,
+          0,
+          0,
+        ),
+      ],
+      garden: sow(12, [
+        [5, -11, -8, 135],
+        [5, -15, -10, 116],
+        [5, -13, -6, 86],
+        [5, 11, -11, 140],
+        [5, 9.3, -10.7, 117],
+        [5, 14, -14, 116],
+        [5, -15.5, -9.6, 78],
+      ]),
+    },
+  ),
+  { ...forra, photo: "./luoghi/forra.jpg" },
   place(
     "ciliegi",
     "Il ponte dei ciliegi",

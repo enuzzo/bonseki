@@ -71,6 +71,9 @@ export const initial = {
   // Scanned faces laid on the ground, for a rock that has them:
   // [which, x, z, turn, scale, metres sunk].
   faces: [],
+  // Caves cut into the hill by the sea, see src/land/cave.mjs:
+  // [x, z, turn, width, depth, height].
+  caves: [],
   relief: 4,
   clarity: 84,
   polarizer: 0,
@@ -81,6 +84,14 @@ export const initial = {
   houses: [],
   // Flights of steps down a slope, see src/streets/stairs.mjs.
   stairs: [],
+  // Objects set down one by one, see src/props/things.mjs.
+  things: [],
+  // Tall falls (water/tall-fall.js): [x, z, turn, width, top, foot, broken].
+  cascades: [],
+  // Smoke that belongs to no house: [recipe, x, z, lift, size].
+  smokes: [],
+  // Circles without trees in a forest: [x, z, radius].
+  glades: [],
   // What stands parked in the streets, see src/streets/vehicles.mjs.
   parked: [],
   // Who is out in the streets, see src/people/people.mjs.
@@ -88,6 +99,7 @@ export const initial = {
   template: defaultHome,
   litRooms: 85,
   lanterns: 85,
+  twilight: 0,
   specimen: 4,
   plantSize: 93,
   spacing: 3.75,

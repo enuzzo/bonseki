@@ -10,7 +10,7 @@ export function ingresso(places) {
   const retry = panel.querySelector(".stato a");
   const query = new URLSearchParams(location.search);
   const own = ["progetto", "scatto"].some((k) => query.has(k));
-  const key = query.get("luogo") ?? (query.has("acqua") ? "" : "corallo");
+  const key = query.get("luogo") ?? (query.has("acqua") ? "" : "isola");
   const place =
     !own && places.find((p) => p.id === key || p.formerly?.includes(key));
   const controller = new AbortController();

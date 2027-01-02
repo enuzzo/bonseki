@@ -86,6 +86,7 @@ voices = {"tit": 2, "chaffinch": 2, "blackbird": 3, "chirp": 3, "cricket": 2, "d
 for name, n in voices.items():
     takes[name] = [level(edges(read(f"canti/{name}-{i + 1}.wav"), 0.002, 0.01)) for i in range(n)]
 
+takes["timber"] = [level(read(f"legni/legno-{i + 1}.wav")) for i in range(6)]
 # A click at the head: decoders disagree on how much silence an MP3 begins with.
 parts = [np.zeros(int(MARK * RATE)), np.r_[0.8, -0.8, 0.8, np.zeros(int(GAP * RATE) - 3)]]
 at, table = sum(map(len, parts)), {}

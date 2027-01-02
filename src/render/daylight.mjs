@@ -16,6 +16,17 @@ export function tiltDaylight(dir, lift, hour) {
   return dir;
 }
 
+// The blue hour, for a place that has one (`twilight`): from a little after
+// sunset until the last light is gone, towards half past ten. Dawn mirrors it.
+export function blueHour({ twilight = 0, hour }) {
+  const low = -Math.sin(((hour - 6) * Math.PI) / 12),
+    ease = (a, b) => {
+      const t = Math.min(1, Math.max(0, (low - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+  return (twilight / 100) * ease(0.04, 0.3) * (1 - ease(0.74, 0.92));
+}
+
 // Relative exposure for the two sources. The camera, clock and physical
 // direction of the waves are independent of this turn of the lighting rig.
 export function daylight(state, day, golden) {

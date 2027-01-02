@@ -76,13 +76,14 @@ const server = createServer((req, res) => {
   res.end(data.get(name));
 });
 const routes = [
-  ["/", "Punta Corallo"],
-  ["/?cala", "Punta Corallo"],
+  ["/", "L'isola dei pirati"],
+  ["/?cala", "L'isola dei pirati"],
   ["/?acqua", "Il mio diorama"],
-  ["/?acqua&luogo=corallo", "Punta Corallo"],
+  ["/?acqua&luogo=corallo", "L'isola dei pirati"],
   ["/?acqua&luogo=neon", "Tokyo · Vicoli al neon"],
   // A link shared before two places became one.
   ["/?acqua&luogo=ciliegi", "Via Sakura"],
+  ["/?acqua&luogo=forra", "L'isola dei pirati"],
 ];
 try {
   server.listen(0, "127.0.0.1");
@@ -315,9 +316,9 @@ try {
       );
       await p
         .locator(".placesGrid button")
-        .filter({ hasText: "Punta Corallo" })
+        .filter({ hasText: "L'isola dei pirati" })
         .tap();
-      await p.waitForURL(home + base + "?acqua&luogo=corallo");
+      await p.waitForURL(home + base + "?acqua&luogo=isola");
       await p.waitForSelector('canvas[data-population="ready"]');
       await p.waitForSelector("#ingresso", { state: "detached" });
       assert.deepEqual(bad, []);
@@ -332,7 +333,7 @@ try {
       assert.deepEqual(bad, []);
       console.log(
         photos.length,
-        "anteprime e passaggio con tocco a Punta Corallo",
+        "anteprime e passaggio con tocco all'isola dei pirati",
       );
     } finally {
       await p.close();

@@ -12,7 +12,7 @@ import { pebbleTexture } from "../../src/land/pebble-light.mjs";
 import { populate, populationBuffers } from "../../src/land/populate.mjs";
 import { surveyForms } from "../support/sondaglio.mjs";
 import { elevation } from "../../src/land/bathymetry.mjs";
-import { findPlace } from "../../src/places/places.mjs";
+import { oldPlace } from "../support/old-places.mjs";
 import { bankShape } from "../../src/land/bank-shapes.mjs";
 import { pebble } from "../../src/reef/reef.mjs";
 
@@ -135,7 +135,7 @@ assert.equal(map.image.width, 1);
 assert.equal(map.image.data.length, 4);
 assert.equal(disposals, 2);
 map.dispose();
-const place = findPlace("corallo").state;
+const place = oldPlace("corallo").state;
 assert(coast(place));
 let peak = 0,
   longest = 0;

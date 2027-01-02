@@ -20,14 +20,19 @@ import { contactField, poolColours, streetGlow } from "../render/contact.mjs";
 import { outcrops } from "./crag.mjs";
 import { cliff } from "./cliff.mjs";
 import { clad } from "./cladding.mjs";
+import { inCave, lidOf } from "./cave.mjs";
+import { hillside } from "./bathymetry.mjs";
 import { rockOf } from "./lithology.mjs";
 import { curtains } from "../plants/curtains.mjs";
 import { growScrub } from "../plants/scrub.mjs";
+import { growJungle } from "../plants/jungle.mjs";
 import { hangingIvy } from "../streets/embankment.mjs";
 import { setOut } from "../props/props.mjs";
+import { loose, takenBy } from "../props/things.mjs";
 import { gardenLayout, growPalm } from "../plants/garden.mjs";
 import { torrentBank } from "../water/torrent-bank.mjs";
 import { meshHeight } from "../render/ground-ray.mjs";
+import { bayPalms, reefAt } from "./bay.mjs";
 import { formReef, reefPart, ledgeSlot } from "../reef/reef-sites.mjs";
 const { cos, sin, PI, hypot, min, max } = Math;
 
@@ -109,9 +114,16 @@ export function populate({
   const blocked = torrent
     ? (x, z, r = 0) => lots(x, z, r) || torrent.wet(x, z, r)
     : lots;
-  const garden = gardenLayout(s, surfaceAt, blocked);
+  const taken = takenBy(s),
+    filled = taken
+      ? (x, z, r = 0) => blocked(x, z, r) || taken(x, z, r)
+      : blocked;
+  const garden = gardenLayout(s, surfaceAt, filled);
   const foot = contactField(1024, p);
-  const shadeFoot = foot.put;
+  // What stands on the roof of a cave leaves no shade on the floor under it.
+  const shadeFoot = s.caves?.length
+    ? (x, z, ...rest) => inCave(s, x, z) || foot.put(x, z, ...rest)
+    : foot.put;
   const spill =
     s.houses?.length || s.stairs?.length ? contactField(256, p) : null;
   const district = buildDistrict(
@@ -168,6 +180,13 @@ export function populate({
   }
   // Bare rock comes after houses and roads, which were laid on the ground as it
   // was modelled, and before everything that grows, which stands on the rock.
+  const floorAt = surfaceAt,
+    roof = lidOf(s, p, hillside);
+  if (roof) {
+    // Over a cave everything stands on the hill, not on the floor below.
+    const hill = Float32Array.from(grid, (y, k) => roof.top.get(k) ?? y);
+    surfaceAt = gridSampler(hill, p);
+  }
   const rock = (rockOf(s)?.scan ? clad : cliff)(s, surfaceAt, blocked);
   if (rock.mesh) surfaceAt = rock.stand;
   if (rock.tops) breakers(rock.tops, grid, terrain, s.level, p);
@@ -212,6 +231,20 @@ export function populate({
     }
     const isRock =
       i === 0 || (i >= 3 && i <= 5) || (i >= 15 && i <= 20) || i === ledgeSlot;
+    // No loose block holds on a wall.
+    if (rockOf(s)?.sheer && isRock && y > s.level + 0.3) {
+      const r = max(0.5, 0.5 * w);
+      if (
+        hypot(
+          surfaceAt(x + r, z) - surfaceAt(x - r, z),
+          surfaceAt(x, z + r) - surfaceAt(x, z - r),
+        ) >
+        2 * r
+      ) {
+        if (i < 15) rand();
+        return;
+      }
+    }
     if (torrent && isRock && !bankRole) {
       // Keep the entire inclined block clear of the stream, including
       // split stones and fragments with offset centres at the mouth.
@@ -287,6 +320,29 @@ export function populate({
     ]);
     return true;
   }
+  // Banks of reef: one colony beside the other, small ones among large ones.
+  const banked = s.landform === 8;
+  if (banked) {
+    const gap = 0.7;
+    for (let i = 0, v = -p.hz + 0.6; v < p.hz - 0.5; v += gap)
+      for (let u = -p.hx + 0.6; u < p.hx - 0.5; u += gap, i++) {
+        const h = scatter(i + 7001),
+          x = min(p.hx - 0.5, u + ((h & 255) / 255) * 0.7),
+          z = min(p.hz - 0.5, v + (((h >>> 8) & 255) / 255) * 0.7),
+          cover = reefAt(x, z, s.seed);
+        if (cover < 0.15) continue;
+        const y = surfaceAt(x, z),
+          d = s.level - y;
+        if (d < 0.9) continue;
+        // Turf, sponges and old limestone darken the floor between colonies.
+        shadeFoot(x, z, 1.3, 0.48 * min(1, 1.6 * cover));
+        if (cover < 0.1 + 0.55 * (((h >>> 16) & 255) / 255)) continue;
+        seed = h;
+        const chance = rand(),
+          b = min(0.5 * d, 0.24 + 0.34 * chance + 0.6 * chance ** 7);
+        formReef(add, s, rand, i, x, y, z, b, d, h, surfaceAt, true);
+      }
+  }
   if (s.bed !== 5)
     for (let i = 0; i < 1350 * p.share; i++) {
       seed =
@@ -304,6 +360,7 @@ export function populate({
         continue;
       if (i % 100 >= s.density && d > 0) continue;
       if (d > 0 && sin(0.31 * x - 0.15 * z) + cos(z * 0.27) < -0.65) continue;
+      if (banked && d > 1.1) continue;
       if (d > 1.45 && s.bed === 0 && sin(0.47 * x) + cos(0.53 * z) > 0.45) {
         b = min(d * 0.62, 0.81 + b * 0.75);
         formReef(add, s, rand, i, x, y, z, b, d, scatter(i), surfaceAt);
@@ -479,19 +536,30 @@ export function populate({
           );
         }
       }
+    // Palms stand in clumps; on the pirates' bay, to the sides of ship and camp.
+    const clumps =
+      s.landform === 8
+        ? bayPalms
+        : [
+            [-14, -7],
+            [13, -11],
+          ];
+    const clumped = s.landform === 8 ? 18 : s.islands * 9;
     if (!s.treeKind)
-      for (let i = 0; i < s.islands * 9; i++) {
+      for (let i = 0; i < clumped; i++) {
         const side = i < 9 ? 0 : 1,
           j = i % 9;
         seed = scatter(320 + i);
         const a = j * 2.4 + side * 0.82;
-        const x = (side ? 13 : -14) + cos(a) * (1.56 + rand() * 4.1);
-        const z = (side ? -11 : -7) + sin(a) * (1.1 + rand() * 3.03);
+        const [u, v] = clumps[side];
+        const x = u + cos(a) * (1.56 + rand() * 4.1);
+        const z = v + sin(a) * (1.1 + rand() * 3.03);
         const y = surfaceAt(x, z);
         if (
           p.margin(x, z) < 1 ||
           garden.reserved(x, z) ||
           lots(x, z, 0.22 * (s.treeSize ?? 100) * 0.01) ||
+          taken?.(x, z, 0.6) ||
           y < s.level + 0.62 ||
           exposed(x, z) ||
           (j + rand()) / 9 >= growth
@@ -520,7 +588,7 @@ export function populate({
     trees,
     garden,
     surfaceAt,
-    blocked,
+    filled,
     extents,
   );
   trees.push(...shade);
@@ -537,7 +605,13 @@ export function populate({
     s,
     surfaceAt,
     allTrees,
-    garden.crop(add, skipTint),
+    garden.crop(
+      taken
+        ? (kind, hue, x, y, z, ...rest) =>
+            taken(x, z, 0.3) ? skipTint(kind) : add(kind, hue, x, y, z, ...rest)
+        : add,
+      skipTint,
+    ),
     garden.meadowBed,
   );
   const planted = garden.emit(add, shadeFoot, skipTint);
@@ -545,15 +619,25 @@ export function populate({
     s,
     surfaceAt,
     rock.mesh ? rock.barren : () => false,
-    overReach(s.houses, blocked),
+    overReach(s.houses, filled),
+    shadeFoot,
+  );
+  const jungle = growJungle(
+    s,
+    surfaceAt,
+    rock.mesh ? rock.barren : () => false,
+    overReach(s.houses, filled),
     shadeFoot,
   );
   const ivy =
+    jungle?.strands ??
     hangingIvy(s, surfaceAt) ??
-    curtains(s, surfaceAt, overReach(s.houses, blocked));
+    curtains(s, surfaceAt, overReach(s.houses, filled));
   const { props, lamps } = setOut(s, district, surfaceAt, shadeFoot, [
     ...(ways.standing ?? []),
     ...indoors(district, known),
+    ...loose(s, floorAt, foot.put),
+    ...(jungle?.trunks ?? []),
   ]);
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {
@@ -641,6 +725,9 @@ export function populate({
     packets,
     scrub,
     ivy,
+    jungle: jungle?.leaves,
+    canopy: jungle?.canopy,
+    creeper: jungle?.mats,
     props,
     lamps,
     district,
@@ -657,7 +744,12 @@ export function populate({
       : spill?.data,
     blocks,
     cliff: rock.mesh
-      ? { mesh: rock.mesh, sink: rock.sink, tops: rock.tops }
+      ? {
+          mesh: rock.mesh,
+          sink: rock.sink,
+          tops: rock.tops,
+          scan: rockOf(s).scan,
+        }
       : null,
     treeCount: groups
       .slice(treeStart)
@@ -701,6 +793,9 @@ export function populationBuffers({
   packets,
   scrub,
   ivy,
+  jungle,
+  canopy,
+  creeper,
   props,
   lamps,
   footprints,
@@ -722,6 +817,7 @@ export function populationBuffers({
   if (exposure) list.push(exposure.buffer);
   if (scrub) list.push(scrub.buffer);
   if (ivy) list.push(ivy.buffer);
+  if (jungle) list.push(jungle.buffer, canopy.buffer, creeper.buffer);
   if (props) list.push(props.buffer);
   if (lamps) list.push(lamps.buffer);
   if (rock)

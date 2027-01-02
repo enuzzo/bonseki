@@ -21,6 +21,7 @@ import { crushed } from "../land/striation";
 import { litPlane } from "./lit-plane";
 import { lampLit, lampUniforms, setLamps } from "./lamps.js";
 import { rockFace } from "./rock-face.js";
+import { caveRoof } from "./cave.js";
 import { foliage } from "../plants/scrub.js";
 import { showProps } from "../props/props.js";
 import { swimmers } from "../life/waterlife";
@@ -83,14 +84,16 @@ import {
 } from "./optics.mjs";
 import { elevation } from "../land/bathymetry.mjs";
 import { glare } from "../streets/glare.js";
-import { daylight, tiltDaylight } from "./daylight.mjs";
+import { blueHour, daylight, tiltDaylight } from "./daylight.mjs";
 import { projectLight } from "./lightfield.js";
 import { floorLight } from "./lightfield.mjs";
 import { swellPatterns } from "../water/foam-film.mjs";
 import { foamField } from "../water/froth";
 import { miniatureLens } from "./lens";
 import { airOver } from "./weather.mjs";
+import { tallFall } from "../water/tall-fall.js";
 import { bounce } from "./bounce.js";
+import { cavesOf } from "../land/cave.mjs";
 import { backdrop } from "./backdrop.js";
 import { loadFilm, lookOf, neutral } from "./film.mjs";
 import { palmLeaf, palmStem } from "../plants/canopy.mjs";
@@ -545,6 +548,9 @@ export function oceanLab(
     waveMix: new T.Vector4(1, 0, 0, 0),
     biome: 0,
     coast: 0,
+    // A sea cave: [x, z, direction inwards], [half width, depth, height of its floor].
+    den: new T.Vector4(),
+    denSize: new T.Vector3(),
     seed: 1,
     day: 1,
     // The hour as a lamp sees it: under a leaden sky a street lights up at noon.
@@ -609,6 +615,7 @@ export function oceanLab(
   top.frustumCulled = false;
   scene.add(top);
   const chute = waterfall(scene, un);
+  const plunge = tallFall(scene, un, () => redraw());
   const sides = new T.Group();
   const soil = new T.Group();
   const solid = cutMaterial(un, tactile);
@@ -1325,6 +1332,7 @@ export function oceanLab(
   const face = rockFace(scene, un, bed, dress, () => {
     dirty = true;
   });
+  const roofing = caveRoof(scene, bed, dress);
   // Something has landed after the place was on screen.
   const redraw = () => {
     dirty = true;
@@ -1334,6 +1342,9 @@ export function oceanLab(
   };
   const thicket = foliage(scene, un, dress, redraw, "scrub");
   const ivy = foliage(scene, un, dress, redraw, "ivy");
+  const jungle = foliage(scene, un, dress, redraw, "jungle");
+  const carpet = foliage(scene, un, dress, redraw, "creeper");
+  const crowns = foliage(scene, un, dress, redraw, "canopy");
   const belongings = showProps(scene, un, dress, redraw);
   const people = crowd(scene, un, dress, belongings.matter, redraw);
   const boundsOf = (g) => {
@@ -1456,12 +1467,19 @@ export function oceanLab(
     cliff,
     scrub: plants,
     ivy: strands,
+    jungle: boughs,
+    canopy,
+    creeper,
     props: things,
     lamps,
   }) {
     face.set(cliff);
+    roofing.set(s, ground);
     canvas.dataset.scrub = String(thicket.set(plants));
     canvas.dataset.ivy = String(ivy.set(strands));
+    canvas.dataset.jungle = String(jungle.set(boughs));
+    carpet.set(creeper);
+    crowns.set(canopy);
     canvas.dataset.props = String(belongings.set(things, s.houses));
     // The road stays dry under a taxi, and its lamps light the rain in front.
     const taxis = (s.parked ?? []).filter(([which]) => which === "taxi");
@@ -1482,6 +1500,7 @@ export function oceanLab(
     }
     basinMap = basin?.map ?? null;
     audibleFalls = basin?.falls ?? [];
+    plunge.set(s.cascades, s.smokes, footing, lamps, s.level);
     chute.set(audibleFalls, basinMap, (i) => positions.getY(i) - s.level);
     if (basin) {
       const tex = (un.cascades.value ??= nodeTexture());
@@ -1764,6 +1783,8 @@ export function oceanLab(
         "seed",
         "marks",
         "springs",
+        "cascades",
+        "smokes",
         "level",
         "depth",
         "islands",
@@ -1815,6 +1836,8 @@ export function oceanLab(
     if (
       !pending &&
       (s.springs !== prior.springs ||
+        s.cascades !== prior.cascades ||
+        s.smokes !== prior.smokes ||
         s.density !== prior.density ||
         s.rockiness !== prior.rockiness ||
         s.rock !== prior.rock ||
@@ -1836,7 +1859,13 @@ export function oceanLab(
     )
       decorate();
     un.biome.value = s.bed;
-    un.coast.value = rockOf(s)?.scan ? 1 : 0;
+    un.coast.value = rockOf(s)?.jungle ? 2 : rockOf(s)?.scan ? 1 : 0;
+    const den = cavesOf(s)?.[0];
+    un.denSize.value.set(0, 0, 0);
+    if (den) {
+      un.den.value.set(den.x0, den.z0, den.ux, den.uz);
+      un.denSize.value.set(0.56 * den.width, den.depth, 2.2);
+    }
     un.greenBed.value = s.bed === 3 ? (s.reeds ?? 67) / 100 : 0;
     un.airForce.value = ((s.sway ?? 70) / 70) * Math.min(1.7, s.wind / 10);
     // Only a small texture translation goes to the GPU. Keep the
@@ -1901,6 +1930,12 @@ export function oceanLab(
     sky.color
       .set(day < 0.2 ? 0x8db5fa : 0xe4f3ff)
       .lerp(new T.Color(look.zenith), clear);
+    const blue = blueHour(s);
+    if (blue > 0) {
+      sky.intensity *= 1 + 0.9 * blue;
+      sky.color.lerp(new T.Color(0x4a80f0), 0.7 * blue);
+      sun.intensity *= 1 - 0.6 * blue;
+    }
     sky.groundColor.set(0x93aaad).lerp(new T.Color(look.ground), clear);
     // Clouds over a town at night are lit by the town: a dull mauve, never the
     // blue of a moonlit country. Without this every shadow of an alley is navy.
@@ -1933,12 +1968,14 @@ export function oceanLab(
       .multiplyScalar(sky.intensity);
     un.skyDome.value.copy(un.skyAbove.value);
     un.airShape.value.fromArray(airOver(ground, s, { golden, level: s.level }));
-    horizon.set(s.stage, { day, golden, cloud }, un.sun.value);
-    // By day the camera opens up for a shaded street; at night it stays dark.
+    horizon.set(s.stage, { day, golden, cloud, blue }, un.sun.value);
+    // By day the camera opens up for a shaded street; at night it stays dark,
+    // and in the blue hour it does half of it.
+    const seen = Math.max(day, 0.5 * blue);
     photograph.film.metering.value.set(
-      T.MathUtils.lerp(-4.7, -2.45, day),
-      T.MathUtils.lerp(0.25, 0.62, day),
-      T.MathUtils.lerp(0.5, 1.7, day),
+      T.MathUtils.lerp(-4.7, -2.45, seen),
+      T.MathUtils.lerp(0.25, 0.62, seen),
+      T.MathUtils.lerp(0.5, 1.7, seen),
     );
     // Lamps in the dark show what the glass does with stray light.
     photograph.film.veil.value = T.MathUtils.lerp(0.032, 0.018, day);
@@ -2038,12 +2075,15 @@ export function oceanLab(
         terrainMaterial,
       ][v];
       props.visible = v < 2 || v === 4;
-      village.root.visible = face.root.visible = props.visible;
+      village.root.visible =
+        face.root.visible =
+        roofing.root.visible =
+          props.visible;
       un.refractBed.value = reveal || s.opticalDepth === false ? 0 : 1;
       un.inspect.value = v;
 
       top.visible = true;
-      chute.root.visible = !v;
+      chute.root.visible = plunge.root.visible = !v;
       sides.visible = soil.visible = !v;
       dirty = true;
     },

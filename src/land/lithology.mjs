@@ -38,9 +38,30 @@ export const coastGranite = {
   scan: "granite",
 };
 
+// Lava of an island born of a volcano (Isla del Coco): massive, rough, without beds.
+// Dry it is a pinkish grey, wet it is nearly black. `sheets`: on which photograph
+// each face of the set is read, where one photograph serves several.
+export const islandBasalt = {
+  name: "Basalto",
+  scan: "basalt",
+  sheets: [0, 0, 0, 0, 1, 1, 1],
+  // The face wrapped round the walls of a cave.
+  lining: 3,
+  // Its walls stand straight up: a face climbs them by height, not by plan.
+  sheer: true,
+  // What grows on it is a wet forest, not the scrub of a dry coast.
+  jungle: true,
+};
+
 // The number kept in a project. 0 is the ground of the first releases, with
 // blocks dropped on it.
-export const rocks = [null, granodiorite, coastGranite];
+export const rocks = [
+  null,
+  granodiorite,
+  coastGranite,
+  null, // the sandstone of Riomaggiore
+  islandBasalt,
+];
 export const rockOf = (s) =>
   (s.rockiness ?? 64) > 0 && !(s.bed === 5 && !s.islands)
     ? (rocks[s.rock ?? 0] ?? null)

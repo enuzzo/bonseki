@@ -5,6 +5,8 @@
 import * as T from "three";
 import branchesURL from "./scrub/branches.webp";
 import ivyURL from "./scrub/ivy.webp";
+import jungleURL from "./scrub/jungle.webp";
+import canopyURL from "./scrub/canopy.webp";
 import { winter, seasons } from "../weather/winter";
 import { plateGLSL, plateInto } from "../land/plate.mjs";
 import { STRIDE } from "./scrub.mjs";
@@ -125,6 +127,126 @@ function strand() {
   return g;
 }
 
+// A patch of creeper: sprays laid one over the other like tiles, tips downhill. Its
+// own up is the way out of the ground, +z runs down the slope.
+function mat() {
+  const P = [],
+    N = [],
+    U = [],
+    I = [];
+  const wave = (k) => Math.sin(12.9898 * k) * 0.5 + 0.5;
+  for (let k = 0; k < 14; k++) {
+    const row = Math.floor(k / 3),
+      z0 = -0.62 + 0.22 * row + 0.1 * wave(k),
+      x0 =
+        ((k % 3) - 1) * 0.36 + 0.16 * (row % 2) + 0.16 * (wave(k + 31) - 0.5),
+      turn = 2.2 * (wave(k + 7) - 0.5),
+      long = 0.42 + 0.36 * wave(k + 3),
+      wide = 0.21 + 0.07 * wave(k + 11),
+      lift = 0.04 + 0.2 * wave(k + 19) ** 2,
+      c = Math.cos(turn),
+      s = Math.sin(turn),
+      base = P.length / 3;
+    for (let j = 0; j < 4; j++) {
+      const t = j / 3,
+        y =
+          0.03 +
+          lift * Math.sin(Math.PI * Math.min(1, 0.1 + 0.85 * t)) +
+          0.012 * row;
+      for (const e of [-1, 1]) {
+        P.push(
+          x0 + s * long * t + c * e * wide,
+          y - 0.035 * Math.abs(e) + 0.05 * e * (wave(k + 23) - 0.5),
+          z0 + c * long * t - s * e * wide,
+        );
+        const m = [0.35 * (c * e + s * (t - 0.4)), 1, 0.5 * (t - 0.35)],
+          q = 1 / Math.hypot(...m);
+        N.push(m[0] * q, m[1] * q, m[2] * q);
+        U.push(0.5 + 0.5 * e * (wave(k + 41) < 0.5 ? -1 : 1), 1 - t);
+      }
+      if (j) {
+        const v = base + 2 * j;
+        I.push(v - 2, v, v + 1, v - 2, v + 1, v - 1);
+      }
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(P, 3));
+  g.setAttribute("normal", new T.Float32BufferAttribute(N, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(U, 2));
+  g.setIndex(I);
+  return g;
+}
+
+// The crown of a broad tree: cushions of leaves laid over a cap like tiles, each
+// facing outwards and bent over what is under it, so that from above, from a drone
+// or from a cliff, one looks at leaves and never at the edge of a card.
+function cap() {
+  const P = [],
+    N = [],
+    U = [],
+    I = [],
+    count = 30,
+    wave = (k) => Math.sin(12.9898 * k + 4.1) * 0.5 + 0.5;
+  const out = new T.Vector3(),
+    side = new T.Vector3(),
+    rise = new T.Vector3(),
+    at = new T.Vector3(),
+    spin = new T.Quaternion();
+  for (let k = 0; k < count; k++) {
+    // From the top down to a little under the widest point.
+    const high = 1 - (1.22 * (k + 0.35)) / count,
+      a = 2.39996 * k + 0.5 * wave(k),
+      flat = Math.sqrt(1 - high * high),
+      deep = 0.5 + 0.42 * wave(k + 5) ** 1.3,
+      half = 0.24 + 0.15 * wave(k + 13);
+    out.set(
+      flat * Math.cos(a) + 0.8 * (wave(k + 29) - 0.5),
+      high + 0.25,
+      flat * Math.sin(a) + 0.8 * (wave(k + 37) - 0.5),
+    );
+    out.normalize();
+    side.set(0, 1, 0).cross(out);
+    if (side.lengthSq() < 0.02) side.set(1, 0, 0);
+    side
+      .normalize()
+      .applyQuaternion(spin.setFromAxisAngle(out, 1.5 * (wave(k + 3) - 0.5)));
+    rise.copy(out).cross(side);
+    const base = P.length / 3,
+      mirrored = wave(k + 47) < 0.5;
+    for (let j = 0; j < 3; j++)
+      for (let i = 0; i < 3; i++) {
+        const u = i - 1,
+          v = j - 1;
+        at.set(flat * Math.cos(a), high, flat * Math.sin(a))
+          .multiplyScalar(deep)
+          .addScaledVector(side, half * u)
+          .addScaledVector(rise, half * v)
+          .addScaledVector(out, -0.17 * (u * u + v * v) * half * 2);
+        P.push(at.x, at.y, at.z);
+        const m = at
+          .clone()
+          .setY(at.y + 0.35)
+          .normalize()
+          .lerp(out, 0.35);
+        m.normalize();
+        N.push(m.x, m.y, m.z);
+        U.push(mirrored ? 1 - i / 2 : i / 2, 1 - j / 2);
+      }
+    for (let j = 0; j < 2; j++)
+      for (let i = 0; i < 2; i++) {
+        const v = base + 3 * j + i;
+        I.push(v, v + 1, v + 4, v, v + 4, v + 3);
+      }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(P, 3));
+  g.setAttribute("normal", new T.Float32BufferAttribute(N, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(U, 2));
+  g.setIndex(I);
+  return g;
+}
+
 const looks = {
   scrub: {
     url: branchesURL,
@@ -135,6 +257,39 @@ const looks = {
         vec3 leafColour=mix(frond.rgb,dry,clamp(.2+.35*leafTone+.5*(patchy-.5),0.,.6))*(.62+.3*leafTone);
         // Inside the dome the branches shade one another.
         float inner=mix(.2,1.,smoothstep(.12,.95,leafDeep));`,
+  },
+  // Forest: the same dome is a fern on the ground and a bough of a crown (jungle.mjs).
+  jungle: {
+    url: jungleURL,
+    shape: dome,
+    colour: `float patchy=texture2D(noiseMap,leafP.xz*.05).r;
+        // No two crowns of a forest are the same green: bluish, olive, yellowing.
+        vec3 dull=vec3(dot(frond.rgb,vec3(.3,.55,.15)))*vec3(1.02,1.06,.72);
+        vec3 leafColour=mix(frond.rgb,dull,.34)*(.34+.44*leafTone)*mix(vec3(.74,.93,.86),vec3(1.12,1.,.74),smoothstep(.25,.75,.6*patchy+.4*fract(leafTone*7.)));
+        float inner=mix(.13,1.,smoothstep(.2,.98,leafDeep));`,
+  },
+  canopy: {
+    url: canopyURL,
+    shape: cap,
+    // No crown is a ball: limbs push some of it out and leave hollows, and since the
+    // push is measured in the place no two are alike.
+    bend: `
+  vec3 limb=leafP*vec3(1.9,2.3,2.1);
+  float push=sin(limb.x+1.7*sin(limb.y))*sin(limb.z+1.3*sin(limb.x*.7))+.5*sin(2.3*limb.x-limb.y)*sin(2.7*limb.z);
+  transformed*=1.+.3*push; leafUp+=.45*push;
+  leafP=(instanceMatrix*vec4(transformed,1.)).xyz;`,
+    colour: `float patchy=texture2D(noiseMap,leafP.xz*.05).r;
+        vec3 dull=vec3(dot(frond.rgb,vec3(.3,.55,.15)))*vec3(1.02,1.06,.72);
+        vec3 leafColour=mix(frond.rgb,dull,.22)*(.5+.42*leafTone)*mix(vec3(.8,.95,.86),vec3(1.1,1.,.78),smoothstep(.25,.75,.6*patchy+.4*fract(leafTone*7.)));
+        float inner=mix(.14,1.,smoothstep(-.15,.95,leafUp));`,
+  },
+  creeper: {
+    url: jungleURL,
+    shape: mat,
+    colour: `float patchy=texture2D(noiseMap,leafP.xz*.07+leafP.y*.05).r;
+        vec3 dull=vec3(dot(frond.rgb,vec3(.3,.55,.15)))*vec3(1.05,1.06,.66);
+        vec3 leafColour=mix(frond.rgb,dull,.42)*(.26+.34*leafTone)*mix(vec3(.66,.92,.78),vec3(1.06,1.,.7),smoothstep(.3,.7,patchy));
+        float inner=mix(.4,1.,smoothstep(.95,.35,leafAt.y));`,
   },
   ivy: {
     url: ivyURL,
@@ -152,22 +307,22 @@ const looks = {
         }`,
     shape: strand,
     colour: `float patchy=texture2D(noiseMap,leafP.xz*.09+leafP.y*.05).r;
-        vec3 leafColour=frond.rgb*(.62+.34*leafTone)*mix(vec3(.6,.97,.86),vec3(.92,1.,.7),smoothstep(.45,.85,patchy));
+        vec3 leafColour=frond.rgb*(.62+.34*leafTone)*(coast>1.5?vec3(.62,.58,.5):vec3(1.))*mix(vec3(.6,.97,.86),vec3(.92,1.,.7),smoothstep(.45,.85,patchy));
         // Under the leaves that come over the edge it is darker.
         float inner=mix(.5,1.,smoothstep(.05,.5,leafDeep));`,
   },
 };
 
-const head = `attribute float kind; varying vec2 leafAt; flat varying float leafKind,leafTone; varying float leafDeep; varying vec3 leafP;\n`;
+const head = `attribute float kind; varying vec2 leafAt; flat varying float leafKind,leafTone; varying float leafDeep,leafUp; varying vec3 leafP;\n`;
 const body = `#include <begin_vertex>
-  leafAt=uv; leafKind=floor(kind); leafTone=fract(kind); leafDeep=clamp(length(position*vec3(1.,.9,1.)),0.,1.);
+  leafAt=uv; leafKind=floor(kind); leafTone=fract(kind); leafDeep=clamp(length(position*vec3(1.,.9,1.)),0.,1.); leafUp=position.y;
   leafP=(instanceMatrix*vec4(position,1.)).xyz;`;
 const cut = `
 uniform highp sampler2DArray branches; varying vec2 leafAt; flat varying float leafKind,leafTone;
 // Small leaves dissolve with distance unless what is left of them counts more.
 vec4 leafRead(){
   vec4 c=texture(branches,vec3(leafAt,leafKind));
-  vec2 d=max(abs(dFdx(leafAt)),abs(dFdy(leafAt)))*vec2(320.,640.);
+  vec2 d=max(abs(dFdx(leafAt)),abs(dFdy(leafAt)))*vec2(textureSize(branches,0).xy);
   c.a*=1.+.32*max(0.,log2(max(d.x,d.y)));
   return c;
 }\n`;
@@ -212,6 +367,7 @@ export function foliage(scene, un, dress, repaint, name) {
     seasons(s.uniforms, un);
     s.uniforms.branches = branches;
     s.uniforms.noiseMap = un.noiseMap;
+    s.uniforms.coast = un.coast;
     if (look.needs) {
       s.uniforms.streetGlow = un.streetGlow;
       s.uniforms.streetDay = un.lampHour ?? un.day;
@@ -221,12 +377,16 @@ export function foliage(scene, un, dress, repaint, name) {
       plateInto(s.uniforms, un);
     }
     s.vertexShader =
-      head + s.vertexShader.replace("#include <begin_vertex>", body);
+      head +
+      s.vertexShader.replace(
+        "#include <begin_vertex>",
+        body + (look.bend ?? ""),
+      );
     s.fragmentShader =
       winter +
       cut +
       (look.needs ? plateGLSL + look.needs : "") +
-      "varying float leafDeep; varying vec3 leafP; uniform sampler2D noiseMap;\n" +
+      "varying float leafDeep,leafUp; varying vec3 leafP; uniform sampler2D noiseMap; uniform float coast;\n" +
       s.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -263,7 +423,11 @@ export function foliage(scene, un, dress, repaint, name) {
   depth.onBeforeCompile = (s) => {
     s.uniforms.branches = branches;
     s.vertexShader =
-      head + s.vertexShader.replace("#include <begin_vertex>", body);
+      head +
+      s.vertexShader.replace(
+        "#include <begin_vertex>",
+        body + (look.bend ?? ""),
+      );
     s.fragmentShader =
       cut +
       s.fragmentShader.replace(

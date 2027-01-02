@@ -2,7 +2,7 @@
 <html lang="it">
 <meta name="robots" content="noindex,nofollow">
 <meta name="release" content="19 20270102-0144">
-<script type="module" crossorigin src="/bonseki/assets/index-ctw4XD4G.js"></script>
+<script type="module" crossorigin src="/bonseki/assets/index-BrHiTGRW.js"></script>
 
   <meta charset="utf-8" /><meta
     name="viewport"
@@ -238,7 +238,7 @@
   const retry = panel.querySelector(".stato a");
   const query = new URLSearchParams(location.search);
   const own = ["progetto", "scatto"].some((k) => query.has(k));
-  const key = query.get("luogo") ?? (query.has("acqua") ? "" : "corallo");
+  const key = query.get("luogo") ?? (query.has("acqua") ? "" : "isola");
   const place =
     !own && places.find((p) => p.id === key || p.formerly?.includes(key));
   const controller = new AbortController();
@@ -360,5 +360,5 @@
     },
     { ...options, capture: true },
   );
-})([{"id":"sakura","name":"Via Sakura","formerly":["ciliegi","tokyo"],"night":true,"src":"luoghi/sakura-315ecf2b6dec.json"},{"id":"borgo","name":"Borgo sul fiume","night":false,"src":"luoghi/borgo-837f4aedf849.json"},{"id":"vetro","name":"La casa sulla scogliera","night":false,"src":"luoghi/vetro-ce9ea80b63f5.json"},{"id":"corallo","name":"Punta Corallo","night":false,"src":"luoghi/corallo-ff43632fcf60.json"},{"id":"forra","name":"La forra","night":false,"src":"luoghi/forra-e8aa2d089c9a.json"},{"id":"lume","name":"Scoglio del lume","night":true,"src":"luoghi/lume-c9ebb3b2ff36.json"},{"id":"neon","name":"Tokyo · Vicoli al neon","night":true,"src":"luoghi/neon-d7c4f870fe26.json"}])</script>
+})([{"id":"sakura","name":"Via Sakura","formerly":["ciliegi","tokyo"],"night":true,"src":"luoghi/sakura-315ecf2b6dec.json"},{"id":"borgo","name":"Borgo sul fiume","night":false,"src":"luoghi/borgo-837f4aedf849.json"},{"id":"vetro","name":"La casa sulla scogliera","night":false,"src":"luoghi/vetro-ce9ea80b63f5.json"},{"id":"isola","name":"L'isola dei pirati","formerly":["corallo","forra"],"night":false,"src":"luoghi/isola-16c0cb331910.json"},{"id":"lume","name":"Scoglio del lume","night":true,"src":"luoghi/lume-c9ebb3b2ff36.json"},{"id":"neon","name":"Tokyo · Vicoli al neon","night":true,"src":"luoghi/neon-cbc063605064.json"}])</script>
 </html>

@@ -66,6 +66,20 @@ import gardenColour from "./garden-colour.webp";
 import gardenRelief from "./garden-relief.webp";
 import bedsColour from "./beds-colour.webp";
 import bedsRelief from "./beds-relief.webp";
+import shipColour from "./ship-colour.webp";
+import shipRelief from "./ship-relief.webp";
+import jungleColour from "./jungle-colour.webp";
+import jungleRelief from "./jungle-relief.webp";
+import piratesColour from "./pirates-colour.webp";
+import piratesRelief from "./pirates-relief.webp";
+import careenColour from "./careen-colour.webp";
+import careenRelief from "./careen-relief.webp";
+import findsColour from "./finds-colour.webp";
+import findsRelief from "./finds-relief.webp";
+import beastsColour from "./beasts-colour.webp";
+import beastsRelief from "./beasts-relief.webp";
+import campColour from "./camp-colour.webp";
+import campRelief from "./camp-relief.webp";
 
 const files = {
   azaleas: {
@@ -233,6 +247,52 @@ const files = {
     relief: bedsRelief,
     leaves: true,
   },
+  ship: {
+    shapes: new URL("./ship.bin", import.meta.url),
+    colour: shipColour,
+    relief: shipRelief,
+    hull: true,
+  },
+  jungle: {
+    shapes: new URL("./jungle.bin", import.meta.url),
+    colour: jungleColour,
+    relief: jungleRelief,
+    cut: true,
+  },
+  careen: {
+    shapes: new URL("./careen.bin", import.meta.url),
+    colour: careenColour,
+    relief: careenRelief,
+    lamps: "2.2",
+    glow: "1.,.62,.34",
+    always: true,
+  },
+  finds: {
+    shapes: new URL("./finds.bin", import.meta.url),
+    colour: findsColour,
+    relief: findsRelief,
+  },
+  beasts: {
+    shapes: new URL("./beasts.bin", import.meta.url),
+    colour: beastsColour,
+    relief: beastsRelief,
+  },
+  camp: {
+    shapes: new URL("./camp.bin", import.meta.url),
+    colour: campColour,
+    relief: campRelief,
+    lamps: "1.7",
+    glow: "1.,.8,.5",
+    always: true,
+  },
+  pirates: {
+    shapes: new URL("./pirates.bin", import.meta.url),
+    colour: piratesColour,
+    relief: piratesRelief,
+    lamps: "1.5",
+    glow: "1.,.86,.66",
+    always: true,
+  },
 };
 
 // A lantern of paper wound on bamboo. Its bulb is seen best where the paper faces
@@ -281,6 +341,27 @@ function enlighten({ geometry }, beams) {
   for (let i = 0; i < n; i++) beam(geometry, i, beams, i);
 }
 
+// The bottom of a ship hauled out to be cleaned. Two photographs, three metres of planks
+// each, lie on the lower half of the atlas: the crust of a year at sea, and the same wood
+// burned and scraped. The crew works from the bow aft, plank by plank: there it is tarred
+// already, amidships bare, and the stern still wears its weed.
+// What stands over the deck is marked at its corners (`aloft`: 1 a mast, 2 ropes and iron): a
+// rope is thinner than a pixel, and there the picture is read far outside of it, on white
+// cloth or bare metal, which drew the shrouds as dashes of chalk.
+const hullGLSL = `varying vec3 own; varying float aloft;
+vec2 bottomAt(vec3 p){return vec2(p.x/3.1,(.0085*p.x*p.x-.1-p.y+.25*max(0.,1.94-abs(p.z)))/2.05);}
+float bottomOf(vec2 at,vec3 p){
+  float x=p.x;
+  // The stem is one timber, and is tarred first.
+  if(at.y<.004||x>9.||(x>4.5&&abs(p.z)<.16))return 0.;
+  float plank=floor(at.y*8.2),jut=fract(sin(plank*12.9898)*43758.5);
+  return x<-1.9+2.6*jut+.05*sin(at.y*170.+3.*sin(at.y*61.))?(at.y<.085+.02*sin(at.x*40.+sin(at.x*97.))?0.:1.):x<2.9+2.8*fract(jut*7.3)?2.:0.;
+}
+vec2 onSheet(vec2 at,float which){
+  return vec2((which-1.)*.5+(64.+1920.*fract(at.x))/4096.,.5+(6.+1268.*clamp(at.y,0.,1.))/4096.);
+}
+`;
+
 // The flash of lightning over the shop of the man who repairs radios.
 const STUTTERS = "fascia_icon_bolt";
 
@@ -310,6 +391,9 @@ export function showProps(scene, un, dress, repaint) {
         tired: mark,
         glow = "1.,.8,.55",
         mirror,
+        hull,
+        // Lit at every hour.
+        always,
         cut = leaves,
         // How far above a white wall a lit lamp stands: a bare bulb burns out on
         // film, paper keeps its ribs and a printed pane its colours.
@@ -333,10 +417,10 @@ export function showProps(scene, un, dress, repaint) {
       s.uniforms.naturalLight = un.lampHour ?? un.day;
       s.uniforms.rooms = un.litRooms;
       s.vertexShader =
-        `varying vec3 propP,ownHue; varying vec4 ownLamp; attribute vec3 lampHue,lampWay; varying float propUp;${winds ? " attribute vec3 winds; varying vec3 wound;" : ""}\n` +
+        `varying vec3 propP,ownHue; varying vec4 ownLamp; attribute vec3 lampHue,lampWay; varying float propUp;${hull ? " varying vec3 own; varying float aloft;" : ""}${winds ? " attribute vec3 winds; varying vec3 wound;" : ""}\n` +
         s.vertexShader.replace(
           "#include <begin_vertex>",
-          `#include <begin_vertex>\n${winds ? "wound=winds;" : ""}propUp=position.y; propP=(instanceMatrix*vec4(position,1.)).xyz;
+          `#include <begin_vertex>\n${winds ? "wound=winds;" : ""}${hull ? "own=position; aloft=uv.x<.5||uv.x>.75||uv.y>.25?0.:uv.x>.516&&uv.x<.586?1.:2.;" : ""}propUp=position.y; propP=(instanceMatrix*vec4(position,1.)).xyz;
           ownHue=lampHue; ownLamp=vec4(instanceMatrix[3].xyz+lampWay,dot(lampWay,lampWay));`,
         );
       s.fragmentShader =
@@ -362,11 +446,27 @@ export function showProps(scene, un, dress, repaint) {
           )
           .replace(
             "#include <clipping_planes_pars_fragment>",
-            `#include <clipping_planes_pars_fragment>\n${winds ? paperGLSL : ""}`,
+            `#include <clipping_planes_pars_fragment>\n${winds ? paperGLSL : ""}${hull ? hullGLSL : ""}`,
+          )
+          .replace(
+            "#include <map_fragment>",
+            hull
+              ? `vec2 at=bottomAt(own),atX=dFdx(at)*vec2(.46875,.30957),atY=dFdy(at)*vec2(.46875,.30957);
+          float bottom=bottomOf(at,own);
+          vec2 sheet=bottom>0.?onSheet(at,bottom):vec2(0.);
+          if(bottom>0.) diffuseColor*=textureGrad(map,sheet,atX,atY)*vec4(vec3(bottom>1.5?.68:.86),1.);
+          else{
+            vec4 timber=texture2D(map,vMapUv);
+            // Shrouds and stays are tarred, and so is the iron.
+            if(aloft>1.5) timber.rgb=min(timber.rgb,vec3(.062,.05,.038));
+            diffuseColor*=timber;
+          }`
+              : "#include <map_fragment>",
           )
           .replace(
             "#include <roughnessmap_fragment>",
             `vec4 fine=texture2D(relief,vMapUv);
+          ${hull ? "if(bottom>0.) fine=textureGrad(relief,sheet,atX,atY); else if(aloft>1.5) fine=vec4(.5,.5,.9,1.);" : ""}
           // Water fills the scratches of a painted thing and leaves it like glass.
           float roughnessFactor=${mirror ? "mix(fine.b,min(fine.b,.07+.3*fine.b),.8*rain)" : "mix(fine.b,.3,.6*rain)"};
           ${mark ? `float spark=vColor.g<${mark}?vColor.g:1.; diffuseColor.rgb/=spark;` : ""}
@@ -377,7 +477,7 @@ export function showProps(scene, un, dress, repaint) {
           .replace(
             "#include <normal_fragment_maps>",
             `#include <normal_fragment_maps>
-          normal=reliefNormal(-vViewPosition,normal,vMapUv,fine.rg*2.-1.);
+          ${hull ? "if(aloft<1.5) " : ""}normal=reliefNormal(-vViewPosition,normal,${hull ? "bottom>0.?at:vMapUv" : "vMapUv"},fine.rg*2.-1.);
           ${
             mirror
               ? `if(rain>0.&&fine.b<.7){
@@ -466,9 +566,10 @@ export function showProps(scene, un, dress, repaint) {
               totalEmissiveRadiance+=skin*flux*gleam(way,towards,normalize(from+vec3(0.,1e-3,0.)),max(.16,roughnessFactor),agree,.04)
                 *rooms*paperLit*(1.-smoothstep(.05,.84,naturalLight))*(1.-smoothstep(cells-1.5,cells,h));
             }
-            // The glass and the paper of a lamp, lit from inside.
-            ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(${glow})*smoothstep(.965,.99,fine.b)*min(paperLit,1.)*rooms*(1.-smoothstep(.05,.84,naturalLight))*${blaze.toFixed(2)};
-          }`,
+          }
+          // The glass and the paper of a lamp, lit from inside.
+          ${lamps ? "" : "//"}totalEmissiveRadiance+=(${lamps})*diffuseColor.rgb*vec3(${glow})*smoothstep(.965,.99,fine.b)*${always ? "1." : "(naturalLight<.84&&rooms>0.?min(paperLit,1.)*rooms*(1.-smoothstep(.05,.84,naturalLight)):0.)"}*${blaze.toFixed(2)};
+          `,
           );
     };
     dress(m);

@@ -1,6 +1,6 @@
 """Objects for src/props from a set modelled in Blender: a GLB and its atlas.
 
-    python tools/props.py <folder with set.glb, colour.png, normal.png, orm.png> <name> [metal]
+    python tools/props.py <folder with set.glb, colour.png, normal.png, orm.png> <name> [metal] [without=a,b]
 
 Writes src/props/<name>.bin (tenths of a millimetre, or as fine as the largest
 object allows, one shared atlas) and two pictures: colour, with the cut-out of
@@ -11,7 +11,8 @@ the paper of lamps: in a set with `lamps` in props.js that is what shines at
 night, so nothing else in it may come near. A set with an emissive.png gets that
 mark from it, wherever the picture is not black. With `metal` the relief gets an
 alpha: 1 where the thing is painted or of cloth, one half where it is bare metal
-(a browser may lose the colours under an alpha of nothing).
+(a browser may lose the colours under an alpha of nothing). `without` leaves out the objects
+that did not stand up to the photographs, and wipes their part of the atlas.
 """
 
 import json
@@ -42,6 +43,9 @@ def read(i):
 
 
 nodes = sorted((n for n in gltf["nodes"] if "mesh" in n), key=lambda n: n["name"])
+failed = next((a[8:].split(",") for a in sys.argv[3:] if a.startswith("without=")), [])
+assert set(failed) <= {n["name"] for n in nodes}, failed
+failed, nodes = ([n for n in nodes if (n["name"] in failed) == k] for k in (True, False))
 pieces = [p for n in nodes for p in gltf["meshes"][n["mesh"]]["primitives"]]
 reach = max(abs(read(p["attributes"]["POSITION"])).max() for p in pieces)
 unit = max(1, int(np.ceil(reach / 3.27))) / 1e4
@@ -81,9 +85,26 @@ body = b"".join(p + b"\0" * (-len(p) % 4) for p in parts)
 out.mkdir(exist_ok=True)
 (out / f"{name}.bin").write_bytes(struct.pack("<I", len(head)) + head + body)
 
-colour = np.asarray(Image.open(folder / "colour.png").convert("RGBA"), np.float32)
-normal = np.asarray(Image.open(folder / "normal.png").convert("RGB"))
-orm = np.asarray(Image.open(folder / "orm.png").convert("RGB"), np.float32)
+
+def used(node, shape):
+    """Where in the atlas an object looks, with a margin of four pixels."""
+    tall, wide = shape[:2]
+    (piece,) = gltf["meshes"][node["mesh"]]["primitives"]
+    spot = read(piece["attributes"]["TEXCOORD_0"]) * (wide, tall)
+    mask = Image.new("L", (wide, tall))
+    pen = ImageDraw.Draw(mask)
+    for face in read(piece["indices"]).reshape(-1, 3):
+        pen.polygon([tuple(map(float, spot[k])) for k in face], fill=255)
+    return np.asarray(mask.filter(ImageFilter.MaxFilter(9))) > 0
+
+
+colour = np.array(Image.open(folder / "colour.png").convert("RGBA"), np.float32)
+normal = np.array(Image.open(folder / "normal.png").convert("RGB"))
+orm = np.array(Image.open(folder / "orm.png").convert("RGB"), np.float32)
+for node in failed:
+    gone = used(node, colour.shape)
+    colour[gone, :3] = 128
+    normal[gone], orm[gone] = (128, 128, 255), (255, 204, 0)
 rgb = colour[..., :3] * (0.35 + 0.65 * orm[..., :1] / 255)
 cut = colour[..., 3].min() < 250
 # tone.json beside the set calms what came out too bright or too gaudy:
@@ -95,13 +116,7 @@ if (folder / "tone.json").exists():
     for node in nodes:
         if node["name"] not in tone:
             continue
-        (piece,) = gltf["meshes"][node["mesh"]]["primitives"]
-        spot = read(piece["attributes"]["TEXCOORD_0"]) * (wide, tall)
-        mask = Image.new("L", (wide, tall))
-        pen = ImageDraw.Draw(mask)
-        for face in read(piece["indices"]).reshape(-1, 3):
-            pen.polygon([tuple(map(float, spot[k])) for k in face], fill=255)
-        inside = np.asarray(mask.filter(ImageFilter.MaxFilter(9))) > 0
+        inside = used(node, rgb.shape)
         keep[inside] = np.minimum(keep[inside], tone[node["name"]])
     grey = rgb @ np.float32([0.2126, 0.7152, 0.0722])[:, None]
     rgb = ((grey + (rgb - grey) * keep[..., :1]) * keep[..., 1:]).clip(0, 255)
@@ -109,7 +124,10 @@ sheet = np.dstack([rgb, colour[..., 3]]) if cut else rgb
 Image.fromarray(sheet.round().astype("u1")).save(out / f"{name}-colour.webp", quality=88, method=6, exact=True)
 rough = orm[..., 1]
 if (folder / "emissive.png").exists():
-    glow = np.asarray(Image.open(folder / "emissive.png").convert("RGB")).max(axis=2) > 40
+    # What shines may be painted at a lower resolution than the rest.
+    shine = Image.open(folder / "emissive.png").convert("RGB")
+    shine = shine.resize(rough.shape[::-1], Image.BILINEAR)
+    glow = np.asarray(shine).max(axis=2) > 40
     # Wires and dirt in front of a light are dark in the colour already: a mark full
     # of pinholes breaks up into lace from a few metres away.
     mark = Image.fromarray((glow * 255).astype("u1"))

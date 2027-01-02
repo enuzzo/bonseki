@@ -105,6 +105,32 @@ export const RECIPES = {
     sway: 1.6,
     pace: 0.6,
   },
+  // What hangs at the foot of a tall fall: cold, heavy, torn by its own wind.
+  fallmist: {
+    plume: "pot",
+    amount: 2,
+    density: 0.42,
+    clear: 0.2,
+    mouth: 1.6,
+    height: 2.4,
+    spread: 1.5,
+    gap: 0,
+    sway: 0.3,
+    pace: 0.45,
+  },
+  // Wood burning on a beach.
+  campfire: {
+    plume: "plume",
+    density: 0.9,
+    clear: 0.12,
+    mouth: 0.3,
+    height: 4.5,
+    spread: 1.3,
+    gap: 0.05,
+    soot: 0.5,
+    sway: 1.5,
+    pace: 0.5,
+  },
   // A wood stove: it does not dry up, it thins out.
   hearth: {
     plume: "plume",

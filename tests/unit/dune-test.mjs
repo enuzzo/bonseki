@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { Matrix4, Vector3 } from "three";
 import { palmCentre, palmRadius } from "../../src/plants/botany.mjs";
 import { palmFoot, duneFloor } from "../../src/land/dune.mjs";
-import { findPlace } from "../../src/places/places.mjs";
+import { oldPlace } from "../support/old-places.mjs";
 import { plantMark } from "../../src/plants/garden.mjs";
 import { initial } from "../../src/app/setup.mjs";
 import { gridSampler, populate } from "../../src/land/populate.mjs";
@@ -24,7 +24,7 @@ const sample = (fn) => {
 function world(s) {
   return populate({ s, grid, extents: surveyForms(s).extents });
 }
-const c = findPlace("corallo").state;
+const c = oldPlace("corallo").state;
 sample((x, z) => elevation(c, x, z));
 const base = world(c);
 const bare = world({ ...c, roots: 0 });

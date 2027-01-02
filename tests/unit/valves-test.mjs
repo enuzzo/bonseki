@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { findPlace } from "../../src/places/places.mjs";
+import { oldPlace } from "../support/old-places.mjs";
 import {
   populate,
   populationBuffers,
@@ -12,7 +12,7 @@ import { valveShape } from "../../src/reef/valve-shape.mjs";
 import { stride } from "../../src/plants/riparian.mjs";
 const { floor, min, max, cos, sin, hypot } = Math;
 const fract = (v) => v - floor(v);
-const c = findPlace("corallo").state;
+const c = oldPlace("corallo").state;
 const kinds = ["fans", "tellins"];
 
 // On each growing surface the triangles must cover the footprint once,

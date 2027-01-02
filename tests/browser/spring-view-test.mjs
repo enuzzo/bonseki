@@ -1,7 +1,7 @@
 import { preview } from "vite";
 import assert from "node:assert/strict";
 import { withChrome } from "../support/browser-test.mjs";
-import { forra } from "../../src/places/forra.mjs";
+import { findPlace } from "../../src/places/places.mjs";
 
 // Use a disposable origin. Editing a gallery place must create a project
 // without modifying the desk, and a reload must rebuild its waterfall.
@@ -28,7 +28,10 @@ try {
     const ready = async () => {
       await page.waitForFunction(() => {
         const c = document.querySelector("canvas[data-ready]");
-        return c?.dataset.cascade === "ready" && +c.dataset.falls > 0;
+        // The brook of the island starts under a tall fall, which is not counted here.
+        return (
+          c?.dataset.cascade === "ready" && c.dataset.population === "ready"
+        );
       });
       await page.locator(".openingView").waitFor({ state: "detached" });
       assert.equal(await canvas.getAttribute("data-boat"), "off");
@@ -47,11 +50,12 @@ try {
     const url =
       "http://127.0.0.1:" +
       server.httpServer.address().port +
-      "/?acqua&luogo=forra";
+      "/?acqua&luogo=isola";
     await page.goto(url);
     await ready();
-    const original = forra.state.springs;
-    assert.equal(original.length, 2);
+    const original = findPlace("isola").state.springs,
+      n = original.length;
+    assert(n > 0);
     await water.click();
     assert.equal(+(await rate.inputValue()), original[0][2]);
     await rate.press("ArrowRight");
@@ -106,15 +110,15 @@ try {
     await button("Posa").press("ArrowRight");
     await button("Posa").press("Enter");
     const added = await saved([...rates, 1000]);
-    assert.deepEqual(added.slice(0, 2), changed);
-    assert(added[2].slice(0, 2).every((v) => Math.abs(v) <= 32));
+    assert.deepEqual(added.slice(0, n), changed);
+    assert(added[n].slice(0, 2).every((v) => Math.abs(v) <= 38.4));
     await button("Sposta sorgente").press("Enter");
     await button("Posa").press("ArrowLeft");
     await button("Posa").press("Shift+ArrowUp");
     await button("Posa").press("Enter");
-    const moved = await saved([...rates, 1000], added[2]);
-    assert.deepEqual(moved.slice(0, 2), changed);
-    assert.notDeepEqual(moved[2], added[2]);
+    const moved = await saved([...rates, 1000], added[n]);
+    assert.deepEqual(moved.slice(0, n), changed);
+    assert.notDeepEqual(moved[n], added[n]);
     await page.setViewportSize({ width: 375, height: 720 });
     await button("Rimuovi sorgente").tap();
     assert.deepEqual(await saved(rates), changed);
@@ -133,7 +137,7 @@ try {
     await water.tap();
     assert.equal(+(await rate.inputValue()), original[0][2]);
     console.log(
-      "Forra · portata, posa, spostamento, tocco, annulla e ripeti, cascata riaperta, originale e tavolo invariati",
+      "Isola · portata, posa, spostamento, tocco, annulla e ripeti, ruscello riaperto, originale e tavolo invariati",
     );
   });
 } finally {

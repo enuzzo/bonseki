@@ -10,6 +10,8 @@ import { frame } from "../streets/lot.mjs";
 import { facesOf } from "./scans.mjs";
 import { reach, basin } from "../buildings/coast-house.mjs";
 import { clearance, onStairs } from "../streets/stairs.mjs";
+import { cavesOf } from "./cave.mjs";
+import { gape, line, trim } from "./lining.mjs";
 const { abs, ceil, cos, floor, hypot, max, min, round, sin, PI } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
 const smooth = (a, b, v) => {
@@ -47,6 +49,7 @@ export function clad(s, height, blocked = () => false) {
   const record = rockOf(s),
     faces = record?.scan && facesOf(record.scan);
   if (!faces || !s.faces?.length) return { mesh: null };
+  const caves = cavesOf(s) ?? [];
   const p = plate(s),
     { nx, nz } = p;
 
@@ -181,6 +184,18 @@ export function clad(s, height, blocked = () => false) {
         dz *= l;
         x += (dx * far) / steps;
         z += (dz * far) / steps;
+        if (!record.sheer) continue;
+        // On a wall a hair sideways is metres of height: back to the height the
+        // step was meant to reach, straight up or down the slope.
+        const wanted = q[0] + (dy * far) / steps;
+        for (let r = 0; r < 2; r++) {
+          under(x, z);
+          const gx = -q[1] / (q[2] || 1e-3),
+            gz = -q[3] / (q[2] || 1e-3),
+            back = (wanted - q[0]) / (1 + gx * gx + gz * gz);
+          x += clamp(back * gx, -0.3, 0.3);
+          z += clamp(back * gz, -0.3, 0.3);
+        }
       }
       under(x, z);
       let out = scale * S[3 * i + 2] - sunk;
@@ -221,6 +236,10 @@ export function clad(s, height, blocked = () => false) {
       place[3 * i + 1] = y;
       place[3 * i + 2] = z;
     }
+    // The mouth of a cave stays open, with a clean lip.
+    const open = caves.length
+      ? trim(place, index, (x, y, z) => gape(caves, x, y, z))
+      : null;
     for (const v of place) P.push(v);
     for (const v of flat) {
       worn.push(v);
@@ -229,7 +248,10 @@ export function clad(s, height, blocked = () => false) {
     const start = I.length;
     for (let i = 0; i < n; i++) {
       U.push(uv[2 * i], uv[2 * i + 1]);
-      T.push(kind, (hashCell(order, 7, s.seed) % 1000) / 1000);
+      T.push(
+        record.sheets?.[kind] ?? kind,
+        (hashCell(order, 7, s.seed) % 1000) / 1000,
+      );
     }
     const inside = (k) => p.margin(place[3 * k], place[3 * k + 2]) > 0.02;
     // Beside a steep cut worn rock can fold over itself and show its back.
@@ -250,6 +272,7 @@ export function clad(s, height, blocked = () => false) {
         b = index[i + 1],
         d = index[i + 2];
       if (!inside(a) || !inside(b) || !inside(d)) continue;
+      if (open?.[a] && open[b] && open[d]) continue;
       if (buried(a) && buried(b) && buried(d)) continue;
       if (flat[a] && flat[b] && flat[d] && folded(a, b, d)) continue;
       I.push(base + a, base + b, base + d);
@@ -312,6 +335,9 @@ export function clad(s, height, blocked = () => false) {
     mesh.wear[4 * i + 1] = mesh.flat[i];
   }
   delete mesh.flat;
+  for (const c of caves)
+    if (faces[record.lining])
+      line(mesh, c, faces[record.lining], record.sheets[record.lining], height);
 
   const stand = Object.assign((x, z) => max(on(x, z), height(x, z)), {
     plate: p,

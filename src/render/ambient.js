@@ -127,7 +127,14 @@ void main(){
    vec2 pitch=glass.xy*2./size;
    vec3 site=(viewToWorld*vec4(vec3(gl_FragCoord.xy*pitch-glass.xy,-1.)*z,1.)).xyz;
    vec3 n=normalize(texelFetch(shade,p,0).gba*2.-1.);
-   colour.rgb=relight(colour.rgb,site,n);
+   // A rope or a wire, with something farther on both of its sides, has no readable face:
+   // its normal comes from what is behind it, and the light around it would turn it white.
+   float thread=0.;
+   for(int i=0;i<4;i++){
+     ivec2 d=i==0?ivec2(2,0):i==1?ivec2(0,2):i==2?ivec2(2,2):ivec2(2,-2);
+     thread=max(thread,min(dist(zread(p-d)),dist(zread(p+d)))-z);
+   }
+   if(thread<.15+.01*z)colour.rgb=relight(colour.rgb,site,n);
    colour.rgb*=1.-power*(1.-.86*luminous)*vec3(.868,.898,.92)*recessed;
  }
  gl_FragColor=colour;

@@ -1,6 +1,6 @@
 """Leaves for src/plants/scrub.js from the sheet of branches Codex made.
 
-    python tools/scrub.py <fronde.png> [branches | ivy]
+    python tools/scrub.py <fronde.png> [branches | ivy | jungle | canopy]
 
 The sheet holds eight branches in two rows of four, on a transparent ground.
 Each becomes one layer; its colour runs on under the transparent part, or every
@@ -15,17 +15,21 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-W, H = 320, 640
+# The canopy is cushions of leaves seen from above, as wide as they are tall.
+name = sys.argv[2] if len(sys.argv) > 2 else "branches"
+square = name == "canopy"
+W, H = (448, 448) if square else (320, 640)
+# Below this much alpha a pixel is the pale air around a leaf.
+air, leaf = (0.42, 0.4) if square else (0.06, 0.86)
 out = Path(__file__).resolve().parent.parent / "src/plants/scrub"
 out.mkdir(exist_ok=True)
-name = sys.argv[2] if len(sys.argv) > 2 else "branches"
 im = Image.open(sys.argv[1]).convert("RGBA")
 w, h = im.width / 4, im.height / 2
 layers = []
 for k in range(8):
     x, y = (k % 4) * w, (k // 4) * h
     cell = np.asarray(im.crop((round(x), round(y), round(x + w), round(y + h))), np.float32) / 255
-    a = np.clip((cell[..., 3] - 0.06) / 0.86, 0, 1)
+    a = np.clip((cell[..., 3] - air) / leaf, 0, 1)
     # Cut to the branch, stem on the lower edge, one empty pixel around it.
     ys, xs = np.where(a > 0.3)
     cell[..., 3] = a
