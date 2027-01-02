@@ -14,6 +14,13 @@ const swatches = [
   [0xe8a73b, 0xc89331, 0xb78136, 0xdfa33c, 0xd58455],
   [0x966792, 0x8c5a85, 0xb483a5, 0xa973a6, 0x83628a],
 ];
+// A reef seen whole is brown and olive; the bright colours are few.
+const wild = [
+  [0x8a6a42, 0x77603a, 0x94794a, 0x6c5a3c, 0xa98a52],
+  [0x7c6a45, 0x6d6340, 0x8d6f47, 0x5f5a3e, 0x99784c],
+  [0x97803f, 0x7f7642, 0x8a6b3f, 0xa08a55, 0x6f6a45],
+  [0x6b4f69, 0x77566f, 0x8a6f5a, 0x7d6277, 0x5f4f63],
+];
 const limestone = [0x62523e, 0x403936, 0x433832, 0x534135, 0x695438];
 export function formReef(
   add,
@@ -27,6 +34,7 @@ export function formReef(
   depth,
   hash,
   ground,
+  natural = false,
 ) {
   // Avoid the rice-paddy grids caused by choosing a colour, a site and
   // a form with the same small modulus. Keep the existing island seeds.
@@ -97,7 +105,7 @@ export function formReef(
     (depth - 0.3 * width - 0.19) * 1.01,
     size * (0.88 + (0.2 * ((hash >>> 20) & 127)) / 127),
   );
-  const hue = swatches[family][variant];
+  const hue = (natural ? wild : swatches)[family][variant];
   // A persistent exposure direction, independent of the camera or
   // gusts of wind. Nearby fans line up across the channel, not head-on
   // into it. This approximates a long-term current, not fluid dynamics.

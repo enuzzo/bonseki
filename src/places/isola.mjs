@@ -36,7 +36,7 @@ export const isola = () => ({
   sunLift: 8,
   direct: 64,
   cloud: 11,
-  clarity: 94,
+  clarity: 82,
   season: 2,
   strand: 60,
   spume: 80,

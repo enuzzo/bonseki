@@ -17,6 +17,31 @@ const under = (a, b, k) => -over(-a, -b, k);
 // Where the water leaves the wall and where it lands.
 export const notch = { x: -4, lip: -17.2, height: 17.5, foot: -14.6 };
 
+// Where the reef grows, from 0 to 1: banks at the foot of the two spurs and a few
+// in the open, with clean sand between them. Seen from above a reef is this, whole
+// dark patches and bright channels, never single corals sown on sand.
+const banks = [
+  [-27, 22, 9, 7],
+  [-11, 23, 7.5, 3.4],
+  [2.5, 18, 5, 1.9],
+  [5.5, 15.5, 1.8, 2.2],
+  [10, 26, 6, 3.6],
+  [29, 20, 10, 6.5],
+  [-19, 13, 3, 2.2],
+];
+export function reefAt(x, z, seed) {
+  const u = x + 2.8 * groundNoise(x * 0.17, z * 0.17, seed + 61),
+    v = z + 2.8 * groundNoise(x * 0.17 + 9, z * 0.17, seed + 67);
+  let most = 0;
+  for (const [cx, cz, rx, rz] of banks)
+    most = max(most, 1.25 - ((u - cx) / rx) ** 2 - ((v - cz) / rz) ** 2);
+  return step(
+    0.12,
+    0.95,
+    most + 0.6 * groundNoise(x * 0.42, z * 0.42, seed + 71),
+  );
+}
+
 export function bayGround(H, x, z, seed) {
   const grow = H / 12;
   const a = groundNoise(x * 0.11, z * 0.11, seed),
@@ -56,22 +81,27 @@ export function bayGround(H, x, z, seed) {
     valley = lip + 0.42 * max(0, notch.lip - z);
   const near = (1 - step(2.2, 6, aside)) * step(-9, -12, z);
   const recess =
-    z > notch.lip
-      ? -6 + (lip + 6) * step(notch.lip + 2, notch.lip, z)
-      : valley;
+    z > notch.lip ? -6 + (lip + 6) * step(notch.lip + 2, notch.lip, z) : valley;
   land = land * (1 - near) + recess * near;
   // Sand, then shallows, then the deep.
   const out = z - shore;
   const sand =
     1.9 -
     0.17 * out -
-    0.14 * max(0, out - 14) -
-    0.13 * max(0, out - 24) +
+    0.12 * max(0, out - 14) -
+    0.34 * max(0, out - 29) +
     0.1 * b * tanh(max(0, out) * 0.2);
   // The stream finds its way over the beach.
   const bed = notch.x + 0.9 * Math.sin(0.42 * z + 1) + 0.3 * max(0, z + 13);
   const pool =
     1.15 * exp(-(((x - notch.x) / 2.6) ** 2 + ((z + 13) / 2.3) ** 2));
   const brook = 0.5 * bell(x, bed, 0.9) * step(-16, -13, z) * step(6, 1, z);
-  return over(land, sand - pool - brook, 0.9);
+  const floor = sand - pool - brook;
+  // A bank stands up from the sand, never closer than a forearm to the surface.
+  const bank = floor < -1 ? reefAt(x, z, seed) : 0;
+  const rise =
+    bank *
+    (1.3 + 0.35 * groundNoise(x * 0.7, z * 0.7, seed + 73)) *
+    tanh(-floor - 1);
+  return over(land, max(floor, min(floor + rise, -0.75)), 0.9);
 }

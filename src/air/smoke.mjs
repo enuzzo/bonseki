@@ -109,10 +109,10 @@ export const RECIPES = {
   fallmist: {
     plume: "pot",
     amount: 2,
-    density: 0.7,
+    density: 0.42,
     clear: 0.2,
     mouth: 1.6,
-    height: 3,
+    height: 2.4,
     spread: 1.5,
     gap: 0,
     sway: 0.3,

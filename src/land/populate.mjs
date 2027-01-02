@@ -31,6 +31,7 @@ import { loose } from "../props/things.mjs";
 import { gardenLayout, growPalm } from "../plants/garden.mjs";
 import { torrentBank } from "../water/torrent-bank.mjs";
 import { meshHeight } from "../render/ground-ray.mjs";
+import { reefAt } from "./bay.mjs";
 import { formReef, reefPart, ledgeSlot } from "../reef/reef-sites.mjs";
 const { cos, sin, PI, hypot, min, max } = Math;
 
@@ -311,6 +312,29 @@ export function populate({
     ]);
     return true;
   }
+  // Banks of reef: one colony beside the other, small ones among large ones.
+  const banked = s.landform === 8;
+  if (banked) {
+    const gap = 0.7;
+    for (let i = 0, v = -p.hz + 0.6; v < p.hz - 0.5; v += gap)
+      for (let u = -p.hx + 0.6; u < p.hx - 0.5; u += gap, i++) {
+        const h = scatter(i + 7001),
+          x = min(p.hx - 0.5, u + ((h & 255) / 255) * 0.7),
+          z = min(p.hz - 0.5, v + (((h >>> 8) & 255) / 255) * 0.7),
+          cover = reefAt(x, z, s.seed);
+        if (cover < 0.15) continue;
+        const y = surfaceAt(x, z),
+          d = s.level - y;
+        if (d < 0.9) continue;
+        // Turf, sponges and old limestone darken the floor between colonies.
+        shadeFoot(x, z, 1.3, 0.48 * min(1, 1.6 * cover));
+        if (cover < 0.1 + 0.55 * (((h >>> 16) & 255) / 255)) continue;
+        seed = h;
+        const chance = rand(),
+          b = min(0.5 * d, 0.24 + 0.34 * chance + 0.6 * chance ** 7);
+        formReef(add, s, rand, i, x, y, z, b, d, h, surfaceAt, true);
+      }
+  }
   if (s.bed !== 5)
     for (let i = 0; i < 1350 * p.share; i++) {
       seed =
@@ -328,6 +352,7 @@ export function populate({
         continue;
       if (i % 100 >= s.density && d > 0) continue;
       if (d > 0 && sin(0.31 * x - 0.15 * z) + cos(z * 0.27) < -0.65) continue;
+      if (banked && d > 1.1) continue;
       if (d > 1.45 && s.bed === 0 && sin(0.47 * x) + cos(0.53 * z) > 0.45) {
         b = min(d * 0.62, 0.81 + b * 0.75);
         formReef(add, s, rand, i, x, y, z, b, d, scatter(i), surfaceAt);
