@@ -184,6 +184,66 @@ export const sets = {
     "tv_walnut",
     "tv_white",
   ],
+  // What fills the boards of a general store, 40 cm at a time.
+  groceries: [
+    "cooler",
+    "counter_goods",
+    "goods_bottles",
+    "goods_boxes",
+    "goods_cans",
+    "goods_hang",
+    "goods_jars",
+    "goods_noodles",
+    "goods_paper",
+    "goods_sacks",
+    "goods_snacks",
+    "goods_soap",
+    "goods_sweets",
+    "prices_a",
+    "prices_b",
+    "prices_c",
+  ],
+  // On the roofs and high on the side walls of the alleys.
+  highup: [
+    "hanger",
+    "meter_row",
+    "patch",
+    "pipes_bend",
+    "pipes_high",
+    "shutter_box",
+    "skylight_a",
+    "skylight_b",
+    "tank",
+    "tarp",
+    "tiles_spare",
+    "vent_turbine",
+    "vents_wall",
+    "window_bath",
+    "window_dark",
+    "window_stair",
+  ],
+  // The rented rooms over the shops.
+  sixmats: [
+    "books",
+    "chabudai",
+    "clothes_rail",
+    "curtain",
+    "desk",
+    "fan",
+    "futon",
+    "kitchenette",
+    "kotatsu",
+    "lamp_cloth",
+    "lamp_wood",
+    "sewing",
+    "tansu",
+    "tatami",
+    "tatami_wall_a",
+    "tatami_wall_b",
+    "tatami_wall_c",
+    "tv_stand",
+    "zabuton",
+  ],
   // What stands and hangs behind the shops, in the gaps between two houses.
   retro: [
     "brooms",
@@ -267,7 +327,7 @@ const nearer = { taxi: 30, scooter: 16, moped: 16, covered: 13, handcart: 13 };
 export const nearOf = (name) => nearer[name] ?? NEAR;
 // Small things of the shelves and of the gaps between two houses: from farther
 // than this many metres they are a few dark pixels, and are not drawn at all.
-const small = new Set([...sets.retro, ...sets.radios]);
+const small = new Set([...sets.retro, ...sets.radios, ...sets.groceries]);
 export const goneOf = (name) => (small.has(name) ? 42 : Infinity);
 export const twinOf = (name) => {
   const twin = nearer[name]
@@ -276,8 +336,10 @@ export const twinOf = (name) => {
   return twin !== name && kindOf.has(twin) ? twin : null;
 };
 // Kind, x, y, z, turn, scale, how far it leans along x and z, chance, and how
-// much longer it is made along its own x, as a cable between two poles.
-export const STRIDE = 10;
+// much longer it is made along its own x, as a cable between two poles. Then the
+// light of its own house (houselight.mjs): three colours, and the way to it.
+export const STRIDE = 16;
+const DARK = [0, 0, 0, 0, 0, 0];
 
 // A file of tools/props.py: arrays that point into the buffer.
 export function unpackSet(buffer) {
@@ -446,7 +508,12 @@ export function setOut(s, district, surfaceAt, foot, standing = []) {
     ez = 0,
     chance = 0.5,
     long = 1,
-  ) => out.push(kindOf.get(name), x, y, z, turn, scale, ex, ez, chance, long);
+    ...lamp
+  ) =>
+    out.push(
+      ...[kindOf.get(name), x, y, z, turn, scale, ex, ez, chance, long],
+      ...(lamp.length ? lamp : DARK),
+    );
   // What the streets have already found a place for.
   for (const thing of standing) put(...thing);
   for (const { h, y } of district) {

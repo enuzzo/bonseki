@@ -7,7 +7,7 @@ import {
   zinc,
 } from "../shops/shop-props.mjs";
 const { max, min, round, hypot } = Math;
-const { metal, corrugated, tin, wood, stucco, filament } = MAT;
+const { metal, corrugated, tin, wood, stucco } = MAT;
 
 // The roofs of an alley seen from above: low slopes of sheet iron, no two of
 // one colour or one height, mended with whatever sheet was at hand. After the
@@ -220,6 +220,15 @@ export function tinRoof(g, h, k, y) {
       ((top - foot) * Math.abs(z - r)) / (z > r ? Z + over - r : Z + over + r)
     );
   };
+  // A thing that lies on the sheets follows their slope.
+  const set = (name, x, z, turn) => {
+      const e = 0.2;
+      g.object(name, x, level(x, z), z, turn, 1, 0.5, 1, [
+        (level(x - e, z) - level(x + e, z)) / (2 * e),
+        (level(x, z - e) - level(x, z + e)) / (2 * e),
+      ]);
+    },
+    turnDown = form === 1 ? Math.PI / 2 : 0;
   const cx = -s * (X - 0.9),
     cz = -Z + 1,
     cy = max(
@@ -252,20 +261,24 @@ export function tinRoof(g, h, k, y) {
         level(x, z - 0.4),
         level(x, z + 0.4),
       );
-    g.box(x, u, z, 0.9, 0.22, 0.9, metal, iron);
-    g.box(x, u + 0.12, z, 0.78, 0.025, 0.78, filament, 0xcfc7b0);
-    g.source(x, u + 0.35, z, 0xffcf88, 1.1, 1.6);
+    const strip = v % 2 === 1;
+    set(strip ? "skylight_b" : "skylight_a", x, z, turnDown);
+    g.source(x, u + 0.35, z, 0xffb866, 0.7, 1.5);
   }
-  cylinder(
-    g,
-    s * X * 0.1,
-    level(s * X * 0.1, -Z * 0.55) + 0.2,
-    -Z * 0.55,
-    0.07,
-    0.5,
-    metal,
-    zinc,
-    8,
-  );
+  if (v % 7 === 3) set("tarp", -s * X * 0.38, Z * 0.34, 0.3 * s);
+  if (v % 5 === 4) set("tiles_spare", s * X * 0.45, Z * 0.42, 0.9 * s);
+  if (v % 3 === 1) set("vent_turbine", s * X * 0.1, -Z * 0.55, v);
+  else
+    cylinder(
+      g,
+      s * X * 0.1,
+      level(s * X * 0.1, -Z * 0.55) + 0.2,
+      -Z * 0.55,
+      0.07,
+      0.5,
+      metal,
+      zinc,
+      8,
+    );
   return top - min(0.1, top);
 }

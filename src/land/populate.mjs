@@ -15,6 +15,7 @@ import { bankPopulation, bankBuffers } from "../plants/riparian.mjs";
 import { treeStart, wildTrees, growTrees } from "../plants/arboretum.mjs";
 import { Object3D, Color } from "three";
 import { pebbleIndex, coast } from "./pebble-index.mjs";
+import { houseLight } from "../props/houselight.mjs";
 import { contactField, poolColours, streetGlow } from "../render/contact.mjs";
 import { outcrops } from "./crag.mjs";
 import { cliff } from "./cliff.mjs";
@@ -670,11 +671,24 @@ export function populate({
 function indoors(district, known) {
   return district.flatMap(({ h, y, mesh }) => {
     const { world, phi } = frame(h);
-    const list = mesh ? mesh.objects : known?.objects?.[h.id];
-    return (list ?? []).map(([name, u, up, v, turn, ...rest]) => {
-      const [x, z] = world(u, v);
-      return [name, x, y + up, z, turn + phi, ...rest];
-    });
+    const list = mesh ? mesh.objects : known?.objects?.[h.id],
+      fixtures = mesh ? mesh.fixtures : known?.fixtures?.[h.id];
+    const c = Math.cos(phi),
+      s = Math.sin(phi);
+    return (list ?? []).map(
+      ([name, u, up, v, turn, scale, ex, ez, ...rest]) => {
+        const [x, z] = world(u, v);
+        // What leans on a roof turns with the house.
+        const lean = [ex * c + ez * s, ez * c - ex * s];
+        const [r, g, b, p, q, t] = houseLight(h, [u, up, v], fixtures),
+          way = [p * c + t * s, q, t * c - p * s],
+          [chance = 0.5, long = 1] = rest;
+        return [
+          ...[name, x, y + up, z, turn + phi, scale, ...lean, chance, long],
+          ...[r, g, b, ...way],
+        ];
+      },
+    );
   });
 }
 

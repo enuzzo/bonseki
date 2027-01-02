@@ -1,5 +1,6 @@
 // The objects modelled one by one: their files are whole, they stand where they
 // should, and the lamps that come with them fit in the shader.
+import { houseLight } from "../../src/props/houselight.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { connections } from "../../src/streets/crossing.mjs";
@@ -253,6 +254,24 @@ console.log(`Oggetti: ${set.props.length / STRIDE} posati, ${lamps} luci`);
         );
       }
   }
+  // What lies on a roof turns with its house, and its slope with it.
+  let lying = 0;
+  for (const { h, mesh } of district) {
+    const { local, world } = frame(h);
+    for (const [name, u, , v, , , a, b] of mesh?.objects ?? []) {
+      if (!/^(skylight|tarp)/.test(name) || !(a || b)) continue;
+      const [x, z] = world(u, v);
+      for (let i = 0; i < props.length; i += STRIDE) {
+        const row = props.subarray(i, i + STRIDE);
+        if (Math.hypot(row[1] - x, row[3] - z) > 1e-3) continue;
+        if (thing(row[0]).name !== name) continue;
+        const [p, q] = local(x + row[6], z + row[7]);
+        assert.ok(Math.hypot(p - u - a, q - v - b) < 1e-3, name + " leans off");
+        lying++;
+      }
+    }
+  }
+  assert.ok(lying > 3, "things on roofs " + lying);
   const of = (name) => found[name]?.length ?? 0;
   // A corner house has its board on the street, the others one on the left.
   assert.ok(
@@ -264,4 +283,21 @@ console.log(`Oggetti: ${set.props.length / STRIDE} posati, ${lamps} luci`);
   assert.ok(of("street_lamp_globes") >= 6);
   for (const name of ["milk_lamp", "milk_plate", "milk_round"])
     assert.equal(of(name), 1, name);
+}
+
+// A lamp lights the things of its own room: not the floor above, not the gap
+// behind the wall, but yes the goods on the other side of an open front.
+{
+  const h = { w: 6, d: 8, style: 2, floors: 2 },
+    lamp = [[0, 2, 3.2, 3, 2, 1, 1 / 16]],
+    sum = (at) =>
+      houseLight(h, at, lamp)
+        .slice(0, 3)
+        .reduce((a, b) => a + b);
+  assert.ok(sum([0.5, 1, 2.5]) > 0.5);
+  assert.ok(sum([0.5, 1, 4.2]) > 0.3, "the front of the shop is dark");
+  assert.equal(sum([0, 3.6, 3.2]), 0, "light comes through the floor");
+  assert.equal(sum([3.1, 1, 2]), 0, "light comes through the wall");
+  const [r, g, b, , up] = houseLight(h, [0, 1, 3.2], lamp);
+  assert.ok(r > g && g > b && Math.abs(up - 1) < 1e-6);
 }

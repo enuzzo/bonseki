@@ -3,6 +3,8 @@ import { prizeShop, shopSign, bladeSign } from "../shops/editions.mjs";
 import { maple } from "../plants/potted-maple.mjs";
 import { tinRoof } from "./tin-roof.mjs";
 import { roofTable } from "../shops/tea.mjs";
+import { sideWalls } from "./side-walls.mjs";
+import { lampDepth } from "./six-mats.mjs";
 const { min, round, sin, cos, PI } = Math;
 const { wood, metal, concrete, stone, deck, clear, tube, filament } = MAT;
 import {
@@ -509,6 +511,14 @@ function gardenRoof(g, h, k, level) {
     g.box(s * 0.36, 0.084, 0.712, 0.753, 0.091, 0.126, metal, zinc);
   });
   rooftopBar(g, h, k, y);
+  // Beside the service door, water for the house or the laundry of today.
+  g.object(
+    v % 2 ? "tank" : "hanger",
+    v % 2 ? -s * (X - 2.1) : -s * (X - 2.35),
+    y,
+    -Z + 0.72,
+    v % 2 ? 0 : 0.12,
+  );
   g.object(
     v % 2 ? "door_pots_a" : "door_pots_b",
     s * (X - 1.02),
@@ -640,14 +650,14 @@ function upstairs(g, h, k, level) {
     if (!b) balcony(g, h, k, j, level, lounger);
     if (!b && lounger) {
       // The pendant in the living room illuminates actual furniture.
-      const x = s * 0.682 * (X - 0.49) + s * (j % 2 ? -0.338 : 0.32);
+      const x = s * (j % 2 ? -0.338 : 0.32);
       g.source(
         x,
-        y + 1.618,
-        0.476 * (Z - 0.686) + 0.11,
+        y + 1.85,
+        lampDepth(h.d - 1.373) + 0.11,
         (j + v) % 5 ? 0xffc284 : 0x9acaec,
-        4.55,
-        3.138,
+        8,
+        3.5,
       );
       if ((v + j) % 2 === 0) {
         const x = s * (X - 0.91);
@@ -776,7 +786,10 @@ export function rooftop(g, h, k, level) {
     y = h.floors * level;
   const X = w / 2,
     Z = d / 2;
-  if (h.style === 2) gardenRoof(g, h, k, level);
+  if (h.style === 2) {
+    gardenRoof(g, h, k, level);
+    sideWalls(g, h);
+  }
   upstairs(g, h, k, level);
   // The outside downpipe remains visible from the back and the roof.
   const end = h.style === 1 ? y - 0.41 : y + 0.107;

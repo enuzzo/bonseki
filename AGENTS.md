@@ -112,6 +112,14 @@ photograph or film frame and a tilt-shift miniature made of real, physical objec
   centre of each: a new body needs new numbers there and in `vehicles.mjs`.
 - Between two houses stands what nobody shows: gas bottles, sinks, buckets, hoods that steam (`passage` in
   `src/shops/wall-things.mjs`), by trade, deep things on one wall only so that one can still walk. Every gap has a lamp.
+- Things are lit by the lamps of their own house (2027-01-02): `src/props/houselight.mjs` gathers them into one light per
+  thing, which stops at floors and walls and passes an open front. Until then goods and rooms were dark whatever lamp hung
+  there. So a shelf that looks dull needs a `g.source` near it, never a brighter atlas.
+- A general store is full to the edge, with a price by hand under every 40 cm (sets `groceries` in `src/shops/retail.mjs`).
+  Over the shops people live on mats, four different tenants (`src/buildings/six-mats.mjs`): a low table, a television,
+  clothes on a rail. Study: `$PAYLOAD_DIR/reference/stanza-tatami/` and `emporio-tetti/`.
+- Roofs wear old skylights, amber and brightest in the middle, tarpaulins, turbines; blind side walls wear small frosted
+  windows, pipes and hoods (`side-walls.mjs`, set `highup`). `lean` in `g.object` lays a thing on a slope.
 - The radio repairer's shop is crammed to the ceiling, as real ones are (set `radios`, `repair` in `src/shops/retail.mjs`):
   dark cases are read against a pale board, and a few screens and dials are lit. What is small is not drawn from afar
   (`goneOf` in `props.mjs`).

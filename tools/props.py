@@ -110,7 +110,11 @@ Image.fromarray(sheet.round().astype("u1")).save(out / f"{name}-colour.webp", qu
 rough = orm[..., 1]
 if (folder / "emissive.png").exists():
     glow = np.asarray(Image.open(folder / "emissive.png").convert("RGB")).max(axis=2) > 40
-    rough = np.where(glow, 255, np.minimum(rough, 235))
+    # Wires and dirt in front of a light are dark in the colour already: a mark full
+    # of pinholes breaks up into lace from a few metres away.
+    mark = Image.fromarray((glow * 255).astype("u1"))
+    mark = mark.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.MinFilter(15))
+    rough = np.where(np.asarray(mark) > 0, 255, np.minimum(rough, 235))
 relief = [normal[..., 0], normal[..., 1], rough.round().astype("u1")]
 if "metal" in sys.argv[3:]:
     relief.append((255 - orm[..., 2] / 2).round().astype("u1"))

@@ -7,6 +7,7 @@ import { mansion } from "./mansion.mjs";
 import { skyscraper } from "./skyscraper.mjs";
 import { coastHouse } from "./coast-house.mjs";
 import { grade } from "./grades.mjs";
+import { sixMats } from "./six-mats.mjs";
 import { tileSheet } from "./kawara.mjs";
 import { joinery, MAT } from "./joinery.mjs";
 import {
@@ -1220,7 +1221,12 @@ function modern(g, h, k) {
     const W = w - (f ? 0.973 : 1.581),
       D = d - (f ? 1.373 : 1.968);
     const q = (f % 2 ? -0.338 : 0.32) * sign;
-    at(q, y, z, 0, () => apartment(g, W, D, sign, h.variant, f, k));
+    // Over a shop of the alleys people live on mats.
+    at(q, y, z, 0, () =>
+      h.shop
+        ? sixMats(g, W, D, sign, h.variant, f, (f + h.variant) % 4 !== 2)
+        : apartment(g, W, D, sign, h.variant, f, k),
+    );
     // Upper cantilever has a formed roof fascia, a shadow line, and a
     // separate soffit in timber. At low sun the layers read as three edges.
     box(0, y + level - 0.181, 0, w + 0.436, 0.3, d + 0.448, concrete, skim);

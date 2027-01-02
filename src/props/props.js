@@ -50,6 +50,12 @@ import scooterColour from "./scooter-colour.webp";
 import scooterRelief from "./scooter-relief.webp";
 import radiosColour from "./radios-colour.webp";
 import radiosRelief from "./radios-relief.webp";
+import groceriesColour from "./groceries-colour.webp";
+import groceriesRelief from "./groceries-relief.webp";
+import highupColour from "./highup-colour.webp";
+import highupRelief from "./highup-relief.webp";
+import sixmatsColour from "./sixmats-colour.webp";
+import sixmatsRelief from "./sixmats-relief.webp";
 import retroColour from "./retro-colour.webp";
 import retroRelief from "./retro-relief.webp";
 import lanesColour from "./lanes-colour.webp";
@@ -175,6 +181,27 @@ const files = {
     lamps: "1.1",
     glow: "1.,.95,.84",
   },
+  groceries: {
+    shapes: new URL("./groceries.bin", import.meta.url),
+    colour: groceriesColour,
+    relief: groceriesRelief,
+    lamps: ".8",
+    glow: "1.,.97,.92",
+  },
+  highup: {
+    shapes: new URL("./highup.bin", import.meta.url),
+    colour: highupColour,
+    relief: highupRelief,
+    lamps: "1.9",
+    glow: "1.,.97,.9",
+  },
+  sixmats: {
+    shapes: new URL("./sixmats.bin", import.meta.url),
+    colour: sixmatsColour,
+    relief: sixmatsRelief,
+    lamps: "1.",
+    glow: "1.,.9,.74",
+  },
   // A picture tube is dimmer than a lamp: what is on it must be read.
   radios: {
     shapes: new URL("./radios.bin", import.meta.url),
@@ -229,6 +256,31 @@ vec3 paperLamp(float flat_,vec3 N){
 }
 `;
 
+// The light of its own house, one row per instance. A form is drawn by one mesh at
+// a time, so the rows live on it, with room to grow: a buffer that is replaced is
+// never given back to the graphics card.
+function beam(geometry, k, beams, i) {
+  const { lampHue, lampWay } = geometry.attributes;
+  lampHue.array.set(beams.subarray(6 * i, 6 * i + 3), 3 * k);
+  lampWay.array.set(beams.subarray(6 * i + 3, 6 * i + 6), 3 * k);
+}
+function enlighten({ geometry }, beams) {
+  const n = beams.length / 6;
+  for (const name of ["lampHue", "lampWay"]) {
+    const had = geometry.attributes[name];
+    if (!had || had.count < n)
+      geometry.setAttribute(
+        name,
+        new T.InstancedBufferAttribute(
+          new Float32Array(3 * 2 ** Math.ceil(Math.log2(n))),
+          3,
+        ),
+      );
+    geometry.attributes[name].needsUpdate = true;
+  }
+  for (let i = 0; i < n; i++) beam(geometry, i, beams, i);
+}
+
 // The flash of lightning over the shop of the man who repairs radios.
 const STUTTERS = "fascia_icon_bolt";
 
@@ -281,16 +333,17 @@ export function showProps(scene, un, dress, repaint) {
       s.uniforms.naturalLight = un.lampHour ?? un.day;
       s.uniforms.rooms = un.litRooms;
       s.vertexShader =
-        `varying vec3 propP; varying float propUp;${winds ? " attribute vec3 winds; varying vec3 wound;" : ""}\n` +
+        `varying vec3 propP,ownHue; varying vec4 ownLamp; attribute vec3 lampHue,lampWay; varying float propUp;${winds ? " attribute vec3 winds; varying vec3 wound;" : ""}\n` +
         s.vertexShader.replace(
           "#include <begin_vertex>",
-          `#include <begin_vertex>\n${winds ? "wound=winds;" : ""}propUp=position.y; propP=(instanceMatrix*vec4(position,1.)).xyz;`,
+          `#include <begin_vertex>\n${winds ? "wound=winds;" : ""}propUp=position.y; propP=(instanceMatrix*vec4(position,1.)).xyz;
+          ownHue=lampHue; ownLamp=vec4(instanceMatrix[3].xyz+lampWay,dot(lampWay,lampWay));`,
         );
       s.fragmentShader =
         winter +
         plateGLSL +
         gleamGLSL +
-        `varying vec3 propP; varying float propUp; uniform sampler2D relief,spillMap; uniform highp sampler3D streetGlow; uniform float naturalLight,rooms,rain,paperLit,sea;
+        `varying vec3 propP,ownHue; varying vec4 ownLamp; varying float propUp; uniform sampler2D relief,spillMap; uniform highp sampler3D streetGlow; uniform float naturalLight,rooms,rain,paperLit,sea;
         vec3 reliefNormal(vec3 p,vec3 N,vec2 uv,vec2 lean){
           vec3 a=dFdx(p),b=dFdy(p); vec2 c=dFdx(uv),d=dFdy(uv);
           vec3 r=cross(b,N),t=cross(N,a);
@@ -381,6 +434,20 @@ export function showProps(scene, un, dress, repaint) {
           if(naturalLight<.84&&rooms>0.){
             float lux=rooms*(1.-smoothstep(.05,.84,naturalLight))*(texture2D(spillMap,plateUV(propP.xz)).r*(.25+.5*smoothstep(-.4,.7,upright.y))+.03);
             totalEmissiveRadiance+=matter*vec3(1.,.47,.169)*lux;
+            // The lamps of the house it stands in, gathered into one: the side
+            // towards it is brighter, and so is the end that comes near.
+            if(ownHue.r+ownHue.g+ownHue.b>0.){
+              vec3 to=ownLamp.xyz-propP,way=inverseTransformDirection(normal,viewMatrix),eyeward=normalize(cameraPosition-propP);
+              float away=dot(to,to);
+              vec3 own=ownHue*min(2.2,(.4+ownLamp.w)/(.4+away));
+              // Goods right under a tube do not burn out, and what shines by
+              // itself needs no lamp.
+              own*=(1.-.9*smoothstep(.965,.99,fine.b))/(1.+.55*max(own.r,max(own.g,own.b)));
+              own*=rooms*(1.-smoothstep(.05,.84,naturalLight));
+              to*=inversesqrt(away+1e-4);
+              totalEmissiveRadiance+=matter*own*.8*(.34+.66*max(0.,dot(way,to)));
+              totalEmissiveRadiance+=mix(vec3(1.),25.*diffuseColor.rgb,metalnessFactor)*own*.8*gleam(way,eyeward,to,max(.2,roughnessFactor),.7,.04);
+            }
             // What the lanterns and the signs of a street send through the air:
             // colour in the lower half of the volume, where it comes from above.
             if(textureSize(streetGlow,0).z>1){
@@ -545,11 +612,13 @@ export function showProps(scene, un, dress, repaint) {
         kit.room.mirrorLow.value.copy(room.low);
         kit.room.mirrorHigh.value.copy(room.high);
       }
+      const beams = new Float32Array(6 * rows.length);
       rows.forEach((at, i) => {
         const [, x, y, z, turn, scale, ex, ez, chance, long] = current.subarray(
           at,
           at + STRIDE,
         );
+        beams.set(current.subarray(at + 10, at + 16), 6 * i);
         if (long < 0) {
           // A bay: along its own x it climbs, its uprights stay upright.
           const c = Math.cos(turn),
@@ -573,6 +642,7 @@ export function showProps(scene, un, dress, repaint) {
         const v = 0.9 + 0.14 * chance;
         mesh.setColorAt(i, tint.setRGB(v, v * (0.985 + 0.02 * chance), v));
       });
+      enlighten(mesh, beams);
       mesh.computeBoundingSphere();
       const show = (mesh) => {
         mesh.customDepthMaterial = kit.depth;
@@ -602,6 +672,7 @@ export function showProps(scene, un, dress, repaint) {
       const light = twin && new T.InstancedMesh(twin, kit.m, rows.length);
       if (light) {
         light.setColorAt(0, tint);
+        enlighten(light, beams);
         light.boundingSphere = mesh.boundingSphere;
         light.count = 0;
         show(light);
@@ -612,6 +683,7 @@ export function showProps(scene, un, dress, repaint) {
         reach: twin ? nearOf(name) : goneOf(name),
         places: mesh.instanceMatrix.array.slice(),
         tints: mesh.instanceColor.array.slice(),
+        beams,
         close: new Uint8Array(rows.length).fill(1),
       });
     }
@@ -622,7 +694,7 @@ export function showProps(scene, un, dress, repaint) {
   function select(camera) {
     if (!pairs.length || eye?.distanceToSquared(camera.position) < 0.16) return;
     eye = (eye ?? new T.Vector3()).copy(camera.position);
-    for (const { near, far, reach, places, tints, close } of pairs) {
+    for (const { near, far, reach, places, tints, beams, close } of pairs) {
       let changed = far && near.count + far.count !== close.length;
       for (let i = 0; i < close.length; i++) {
         const d = Math.hypot(
@@ -646,9 +718,14 @@ export function showProps(scene, un, dress, repaint) {
           16 * k,
         );
         mesh.instanceColor.array.set(tints.subarray(3 * i, 3 * i + 3), 3 * k);
+        beam(mesh.geometry, k, beams, i);
       }
       for (const mesh of far ? [near, far] : [near])
-        mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+        mesh.instanceMatrix.needsUpdate =
+          mesh.instanceColor.needsUpdate =
+          mesh.geometry.attributes.lampHue.needsUpdate =
+          mesh.geometry.attributes.lampWay.needsUpdate =
+            true;
     }
   }
 

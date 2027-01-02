@@ -11,7 +11,7 @@ import {
 import { stool } from "./shop-props.mjs";
 import { MAT } from "../buildings/joinery.mjs";
 
-const { min, max, floor, PI } = Math;
+const { min, max, floor, round, PI } = Math;
 const { wood, metal, lining, clear, plaster, print, paper, tube, filament } =
   MAT;
 import {
@@ -74,6 +74,21 @@ function merchandise(g, tag, x, y, z, w, v, index, pitch) {
   }
 }
 
+// What stands on a board of a general store, 40 cm at a time.
+const LOAD = 0.4,
+  loads = [
+    "goods_cans",
+    "goods_snacks",
+    "goods_bottles",
+    "goods_boxes",
+    "goods_noodles",
+    "goods_jars",
+    "goods_soap",
+    "goods_sweets",
+    "goods_cans",
+    "goods_paper",
+    "goods_sacks",
+  ];
 // On the shelves of whoever mends radios no two neighbours are alike, and most
 // of what stands there is off: few have been mended, fewer are being tried out.
 const shelf = [
@@ -403,8 +418,8 @@ export function retail(g, h, k, t) {
     g.at(x, 0, z, theta, () => {
       const w = L - 0.094,
         n = min(
-          t === 1 ? 12 : store ? 5 : 6,
-          Math.max(2, floor(w / (t === 1 ? 0.39 : 0.431))),
+          t === 1 || store ? 12 : 6,
+          Math.max(2, floor(w / (store ? LOAD : t === 1 ? 0.39 : 0.431))),
         );
       // Dark cases are read against a pale board.
       g.box(
@@ -433,7 +448,32 @@ export function retail(g, h, k, t) {
         const y = 0.37 + ((high - 0.37) * j) / rows;
         g.box(0, y, 0, w, 0.034, 0.447, wood, k.pine);
         if (j > 0) g.box(0, y - 0.025, 0.176, w, 0.02, 0.025, filament, glow);
-        if (j < rows)
+        // Every board of a general store is full to the edge, and its prices
+        // are written by hand.
+        if (store && j < rows)
+          for (let i = 0; i < n; i++) {
+            const u = ((i + 0.5) / n - 0.5) * w;
+            g.object(
+              loads[
+                (i * 3 + j * 5 + h.variant + round(99 + z * 7)) % loads.length
+              ],
+              u,
+              y + 0.018,
+              -0.02,
+              0,
+              1,
+              g.random(),
+            );
+            g.object(
+              "prices_" + "abc"[(i + 2 * j + h.variant) % 3],
+              u,
+              y + 0.002,
+              0.226,
+            );
+            if ((i * 5 + j * 3 + h.variant) % 11 === 0 && j < rows - 1)
+              g.object("goods_hang", u + 0.16, y + (high - 0.37) / rows, 0.235);
+          }
+        else if (j < rows)
           for (let i = 0; i < n; i++)
             merchandise(
               g,
@@ -449,7 +489,7 @@ export function retail(g, h, k, t) {
       }
       g.source(0, 1.27, 0.77, glow, 2.3, 2.64);
       // Dark cases drink the light: whoever sells them puts a tube on each shelf.
-      if (t === 1)
+      if (t === 1 || store)
         for (let j = 1; j <= rows; j++)
           g.source(0, 0.3 + ((high - 0.37) * j) / rows, 0.4, glow, 6, 1.5);
     });
@@ -484,7 +524,12 @@ export function retail(g, h, k, t) {
     // Who mends radios keeps the money in a drawer, and a set for the ball game.
     if (t === 1)
       g.object("radio_valve", reg, 1, -1.26, 0.2 * left, 1, g.random());
-    else {
+    else if (store) {
+      g.object("counter_goods", reg, 1, -1.26, 0, 1);
+      // Cold drinks by the door, lit from inside.
+      g.object("cooler", left * (a - 0.5), 0.02, -0.5, 0, 1, g.random());
+      g.source(left * (a - 0.5), 1.2, 0.1, 0xe6f2ff, 2.6, 2.2);
+    } else {
       g.box(reg, 1.074, -1.259, 0.373, 0.17, 0.266, metal, 0x888280);
       g.box(reg, 1.243, -1.285, 0.337, 0.212, 0.09, metal, iron);
       g.box(reg, 1.25, -1.231, 0.293, 0.177, 0.012, filament, 0x82a8ae);

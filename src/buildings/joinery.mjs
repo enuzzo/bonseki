@@ -311,14 +311,25 @@ export function joinery(seed = 1, detail = false) {
   // Things modelled one by one, in the rows of props.mjs: the builder says what
   // stands or hangs here, and src/props draws it.
   const objects = [];
-  function object(name, x, y, z, yaw = 0, scale = 1, chance = 0.5, long = 1) {
+  // `lean` is how much the ground falls along x and z where the thing stands.
+  function object(
+    name,
+    x,
+    y,
+    z,
+    yaw = 0,
+    scale = 1,
+    chance = 0.5,
+    long = 1,
+    lean = [0, 0],
+  ) {
     objects.push([
       name,
       ...put([x, y, z]),
       Math.atan2(s, c) + yaw,
       scale,
-      0,
-      0,
+      lean[0] * c + lean[1] * s,
+      lean[1] * c - lean[0] * s,
       chance,
       long,
     ]);
