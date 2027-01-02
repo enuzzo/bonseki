@@ -184,6 +184,18 @@ export function clad(s, height, blocked = () => false) {
         dz *= l;
         x += (dx * far) / steps;
         z += (dz * far) / steps;
+        if (!record.sheer) continue;
+        // On a wall a hair sideways is metres of height: back to the height the
+        // step was meant to reach, straight up or down the slope.
+        const wanted = q[0] + (dy * far) / steps;
+        for (let r = 0; r < 2; r++) {
+          under(x, z);
+          const gx = -q[1] / (q[2] || 1e-3),
+            gz = -q[3] / (q[2] || 1e-3),
+            back = (wanted - q[0]) / (1 + gx * gx + gz * gz);
+          x += clamp(back * gx, -0.3, 0.3);
+          z += clamp(back * gz, -0.3, 0.3);
+        }
       }
       under(x, z);
       let out = scale * S[3 * i + 2] - sunk;

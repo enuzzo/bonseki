@@ -222,6 +222,20 @@ export function populate({
     }
     const isRock =
       i === 0 || (i >= 3 && i <= 5) || (i >= 15 && i <= 20) || i === ledgeSlot;
+    // No loose block holds on a wall.
+    if (rockOf(s)?.sheer && isRock && y > s.level + 0.3) {
+      const r = max(0.5, 0.5 * w);
+      if (
+        hypot(
+          surfaceAt(x + r, z) - surfaceAt(x - r, z),
+          surfaceAt(x, z + r) - surfaceAt(x, z - r),
+        ) >
+        2 * r
+      ) {
+        if (i < 15) rand();
+        return;
+      }
+    }
     if (torrent && isRock && !bankRole) {
       // Keep the entire inclined block clear of the stream, including
       // split stones and fragments with offset centres at the mouth.

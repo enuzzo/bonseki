@@ -34,13 +34,21 @@ export function bayGround(H, x, z, seed) {
     grow *
     (25 +
       4 * a -
-      9 * bell(x, notch.x, 7) -
+      4 * bell(x, notch.x, 7) -
       5 * step(10, 20, x) * step(-22, -6, z) -
       7 * step(-4, 14, z) * step(10, 20, x) -
       9 * step(-2, 18, z) * step(-20, -32, x));
-  const cliff = grow * (inland * 1.95 + 1.2 * b + 0.5 * c);
+  // Round the fall the wall goes straight up to the lip, and stays up behind it.
+  const tall = bell(x, notch.x, 8) * step(4, -8, z);
+  const cliff = grow * (inland * 1.95 * (1 + 1.6 * tall) + 1.2 * b + 0.5 * c);
   const slope =
-    grow * (7.5 + 1.05 * max(0, inland - 2.5) + 1.6 * b + 1.4 * a + 0.35 * c);
+    grow *
+    (7.5 +
+      10.5 * tall +
+      1.05 * max(0, inland - 2.5) +
+      1.6 * b +
+      1.4 * a +
+      0.35 * c);
   let land = under(under(cliff, slope, 3), skyline + 0.8 * b, 6);
   // A dark recess behind the water: the wall stands straight up to the lip.
   const aside = abs(x - notch.x + 0.25 * b),
@@ -48,8 +56,10 @@ export function bayGround(H, x, z, seed) {
     valley = lip + 0.42 * max(0, notch.lip - z);
   const near = (1 - step(2.2, 6, aside)) * step(-9, -12, z);
   const recess =
-    z > notch.lip ? -6 + (lip + 6) * step(notch.lip + 1.3, notch.lip, z) : valley;
-  land = land * (1 - near) + min(z > notch.lip ? recess : land, recess) * near;
+    z > notch.lip
+      ? -6 + (lip + 6) * step(notch.lip + 2, notch.lip, z)
+      : valley;
+  land = land * (1 - near) + recess * near;
   // Sand, then shallows, then the deep.
   const out = z - shore;
   const sand =
@@ -60,7 +70,8 @@ export function bayGround(H, x, z, seed) {
     0.1 * b * tanh(max(0, out) * 0.2);
   // The stream finds its way over the beach.
   const bed = notch.x + 0.9 * Math.sin(0.42 * z + 1) + 0.3 * max(0, z + 13);
-  const pool = 1.15 * exp(-(((x - notch.x) / 2.6) ** 2 + ((z + 13) / 2.3) ** 2));
+  const pool =
+    1.15 * exp(-(((x - notch.x) / 2.6) ** 2 + ((z + 13) / 2.3) ** 2));
   const brook = 0.5 * bell(x, bed, 0.9) * step(-16, -13, z) * step(6, 1, z);
   return over(land, sand - pool - brook, 0.9);
 }

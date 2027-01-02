@@ -47,6 +47,8 @@ export const islandBasalt = {
   sheets: [0, 0, 0, 0, 1, 1, 1],
   // The face wrapped round the walls of a cave.
   lining: 3,
+  // Its walls stand straight up: a face climbs them by height, not by plan.
+  sheer: true,
   // What grows on it is a wet forest, not the scrub of a dry coast.
   jungle: true,
 };
