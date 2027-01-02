@@ -19,7 +19,7 @@ import { contactField, poolColours, streetGlow } from "../render/contact.mjs";
 import { outcrops } from "./crag.mjs";
 import { cliff } from "./cliff.mjs";
 import { clad } from "./cladding.mjs";
-import { lidOf } from "./cave.mjs";
+import { inCave, lidOf } from "./cave.mjs";
 import { hillside } from "./bathymetry.mjs";
 import { rockOf } from "./lithology.mjs";
 import { curtains } from "../plants/curtains.mjs";
@@ -115,7 +115,10 @@ export function populate({
     : lots;
   const garden = gardenLayout(s, surfaceAt, blocked);
   const foot = contactField(1024, p);
-  const shadeFoot = foot.put;
+  // What stands on the roof of a cave leaves no shade on the floor under it.
+  const shadeFoot = s.caves?.length
+    ? (x, z, ...rest) => inCave(s, x, z) || foot.put(x, z, ...rest)
+    : foot.put;
   const spill =
     s.houses?.length || s.stairs?.length ? contactField(256, p) : null;
   const district = buildDistrict(
@@ -611,7 +614,7 @@ export function populate({
   const { props, lamps } = setOut(s, district, surfaceAt, shadeFoot, [
     ...(ways.standing ?? []),
     ...indoors(district, known),
-    ...loose(s, floorAt, shadeFoot),
+    ...loose(s, floorAt, foot.put),
     ...(jungle?.trunks ?? []),
   ]);
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);

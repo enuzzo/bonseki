@@ -31,6 +31,12 @@ export function growJungle(s, height, barren, blocked, foot) {
     leaves = [],
     mats = [],
     trunks = [];
+  // In front of a mouth there is only air: what hangs there comes from the brow.
+  const before = (x, z) =>
+    (cavesOf(s) ?? []).some((c) => {
+      const [a, b] = c.local(x, z);
+      return a > -2.5 && a < c.depth && Math.abs(b) < c.half(max(0, a)) + 0.4;
+    });
   const open = (x, z, r = 0) =>
     (s.glades ?? []).some(([a, b, c]) => hypot(x - a, z - b) < c + r);
   const fall = (x, z, d) => [
@@ -236,13 +242,21 @@ export function growJungle(s, height, barren, blocked, foot) {
             (small ? 0.45 + 0.35 * q(0) : 0.75 + 0.5 * q(0)) *
             (rocky ? 0.72 : 1);
         if (w < s.level + 1.4 || (k && den)) continue;
+        // A sheer face has no room for cushions: it hangs there.
+        if (steep > 2.3 && !rocky) {
+          if (q(8) < 0.5 || w < s.level + 2.2 || before(u, v)) continue;
+          const drop = (0.7 + 1.9 * q(4)) * min(1, (w - s.level) / 5);
+          hang(hashCell(id, k, 9), u, w, v, -ex / steep, -ez / steep, drop);
+          continue;
+        }
+        const cling = 1 / (1 + 0.5 * max(0, steep - 1.4));
         mats.push(
           u,
           w + 0.02 + 0.06 * small,
           v,
           Math.atan2(-ex, -ez) + 1.5 * (q(3) - 0.5),
           broad,
-          broad * (0.8 + 0.9 * q(4)),
+          broad * (0.8 + 0.9 * q(4)) * cling,
           -max(-5, min(5, ex)),
           -max(-5, min(5, ez)),
           (q(5) < 0.86 ? 0 : 6) + 0.999 * q(6),
