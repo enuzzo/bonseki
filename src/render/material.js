@@ -662,8 +662,12 @@ export function stone(u) {
    float inside=smoothstep(-.8,1.2,in_.x)*smoothstep(denSize.y+.9,denSize.y-.1,in_.x)
      *smoothstep(denSize.x+.9,denSize.x-.1,abs(in_.y))*step(h,denSize.z);
    sward*=1.-inside;
-   float stony=smoothstep(.06,.3,slope+.16*(b-.5));
-   vec3 wetFloor=mix(mix(sand,vec3(dot(sand,vec3(.3,.55,.15)))*vec3(1.02,1.,.93),.5)*.42,stoneColor*.8,stony);
+   // Trodden sand on the level, with grit and shell in it; stone where it falls away.
+   float stony=smoothstep(.2,.34,slope+.1*(b-.5)+.05*(c-.5));
+   vec4 shingle=texture2D(gravelMap,mat2(.83,.41,-.41,.83)*q*.53);
+   float strewn=smoothstep(.5,.72,.5*a+.35*b+.3*shingle.g);
+   vec3 wetFloor=mix(mix(sand,vec3(dot(sand,vec3(.3,.55,.15)))*vec3(1.02,1.,.93),.5)*mix(.5,.3+.5*shingle.r,strewn),stoneColor*.8,stony);
+   detailHeight+=inside*(1.-stony)*strewn*.03*shingle.b;
    sand=mix(sand,wetFloor/(1.+pow(max(0.,in_.x)/(.5*denSize.y),2.)),inside);
  }
  diffuseColor.rgb=mix(sand,grass,sward);
@@ -1567,6 +1571,13 @@ export function surface(uniforms, side) {
      float energy=spume*min(1.,amp*2.1);
      beachWash(col,foam,q,sight,footprint,slice,pitch,(1.-smoothstep(.26,.81,contactDepth)),history.b,phase,energy,lux,
         wave.gb,shorePores,grain,hit.y-height);
+   }
+   if(beach>.5){
+     // Against a wall of rock there is no beach for the foam to lie on: the sea
+     // rises and falls along it, white only here and there.
+     float bed=texture2D(shore,nodeUV(q)).r;
+     vec2 rise=vec2(texture2D(shore,nodeUV(q+vec2(.4,0.))).r,texture2D(shore,nodeUV(q+vec2(0.,.4))).r)-bed;
+     foam*=1.-smoothstep(.25,.6,length(rise))*(.96-.5*smoothstep(.5,.72,.6*shorePores.x+.4*grain));
    }
    if(lake>.5){
      // At rest or in a breeze, read the dark wet edge and occasional pin

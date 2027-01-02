@@ -269,6 +269,9 @@ void main(){
       vec2 track=texture2D(froth,plateUV(q)).ba;
       float bed=texture2D(shore,nodeUV(q)).r;
       float onSand=1.-smoothstep(.015,.09,abs(h-bed));
+      // Water runs up a beach; down a wall of rock it leaves no film to see.
+      vec2 rise=vec2(texture2D(shore,nodeUV(q+vec2(.3,0.))).r,texture2D(shore,nodeUV(q+vec2(0.,.3))).r)-bed;
+      onSand*=1.-smoothstep(.16,.36,length(rise));
       // A broken fringe sticks to the patch reached by the last crest.
       // Its finer structure is fixed to the beach rather than the camera.
       vec4 pores=texture2D(noiseMap,q*vec2(13.1,14.7)/256.);
