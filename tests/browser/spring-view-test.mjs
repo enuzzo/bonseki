@@ -28,7 +28,10 @@ try {
     const ready = async () => {
       await page.waitForFunction(() => {
         const c = document.querySelector("canvas[data-ready]");
-        return c?.dataset.cascade === "ready" && +c.dataset.falls > 0;
+        // The brook of the island starts under a tall fall, which is not counted here.
+        return (
+          c?.dataset.cascade === "ready" && c.dataset.population === "ready"
+        );
       });
       await page.locator(".openingView").waitFor({ state: "detached" });
       assert.equal(await canvas.getAttribute("data-boat"), "off");
@@ -134,7 +137,7 @@ try {
     await water.tap();
     assert.equal(+(await rate.inputValue()), original[0][2]);
     console.log(
-      "Isola · portata, posa, spostamento, tocco, annulla e ripeti, cascata riaperta, originale e tavolo invariati",
+      "Isola · portata, posa, spostamento, tocco, annulla e ripeti, ruscello riaperto, originale e tavolo invariati",
     );
   });
 } finally {
