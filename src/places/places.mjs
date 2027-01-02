@@ -3,6 +3,7 @@ import { neonQuarter } from "./yokocho.mjs";
 import { sakuraStreet } from "./sakura.mjs";
 import { forra } from "./forra.mjs";
 import { cliffHouse } from "./scogliera.mjs";
+import { isola } from "./isola.mjs";
 import { home } from "../streets/lot.mjs";
 import { plantMark } from "../plants/garden.mjs";
 import { readFrame, readState } from "../app/project-file.mjs";
@@ -260,6 +261,14 @@ export const places = [
     },
   ),
   { ...forra, photo: "./luoghi/forra.jpg" },
+  place(
+    "isola",
+    "L'isola dei pirati",
+    [-20, 24, 74],
+    [1, 5.5, -2],
+    [2, 2, 2],
+    isola(),
+  ),
   place(
     "lume",
     "Scoglio del lume",

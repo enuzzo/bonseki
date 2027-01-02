@@ -21,6 +21,7 @@ import { crushed } from "../land/striation";
 import { litPlane } from "./lit-plane";
 import { lampLit, lampUniforms, setLamps } from "./lamps.js";
 import { rockFace } from "./rock-face.js";
+import { caveRoof } from "./cave.js";
 import { foliage } from "../plants/scrub.js";
 import { showProps } from "../props/props.js";
 import { swimmers } from "../life/waterlife";
@@ -1317,6 +1318,7 @@ export function oceanLab(
   const face = rockFace(scene, un, bed, dress, () => {
     dirty = true;
   });
+  const roofing = caveRoof(scene, bed, dress);
   // Something has landed after the place was on screen.
   const redraw = () => {
     dirty = true;
@@ -1452,6 +1454,7 @@ export function oceanLab(
     lamps,
   }) {
     face.set(cliff);
+    roofing.set(s, ground);
     canvas.dataset.scrub = String(thicket.set(plants));
     canvas.dataset.ivy = String(ivy.set(strands));
     canvas.dataset.props = String(belongings.set(things, s.houses));
@@ -2018,7 +2021,10 @@ export function oceanLab(
         terrainMaterial,
       ][v];
       props.visible = v < 2 || v === 4;
-      village.root.visible = face.root.visible = props.visible;
+      village.root.visible =
+        face.root.visible =
+        roofing.root.visible =
+          props.visible;
       un.refractBed.value = reveal || s.opticalDepth === false ? 0 : 1;
       un.inspect.value = v;
 

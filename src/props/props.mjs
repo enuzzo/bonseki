@@ -216,6 +216,37 @@ export const sets = {
     "trough_corten_b",
     "trough_corten_c",
   ],
+  ship: ["ship", "ship_far", "ship_sails"],
+  pirates: [
+    "barrel_a",
+    "barrel_b",
+    "barrel_wine",
+    "brass_lantern",
+    "bucket_a",
+    "bucket_b",
+    "cannon",
+    "cannonball",
+    "chest",
+    "compass",
+    "conch",
+    "crate",
+    "driftwood",
+    "hand_lantern",
+    "ladder_short",
+    "mossrock_a",
+    "mossrock_b",
+    "mossrock_c",
+    "mossrock_d",
+    "mossrock_e",
+    "pier_a",
+    "pier_b",
+    "pier_c",
+    "planks",
+    "poles",
+    "roots",
+    "sabre",
+    "stool",
+  ],
 };
 const order = Object.entries(sets).flatMap(([set, names]) =>
   names.map((name) => ({ set, name })),
@@ -225,7 +256,14 @@ export const thing = (k) => order[k];
 // Some things have a lighter twin, for a camera that stands farther than NEAR.
 export const NEAR = 12;
 // A large thing, of which there is one, keeps its detail for longer.
-const nearer = { taxi: 30, scooter: 16, moped: 16, covered: 13, handcart: 13 };
+const nearer = {
+  taxi: 30,
+  scooter: 16,
+  moped: 16,
+  covered: 13,
+  handcart: 13,
+  ship: 34,
+};
 export const nearOf = (name) => nearer[name] ?? NEAR;
 export const twinOf = (name) => {
   const twin = nearer[name]

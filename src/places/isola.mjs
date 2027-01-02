@@ -1,0 +1,36 @@
+// The pirates' island: a bay after Chatham Bay on Isla del Coco, Costa Rica. A small
+// ship lies careened on the sand, and behind a curtain of water the sea has dug the
+// cave where the crew lives. The study is in the payload, traguardi/isola-dei-pirati.
+export const isola = () => ({
+  width: 76.8,
+  length: 60.8,
+  pitch: 0.4,
+  type: 0,
+  bed: 0,
+  stage: 2,
+  landform: 8,
+  islands: 1,
+  seed: 10,
+  depth: 7,
+  relief: 12,
+  caves: [[19, 9.6, 24, 12, 17, 9.5]],
+  treeKind: 0,
+  growth: 90,
+  density: 80,
+  tide: 2,
+  wind: 4,
+  boatMode: 0,
+  hour: 9.6,
+  sunTurn: 74,
+  sunLift: 8,
+  direct: 64,
+  cloud: 11,
+  clarity: 94,
+  season: 2,
+  strand: 60,
+  spume: 80,
+  rockiness: 0,
+  things: [
+    ["ship", -14, 0.5, 187, 1.2, 1, 0, 0.08, -0.72],
+  ],
+});

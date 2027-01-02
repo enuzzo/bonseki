@@ -24,7 +24,7 @@ import {
 import { LAMP } from "../../src/props/lamplight.mjs";
 
 // Half the length of the largest thing in a set, in metres.
-const reach = { poles: 9.1, bridges: 5.2 };
+const reach = { poles: 9.1, bridges: 5.2, ship: 17.7, pirates: 4.3 };
 const read = (path) => {
   const b = readFileSync(new URL(path, import.meta.url));
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);

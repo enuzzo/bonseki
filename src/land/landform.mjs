@@ -2,6 +2,7 @@
 // central square needed by a brush, are independent of iteration order.
 import { plate } from "./plate.mjs";
 import { canalGround } from "./canal.mjs";
+import { bayGround } from "./bay.mjs";
 const { cos, sin, abs, min, max, sqrt, exp, hypot } = Math;
 export function hashCell(i, j, seed) {
   let h =
@@ -182,6 +183,8 @@ export function reliefAt(s, x, z) {
     }
     case 6:
       return headland(s, H, x, z);
+    case 8:
+      return bayGround(H, x, z, s.seed);
     case 5:
       return canalGround(H, x, z, b, plate(s));
   }

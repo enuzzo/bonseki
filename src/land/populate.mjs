@@ -19,11 +19,14 @@ import { contactField, poolColours, streetGlow } from "../render/contact.mjs";
 import { outcrops } from "./crag.mjs";
 import { cliff } from "./cliff.mjs";
 import { clad } from "./cladding.mjs";
+import { lidOf } from "./cave.mjs";
+import { hillside } from "./bathymetry.mjs";
 import { rockOf } from "./lithology.mjs";
 import { curtains } from "../plants/curtains.mjs";
 import { growScrub } from "../plants/scrub.mjs";
 import { hangingIvy } from "../streets/embankment.mjs";
 import { setOut } from "../props/props.mjs";
+import { loose } from "../props/things.mjs";
 import { gardenLayout, growPalm } from "../plants/garden.mjs";
 import { torrentBank } from "../water/torrent-bank.mjs";
 import { meshHeight } from "../render/ground-ray.mjs";
@@ -167,6 +170,13 @@ export function populate({
   }
   // Bare rock comes after houses and roads, which were laid on the ground as it
   // was modelled, and before everything that grows, which stands on the rock.
+  const floorAt = surfaceAt,
+    roof = lidOf(s, p, hillside);
+  if (roof) {
+    // Over a cave everything stands on the hill, not on the floor below.
+    const hill = Float32Array.from(grid, (y, k) => roof.top.get(k) ?? y);
+    surfaceAt = gridSampler(hill, p);
+  }
   const rock = (rockOf(s)?.scan ? clad : cliff)(s, surfaceAt, blocked);
   if (rock.mesh) surfaceAt = rock.stand;
   if (rock.tops) breakers(rock.tops, grid, terrain, s.level, p);
@@ -553,6 +563,7 @@ export function populate({
   const { props, lamps } = setOut(s, district, surfaceAt, shadeFoot, [
     ...(ways.standing ?? []),
     ...indoors(district, known),
+    ...loose(s, floorAt, shadeFoot),
   ]);
   let blocks = rock.mesh ? rock.blocks.length : outcrops(s, surfaceAt, add);
   if (torrent) {

@@ -55,6 +55,10 @@ import gardenColour from "./garden-colour.webp";
 import gardenRelief from "./garden-relief.webp";
 import bedsColour from "./beds-colour.webp";
 import bedsRelief from "./beds-relief.webp";
+import shipColour from "./ship-colour.webp";
+import shipRelief from "./ship-relief.webp";
+import piratesColour from "./pirates-colour.webp";
+import piratesRelief from "./pirates-relief.webp";
 
 const files = {
   azaleas: {
@@ -184,6 +188,16 @@ const files = {
     colour: bedsColour,
     relief: bedsRelief,
     leaves: true,
+  },
+  ship: {
+    shapes: new URL("./ship.bin", import.meta.url),
+    colour: shipColour,
+    relief: shipRelief,
+  },
+  pirates: {
+    shapes: new URL("./pirates.bin", import.meta.url),
+    colour: piratesColour,
+    relief: piratesRelief,
   },
 };
 

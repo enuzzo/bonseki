@@ -5,6 +5,8 @@ import { home } from "../streets/lot.mjs";
 import { stairLimit } from "../streets/stairs.mjs";
 import { vehicles } from "../streets/vehicles.mjs";
 import { carried, figures } from "../people/people.mjs";
+import { kindOf } from "../props/props.mjs";
+import { hues } from "../props/things.mjs";
 import { films } from "../render/film.mjs";
 import { distance } from "../streets/ways.mjs";
 import { stand, closest, macroStart } from "../render/optics.mjs";
@@ -66,7 +68,7 @@ const rules = {
   rock: [0, rocks.length - 1, true],
   cut: [0, 1, true],
   boardSeed: [0, 99999, true],
-  landform: [0, 6, true],
+  landform: [0, 8, true],
   islands: [0, 2, true],
   treeKind: [0, 5, true],
   specimen: [0, 11, true],
@@ -183,6 +185,21 @@ function flight(f, p) {
     lit: number(f.lit ?? 1, 0, 1, "scala", true),
     points,
   };
+}
+function thing(f, p) {
+  check(Array.isArray(f) && f.length >= 4 && f.length <= 9, "oggetti");
+  check(kindOf.has(f[0]), "oggetti");
+  return [
+    f[0],
+    within(f[1], p.hx, "oggetti"),
+    within(f[2], p.hz, "oggetti"),
+    number(f[3], -360, 360, "oggetti"),
+    number(f[4] ?? 0, -30, 90, "oggetti"),
+    number(f[5] ?? 1, 0.2, 3, "oggetti"),
+    number(f[6] ?? 0, 0, hues.length - 1, "oggetti", true),
+    number(f[7] ?? 0, -3, 3, "oggetti"),
+    number(f[8] ?? 0, -3, 3, "oggetti"),
+  ];
 }
 function rock(f, p) {
   check(Array.isArray(f) && f.length === 6, "roccia");
@@ -306,6 +323,17 @@ export function readState(src) {
     out.mooring = [x, z, theta];
   } else if (out.mooring && p.margin(...out.mooring) < 4)
     out.mooring = [0, 0, 0];
+  out.caves = list(src.caves ?? [], 3, "grotta").map((c) => {
+    check(Array.isArray(c) && c.length === 6, "grotta");
+    return [
+      within(c[0], p.hx, "grotta"),
+      within(c[1], p.hz, "grotta"),
+      number(c[2], -360, 360, "grotta"),
+      number(c[3], 3, 30, "grotta"),
+      number(c[4], 3, 40, "grotta"),
+      number(c[5], 2, 20, "grotta"),
+    ];
+  });
   out.faces = list(src.faces ?? [], faceLimit, "roccia").map((f) => rock(f, p));
   out.marks = list(src.marks ?? [], 24000, "terreno").map((m) => soil(m, p));
   out.garden = list(src.garden ?? [], room(3500), "giardino").map((v) =>
@@ -317,6 +345,7 @@ export function readState(src) {
   out.stairs = list(src.stairs ?? [], stairLimit, "scale").map((f) =>
     flight(f, p),
   );
+  out.things = list(src.things ?? [], 300, "oggetti").map((f) => thing(f, p));
   out.parked = list(src.parked ?? [], 24, "veicoli").map((v) => {
     check(Array.isArray(v) && vehicles.includes(v[0]), "veicolo");
     const [x, z, turn] = tuple(v.slice(1), 3, -1e3, 1e3, "veicolo");
