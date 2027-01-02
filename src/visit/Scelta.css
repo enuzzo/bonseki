@@ -1,10 +1,9 @@
 .ro-vicoli {
-  --ink: #203a3b;
-  --paper: #f2f5ee;
-  --deep: #0b504d;
-  --type: #3c5a58;
-  --soft: #d5e7df;
-  --line: #b8c9c4;
+  --ink: var(--bk-ink);
+  --paper: var(--bk-raised);
+  --type: var(--bk-quiet);
+  --soft: var(--bk-soft);
+  --line: var(--bk-line);
   --edge: clamp(7px, 1.35vw, 22px);
   --gap: 8px;
   position: fixed;
@@ -17,12 +16,10 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: var(--gap);
-  font:
-    530 0.9rem/1.26 system-ui,
-    sans-serif;
+  font: 530 0.9rem/1.26 var(--bk-ui);
   text-align: left;
   color: var(--ink);
-  color-scheme: light;
+  color-scheme: dark;
   pointer-events: none;
   overflow-wrap: anywhere;
 }
@@ -38,11 +35,8 @@
 .ro-vicoli :is(.ro-carta, .ro-foglio, .ro-avviso:not(:empty)) {
   pointer-events: auto;
   background: var(--paper);
-  border: 1px solid #142f321a;
-  box-shadow:
-    0 3px 14px #06101130,
-    0 1px 2px #06101124;
-  border-radius: 17px;
+  box-shadow: var(--bk-shadow);
+  border-radius: 9px;
 }
 .ro-vicoli .ro-tasto {
   height: auto;
@@ -60,7 +54,7 @@
   color: var(--ink);
   background: transparent;
   appearance: none;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 0;
   text-align: center;
   touch-action: manipulation;
@@ -78,26 +72,25 @@
   stroke-width: 2.45;
 }
 .ro-vicoli .ro-tasto:disabled {
-  color: #667675;
-  opacity: 0.72;
+  color: var(--type);
+  opacity: 0.6;
   cursor: default;
 }
 .ro-vicoli .ro-tasto:is([aria-pressed="true"], [aria-expanded="true"]) {
   background: var(--soft);
-  color: var(--deep);
+  color: var(--bk-plastic);
 }
 @media (hover: hover) {
   .ro-vicoli .ro-tasto:hover:enabled {
-    background: #e2ebe6;
+    background: #22323e;
   }
 }
 .ro-vicoli .ro-tasto:active:enabled {
-  background: #c2d9d3;
+  background: var(--bk-press);
 }
 .ro-vicoli .ro-tasto:focus-visible {
-  outline: 2px solid #061f25;
+  outline: 2px solid var(--bk-plastic);
   outline-offset: -3px;
-  box-shadow: inset 0 0 0 5px white;
 }
 .ro-vicoli .ro-strumenti,
 .ro-vicoli .ro-carta,
@@ -125,10 +118,9 @@
   padding-block: 3px;
 }
 .ro-vicoli .ro-nome {
-  font:
-    900 1.65rem/0.985 Fraunces,
-    serif;
-  letter-spacing: -0.045em;
+  display: flex;
+  align-items: center;
+  gap: 11px;
   flex: none;
 }
 .ro-vicoli .ro-progetto {
@@ -144,14 +136,21 @@
 }
 .ro-vicoli .ro-progetto small,
 .ro-vicoli .ro-tavolo small {
-  font:
-    510 0.769rem/1.25 system-ui,
-    sans-serif;
+  font: 510 0.769rem/1.25 var(--bk-ui);
   color: var(--type);
   margin-top: 2px;
 }
-.ro-vicoli .ro-luoghi svg {
+.ro-vicoli .ro-luoghi > svg {
   width: 15px;
+}
+/* The b on its sprue, and the word. The button is still called Luoghi. */
+.ro-vicoli .ro-luoghi .ro-nome svg:first-child {
+  width: 36px;
+  height: 36px;
+}
+.ro-vicoli .ro-luoghi .ro-nome svg:last-child {
+  width: auto;
+  height: 25px;
 }
 .ro-vicoli .ro-mano {
   flex: none;
@@ -172,9 +171,7 @@
   bottom: 6px;
   color: #fff;
   opacity: 0.8;
-  font:
-    500 0.72rem/1.3 system-ui,
-    sans-serif;
+  font: 500 0.72rem/1.3 var(--bk-ui);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 3px #000c;
   pointer-events: none;
@@ -193,14 +190,12 @@
   gap: 5px;
 }
 .ro-vicoli .ro-esito {
-  font:
-    540 0.783rem/1.36 system-ui,
-    sans-serif;
+  font: 540 0.783rem/1.36 var(--bk-ui);
   padding: 4px 11px;
   text-align: center;
   color: #fff;
-  background: #0b1322e8;
-  border-radius: 12px;
+  background: #14222ef0;
+  border-radius: 6px;
 }
 .ro-vicoli .ro-tavolo {
   max-width: 100%;
@@ -213,8 +208,8 @@
 }
 .ro-vicoli .ro-tavolo .ro-apri,
 .ro-vicoli .ro-foglio .ro-veduta[aria-pressed="true"] {
-  color: #fff;
-  background: #10615e;
+  color: var(--bk-on-plastic);
+  background: var(--bk-plastic);
 }
 .ro-vicoli .ro-tavolo .ro-apri {
   min-width: 11.5rem;
@@ -225,7 +220,7 @@
 }
 .ro-vicoli .ro-tavolo .ro-apri:enabled:hover,
 .ro-vicoli .ro-tavolo .ro-apri[aria-expanded="true"] {
-  background: var(--deep);
+  background: #f8cb60;
 }
 .ro-vicoli .ro-apri svg:last-child {
   margin-left: auto;
@@ -237,7 +232,8 @@
 .ro-vicoli .ro-tavolo .ro-apri small {
   white-space: normal;
   overflow: hidden;
-  color: #e0f6ee;
+  color: #2c3a45;
+  opacity: 1;
   /* The complete name is still in the open list and the accessible name. */
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -265,7 +261,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  border-radius: 17px;
+  border-radius: 9px;
 }
 .ro-vicoli .ro-zona:has(.ro-foglio) {
   pointer-events: auto;
@@ -298,10 +294,7 @@
   z-index: 1;
 }
 .ro-vicoli .ro-testa [role="heading"] {
-  font:
-    900 1.28rem/1.2 Fraunces,
-    serif;
-  letter-spacing: -0.027em;
+  font: 800 1.45rem/1.2 var(--bk-title);
 }
 .ro-vicoli .ro-testa span {
   color: var(--type);
@@ -359,7 +352,7 @@
 .ro-vicoli .ro-avviso:not(:empty) {
   align-self: center;
   text-align: center;
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 8px 12px;
 }
 .ro-vicoli .ro-avviso[role="alert"]:not(:empty) {
@@ -401,7 +394,7 @@
     --gap: 6px;
   }
   .ro-vicoli .ro-carta {
-    border-radius: 15px;
+    border-radius: 9px;
   }
   .ro-vicoli .ro-identita {
     max-width: calc(100% - 194px);
@@ -411,7 +404,14 @@
     padding: 4px 6px;
   }
   .ro-vicoli .ro-nome {
-    font-size: 1.28rem;
+    gap: 7px;
+  }
+  .ro-vicoli .ro-luoghi .ro-nome svg:first-child {
+    width: 28px;
+    height: 28px;
+  }
+  .ro-vicoli .ro-luoghi .ro-nome svg:last-child {
+    height: 19px;
   }
   .ro-vicoli .ro-progetto {
     padding-left: 7px;

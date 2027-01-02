@@ -5,8 +5,8 @@
   justify-content: flex-start;
   gap: 8px;
   border: 0;
-  font: 550 12px/1.2 system-ui;
-  color: #183d3e;
+  font: 550 12px/1.2 var(--bk-ui);
+  color: var(--bk-ink);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -32,14 +32,12 @@ aside .on > svg:last-child,
 }
 article .choice {
   width: 136px;
-  border-radius: 11px;
-  background: #e8f0ef;
-  border: 1px solid #1946470b;
+  border-radius: 6px;
+  background: var(--bk-soft);
 }
 .choice:hover,
 .choice[aria-expanded="true"] {
-  background: #d7e8e5;
-  color: #103e40;
+  background: var(--bk-press);
 }
 .choiceList {
   position: fixed;
@@ -48,28 +46,25 @@ article .choice {
   width: 172px;
   overflow: auto;
   overscroll-behavior: contain;
-  background: rgba(251, 253, 252, 0.97);
-  backdrop-filter: blur(18px);
-  box-shadow:
-    0 12px 32px #0e292c26,
-    0 1px 5px #112c3014,
-    inset 0 0 0 1px #fff;
-  border-radius: 15px;
+  background: var(--bk-raised);
+  color-scheme: dark;
+  box-shadow: var(--bk-shadow);
+  border-radius: 9px;
   scrollbar-width: thin;
   user-select: none;
 }
 .choiceList [role="option"] {
   height: 33px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: 6px;
   transition: background 0.14s;
 }
 .choiceList [aria-selected="true"] {
-  color: #10615e;
+  color: var(--bk-plastic);
   font-weight: 650;
 }
 .choiceList [data-point="true"] {
-  background: #dfefeb;
+  background: var(--bk-soft);
 }
 .choiceList [role="option"] svg:nth-child(2) {
   margin-left: auto;
@@ -84,14 +79,14 @@ article .choice {
   flex-shrink: 0;
   border-radius: 50%;
   box-shadow:
-    inset 0 0 0 1px #102e3826,
+    inset 0 0 0 1px #f6ecd440,
     inset 0 3px 4px #ffffff38;
 }
 article .sel {
   margin: 12px 0 0;
 }
 button:focus-visible {
-  outline: 2px solid #36968a;
+  outline: 2px solid var(--bk-plastic);
   outline-offset: 1px;
 }
 article[inert],
@@ -108,7 +103,6 @@ article button,
 .peek {
   flex-direction: column-reverse;
   width: 103px;
-  backdrop-filter: blur(16px);
   transition:
     width 0.32s cubic-bezier(0.18, 0.84, 0.21, 1),
     background 0.25s;
@@ -116,7 +110,7 @@ article button,
 }
 .peek.expanded {
   width: 126px;
-  background: #fffffff5;
+  background: var(--bk-raised);
 }
 .peek button {
   width: 100%;
@@ -126,8 +120,8 @@ article button,
   white-space: nowrap;
 }
 .peek button[aria-pressed="true"] {
-  background: #144f50;
-  color: white;
+  background: var(--bk-plastic);
+  color: var(--bk-on-plastic);
 }
 .revealBody {
   display: grid;

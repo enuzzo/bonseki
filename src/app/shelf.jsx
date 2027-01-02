@@ -23,6 +23,7 @@ import {
   projectPath,
   selfPath,
 } from "./library";
+import { icon, word } from "../brand/sprue.mjs";
 import "./shelf.css";
 const featured = ["sakura", "neon", "corallo", "forra"];
 const inGallery = onPages
@@ -503,7 +504,15 @@ export function Shelf({ book, name, access, before, children }) {
             title={"Luoghi · " + name}
             onClick={show}
           >
-            {onPages ? "Luoghi" : "Isola"}
+            {onPages ? (
+              <span
+                className="brandSign"
+                aria-hidden="true"
+                dangerouslySetInnerHTML={{ __html: icon() + word() }}
+              />
+            ) : (
+              "Isola"
+            )}
             <ChevronDown size={15} strokeWidth={2.25} />
           </button>
           {!book.isHome && !book.proof && (

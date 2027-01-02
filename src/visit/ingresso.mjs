@@ -4,6 +4,7 @@ export function ingresso(places) {
   const panel = document.getElementById("ingresso");
   const root = document.getElementById("root");
   const sheet = panel.querySelector(".tavola");
+  const kit = panel.querySelector(".kit");
   const title = panel.querySelector(".titolo");
   const message = panel.querySelector(".stato span");
   const retry = panel.querySelector(".stato a");
@@ -26,6 +27,18 @@ export function ingresso(places) {
     retry.hidden = false;
   }, 18000);
   let finishing = false;
+  // How much of the sprue is full. Each stage opens the way to the next one and
+  // the plastic slows down as it gets there, so it never claims to be done.
+  function pour(full, seconds) {
+    kit.style.transitionDuration = seconds + "s";
+    kit.style.setProperty("--bk-full", full);
+  }
+  // The first style has to be painted, or there is nothing to move from.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (!finishing && !kit.style.length) pour(0.45, 3.2);
+    }),
+  );
   function stop() {
     controller.abort();
     clearTimeout(late);
@@ -39,10 +52,12 @@ export function ingresso(places) {
       panel.remove();
       return;
     }
-    requestAnimationFrame(() => {
+    // The last letters close, and only then the sheet is lifted.
+    pour(1, 0.4);
+    setTimeout(() => {
       panel.classList.add("svela");
       setTimeout(() => panel.remove(), 555);
-    });
+    }, 420);
   }
   function fail() {
     stop();
@@ -93,6 +108,7 @@ export function ingresso(places) {
       title.textContent = e.detail.name;
       panel.classList.toggle("notte", e.detail.night);
       if (retry.hidden) message.textContent = "Costruisco la scena";
+      pour(0.74, 3);
     },
     options,
   );
@@ -101,7 +117,7 @@ export function ingresso(places) {
     "bonseki-sviluppo",
     () => {
       if (retry.hidden) message.textContent = "Preparo la luce";
-      panel.classList.add("luce");
+      pour(0.94, 3);
     },
     options,
   );

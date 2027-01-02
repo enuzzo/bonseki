@@ -1,0 +1,18 @@
+/* The colours and typefaces of Bonseki, night and yellow plastic. Every
+   stylesheet of the application takes them from here. */
+:root {
+  --bk-ground: #14222e;
+  --bk-raised: #182733;
+  --bk-soft: #2b3b47;
+  --bk-press: #3a4c59;
+  --bk-line: #3b4d5a;
+  --bk-ink: #f6ecd4;
+  --bk-quiet: #b3bab6;
+  --bk-plastic: #f0b93a;
+  --bk-on-plastic: #14222e;
+  --bk-alarm: #ffb59e;
+  --bk-shadow:
+    0 6px 26px #02080d59, 0 1px 3px #02080d4d, inset 0 0 0 1px #f6ecd414;
+  --bk-ui: "Sofia Sans Variable", "Sofia Sans", system-ui, sans-serif;
+  --bk-title: "Sofia Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+}

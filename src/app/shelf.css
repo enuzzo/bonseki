@@ -9,32 +9,32 @@
   text-shadow: inherit;
   border-radius: 9px;
 }
-.shelfTitle svg {
+.shelfTitle > svg {
   opacity: 0.76;
   transition: transform 0.23s ease;
 }
 .shelfTitle.browsePlaces {
-  font: 680 14px/1 system-ui;
+  font: 680 14px/1 var(--bk-ui);
   letter-spacing: normal;
   padding: 0 12px 0 15px;
   min-height: 38px;
-  border-radius: 22px;
-  background: #fffffff2 !important;
-  box-shadow: 0 4px 18px #12253417;
-  color: #173c3d;
+  border-radius: 9px;
+  background: var(--bk-raised) !important;
+  box-shadow: var(--bk-shadow);
+  color: var(--bk-ink);
   text-shadow: none;
 }
 .shelfTitle.browsePlaces:hover,
 .shelfTitle.browsePlaces[aria-expanded="true"] {
-  background: #def1ed !important;
+  background: var(--bk-soft) !important;
 }
 header .backToVisit {
   min-height: 36px;
   padding: 5px 12px;
-  border-radius: 18px;
-  font: 600 0.85rem system-ui;
-  background: #f2f5ee;
-  color: #203a3b;
+  border-radius: 9px;
+  font: 600 0.85rem var(--bk-ui);
+  background: var(--bk-raised);
+  color: var(--bk-ink);
 }
 @media (max-width: 470px) {
   header:has(.backToVisit) #meter {
@@ -56,7 +56,7 @@ header .backToVisit {
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
-  font: 600 12px/1.3 system-ui;
+  font: 600 12px/1.3 var(--bk-ui);
   letter-spacing: normal;
 }
 .placesDialog {
@@ -68,16 +68,13 @@ header .backToVisit {
   width: min(364px, calc(100vw - 24px));
   max-width: none;
   max-height: calc(100dvh - 82px);
-  border-radius: 22px;
-  background: rgba(251, 252, 249, 0.975);
-  backdrop-filter: blur(16px);
-  color: #183a39;
-  box-shadow:
-    0 12px 45px #06191021,
-    0 1px 6px #06191012,
-    inset 0 0 0 1px #fff;
+  border-radius: 9px;
+  background: var(--bk-raised);
+  color: var(--bk-ink);
+  color-scheme: dark;
+  box-shadow: var(--bk-shadow);
   overflow: hidden;
-  font: 550 12px/1.3 system-ui;
+  font: 550 12px/1.3 var(--bk-ui);
   transform-origin: top left;
 }
 .placesDialog::backdrop {
@@ -107,11 +104,11 @@ header .backToVisit {
 .placesDialog button:focus-visible,
 .shelfTitle:focus-visible,
 .placesDialog input:focus-visible {
-  outline: 2px solid #197f7b;
+  outline: 2px solid var(--bk-plastic);
   outline-offset: 2px;
 }
 .placesDialog button.on:focus-visible {
-  outline-color: #154947;
+  outline-color: var(--bk-ink);
 }
 .placesHead {
   display: flex;
@@ -121,8 +118,7 @@ header .backToVisit {
 }
 .placesHead h2 {
   margin: 0;
-  font: 700 17px/1.2 system-ui;
-  letter-spacing: -0.4px;
+  font: 800 22px/1.2 var(--bk-title);
 }
 .placesHead .exitShelf {
   min-height: 28px;
@@ -143,7 +139,7 @@ header .backToVisit {
   padding: 1px;
 }
 .placesGrid button {
-  border-radius: 12px;
+  border-radius: 7px;
   padding: 0;
   width: 100%;
   height: auto;
@@ -153,7 +149,7 @@ header .backToVisit {
   isolation: isolate;
 }
 .placesGrid button[aria-current] {
-  outline: 2px solid #1f7775;
+  outline: 2px solid var(--bk-plastic);
   outline-offset: 1.4px;
 }
 .placesGrid button span {
@@ -195,7 +191,7 @@ header .backToVisit {
   gap: 10px;
   height: auto;
   justify-content: flex-start;
-  border-radius: 10px;
+  border-radius: 7px;
 }
 .placesDialog .myDesk {
   margin: 0 0 12px;
@@ -206,8 +202,8 @@ header .backToVisit {
 }
 .myDesk[aria-current],
 .openFile[aria-current] {
-  color: #18534f;
-  background: #e4efea;
+  color: var(--bk-plastic);
+  background: var(--bk-soft);
 }
 .myDesk > img,
 .openFile > img,
@@ -220,7 +216,7 @@ header .backToVisit {
   height: 36px;
   border-radius: 8px;
   object-fit: cover;
-  background: #d6e1d9;
+  background: var(--bk-soft);
 }
 .fileActions,
 .fileRow,
@@ -230,7 +226,7 @@ header .backToVisit {
   gap: 2px;
 }
 .fileActions {
-  border-top: 1px solid #1f413b17;
+  border-top: 1px solid var(--bk-line);
   padding-top: 10px;
   justify-content: space-between;
   gap: 0;
@@ -241,13 +237,13 @@ header .backToVisit {
 }
 .fileActions button.on {
   padding: 0 12px;
-  border-radius: 19px;
+  border-radius: 7px;
 }
 .localCopies h3 {
   margin: 17px 0 8px 3px;
   font-size: 12px;
   font-weight: 700;
-  color: #476664;
+  color: var(--bk-quiet);
 }
 .fileRow {
   margin: 7px 0;
@@ -268,8 +264,8 @@ header .backToVisit {
 }
 .openFile time {
   display: block;
-  font: 480 10px/1.4 system-ui;
-  color: #52706a;
+  font: 480 10px/1.4 var(--bk-ui);
+  color: var(--bk-quiet);
 }
 .placeForm {
   padding: 0 6px 5px;
@@ -283,7 +279,8 @@ header .backToVisit {
   width: 100%;
   padding: 0 10px;
   height: 36px;
-  border: 1px solid #839c98;
+  background: var(--bk-ground);
+  border: 1px solid #7f8d94;
   border-radius: 9px;
   color: inherit;
 }
@@ -292,7 +289,7 @@ header .backToVisit {
   line-height: 1.42;
   white-space: normal;
   overflow-wrap: anywhere;
-  color: #48605b;
+  color: var(--bk-quiet);
   margin: 8px 0 18px;
   font-weight: 440;
 }
@@ -310,10 +307,10 @@ header .backToVisit {
 .fileError,
 .fileNote {
   padding: 11px 13px;
-  border-radius: 13px;
-  font: 550 12px/1.4 system-ui;
-  color: #843224;
-  background: #f8e9dc;
+  border-radius: 7px;
+  font: 550 12px/1.4 var(--bk-ui);
+  color: var(--bk-alarm);
+  background: #43261f;
   white-space: normal;
 }
 .fileNote {
@@ -321,14 +318,14 @@ header .backToVisit {
   top: 69px;
   left: 21px;
   max-width: min(315px, 90vw);
-  border-radius: 16px;
-  box-shadow: 0 6px 20px #173a3822;
+  border-radius: 9px;
+  box-shadow: var(--bk-shadow);
   pointer-events: none;
   z-index: 3;
 }
 .fileNote:not(.problem) {
-  background: #fffffff4;
-  color: #123e3b;
+  background: var(--bk-raised);
+  color: var(--bk-ink);
 }
 .openingView {
   position: fixed;
@@ -342,8 +339,8 @@ header .backToVisit {
 .lostPlace {
   position: fixed;
   inset: 0;
-  background: #f6faf8;
-  color: #21413c;
+  background: var(--bk-ground);
+  color: var(--bk-ink);
   display: grid;
   justify-items: center;
   align-content: center;
@@ -352,7 +349,7 @@ header .backToVisit {
   padding: 18px;
 }
 .lostPlace h1 {
-  font: 900 34px Fraunces;
+  font: 800 38px var(--bk-title);
   margin: 0;
 }
 @media (max-width: 900px) {
@@ -458,4 +455,23 @@ canvas[data-tight] ~ header::before {
 }
 canvas[data-tight] ~ header small {
   opacity: 0.94;
+}
+/* The same sign as in the visit. A phone keeps only the b on its sprue. */
+.brandSign {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brandSign svg:first-child {
+  width: 26px;
+  height: 26px;
+}
+.brandSign svg:last-child {
+  width: auto;
+  height: 18px;
+}
+@media (max-width: 780px) {
+  .brandSign svg:last-child {
+    display: none;
+  }
 }

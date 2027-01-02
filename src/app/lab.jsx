@@ -33,7 +33,7 @@ import {
   VolumeX,
   ArrowLeft,
 } from "lucide-react";
-import "@fontsource/fraunces/latin-900.css";
+import "../brand/brand.css";
 import "./lab.css";
 import { Choice, Morph, Reveal } from "./menus";
 import { plate } from "../land/plate.mjs";

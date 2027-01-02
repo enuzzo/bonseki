@@ -3,8 +3,9 @@
 }
 body {
   margin: 0;
-  font: 500 12px system-ui;
-  color: #203a3b;
+  font: 500 12px var(--bk-ui);
+  color: var(--bk-ink);
+  background: var(--bk-ground);
   overflow: hidden;
 }
 main,
@@ -132,8 +133,7 @@ output {
 header {
   top: 18px;
   left: 22px;
-  font: 900 30px Fraunces;
-  letter-spacing: -1px;
+  font: 800 32px var(--bk-title);
   color: var(--ink, #173c3d);
   gap: 10px;
 }
@@ -142,7 +142,7 @@ a {
   display: flex;
 }
 small {
-  font: 500 11px system-ui;
+  font: 500 11px var(--bk-ui);
   letter-spacing: 0;
   opacity: 0.7;
 }
@@ -151,11 +151,10 @@ nav,
 footer,
 article,
 .back {
-  background: #fffffff0;
-  box-shadow:
-    0 4px 18px #12253417,
-    inset 0 0 0 1px #fff8;
-  border-radius: 20px;
+  background: var(--bk-raised);
+  color-scheme: dark;
+  box-shadow: var(--bk-shadow);
+  border-radius: 9px;
   padding: 4px;
   gap: 2px;
   backdrop-filter: blur(12px);
@@ -173,7 +172,7 @@ select {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-radius: 16px;
+  border-radius: 6px;
   height: 32px;
   padding: 0 10px;
   font: inherit;
@@ -181,11 +180,11 @@ select {
 }
 button:hover,
 select {
-  background: #dce8e7;
+  background: var(--bk-soft);
 }
 button.on {
-  color: white;
-  background: #144f50;
+  color: var(--bk-on-plastic);
+  background: var(--bk-plastic);
 }
 button:disabled {
   opacity: 0.35;
@@ -221,7 +220,7 @@ input {
   display: block;
   width: 100%;
   margin: 7px 0 0;
-  accent-color: #196565;
+  accent-color: var(--bk-plastic);
   height: 12px;
 }
 .sel {
@@ -234,10 +233,10 @@ input {
 }
 .springs > button:first-child {
   width: 100%;
-  background: #e8f0ef;
+  background: var(--bk-soft);
 }
 .springs > button:first-child:hover {
-  background: #d7e8e5;
+  background: var(--bk-press);
 }
 .springs .choice {
   width: 154px;
@@ -260,7 +259,7 @@ footer {
 }
 em {
   height: 18px;
-  border-left: 1px solid #ccd7d7;
+  border-left: 1px solid var(--bk-line);
 }
 /* Which release is on the screen, for whoever compares two of them. */
 .release {
@@ -305,7 +304,7 @@ em {
   border-radius: 10px;
 }
 .chosen {
-  outline: 2px solid teal;
+  outline: 2px solid var(--bk-plastic);
 }
 i {
   display: block;
@@ -319,7 +318,7 @@ output {
   top: 45%;
   left: 10%;
   max-width: 80%;
-  background: white;
+  background: var(--bk-raised);
   padding: 2em;
 }
 @media (max-width: 780px) {
@@ -361,7 +360,7 @@ output {
     font-size: 11px;
     flex-direction: column;
     height: 41px;
-    border-radius: 14px;
+    border-radius: 7px;
     padding: 0 9px;
   }
 }
@@ -399,9 +398,10 @@ output {
     scroll-padding-block: 14px;
     /* A small inner shadow only where more controls are reachable. */
     background-image:
-      linear-gradient(#fff 55%, #fff0), linear-gradient(#fff0, #fff 45%),
-      linear-gradient(#173c3d1a, #173c3d00),
-      linear-gradient(#173c3d00, #173c3d1a);
+      linear-gradient(#182733 55%, #18273300),
+      linear-gradient(#18273300, #182733 45%),
+      linear-gradient(#02080d80, #02080d00),
+      linear-gradient(#02080d00, #02080d80);
     background-position: top, bottom, top, bottom;
     background-repeat: no-repeat;
     background-attachment: local, local, scroll, scroll;
@@ -437,9 +437,9 @@ output {
   bottom: 22px;
   left: 22px;
   padding: 4px;
-  background: #ffffffdf;
-  border-radius: 22px;
-  box-shadow: 0 4px 18px #12253417;
+  background: var(--bk-raised);
+  border-radius: 9px;
+  box-shadow: var(--bk-shadow);
 }
 .hide .peek {
   display: none;
@@ -508,7 +508,7 @@ footer .choice > span > svg {
 }
 @media (max-width: 363px) {
   header .backToVisit > span,
-  header .shelfTitle.browsePlaces svg {
+  header .shelfTitle.browsePlaces > svg {
     display: none;
   }
   header .backToVisit > svg {
@@ -539,8 +539,8 @@ footer .choice > span > svg {
 .stages {
   display: flex;
   margin-top: 12px;
-  background: #1749470a;
-  border-radius: 18px;
+  background: #0c171f80;
+  border-radius: 8px;
   padding: 2px;
 }
 .stages button {
@@ -559,19 +559,20 @@ footer .choice > span > svg {
   padding: 0 8px;
   font-size: 11.5px;
   height: 29px;
-  background: #1749470c;
+  background: var(--bk-soft);
 }
 .optic-tools button:hover {
-  background: #dce8e7;
+  background: var(--bk-soft);
 }
 .optic-tools button.on {
-  background: #144f50;
+  background: var(--bk-plastic);
+  color: var(--bk-on-plastic);
 }
 .focus-help {
   display: block;
   font-size: 11px;
   line-height: 1.42;
-  color: #4f6263;
+  color: var(--bk-quiet);
 }
 .focus-ring {
   position: absolute;
@@ -592,7 +593,7 @@ footer .choice > span > svg {
   left: 50%;
   transform: translateX(-50%);
   color: white;
-  background: #103934e6;
+  background: #14222ef0;
   padding: 0 12px;
 }
 .focus-chip:before {
@@ -600,10 +601,10 @@ footer .choice > span > svg {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #79edbd;
+  background: var(--bk-plastic);
 }
 .focus-chip:hover {
-  background: #1e514b;
+  background: var(--bk-soft);
 }
 
 .focus-help button {
@@ -611,7 +612,7 @@ footer .choice > span > svg {
   padding: 0 2px;
   height: 24px;
   font-size: inherit;
-  color: #155558;
+  color: var(--bk-plastic);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -628,8 +629,8 @@ canvas[data-focus="spot"] ~ article .focus-help button {
 }
 
 canvas[data-pan] ~ nav .hand {
-  background: #144f50;
-  color: white;
+  background: var(--bk-plastic);
+  color: var(--bk-on-plastic);
 }
 canvas[data-pan] ~ nav .on:not(.hand) {
   color: inherit;
@@ -660,16 +661,16 @@ main article.is-placing {
   gap: 12px;
   width: max-content;
   max-width: calc(100% - 25px);
-  background: #fbfcf9f7;
-  border-radius: 21px;
+  background: var(--bk-raised);
+  border-radius: 9px;
   padding: 4px 4px 4px 14px;
   line-height: 1.35;
-  box-shadow: 0 6px 26px #102f341c;
+  box-shadow: var(--bk-shadow);
   pointer-events: none;
 }
 .placement-callout button {
-  background: #e5efeb;
-  color: #174e4c;
+  background: var(--bk-soft);
+  color: var(--bk-plastic);
   pointer-events: auto;
 }
 #fish-note:empty {

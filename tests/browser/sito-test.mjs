@@ -32,6 +32,11 @@ assert.match(
   /name="robots" content="noindex,nofollow"/,
 );
 assert.match(files.get("index.html").toString(), /<title>Bonseki<\/title>/);
+assert.match(files.get("index.html").toString(), /rel="icon" href="data:image/);
+assert.match(
+  files.get("index.html").toString(),
+  /property="og:image" content="https:[^"]+\/anteprima\.jpg"/,
+);
 const data = new Map();
 for (const [name, bytes] of files)
   data.set(name, compressed(name) ? gzipSync(bytes) : bytes);
@@ -174,6 +179,24 @@ try {
               true,
             );
             assert.equal(await p.locator("canvas").count(), 0);
+            // The sprue is there from the first moment, and is filling.
+            const kit = p.getByRole("img", { name: "Bonseki" });
+            assert.equal(await kit.count(), 1);
+            const full = () =>
+              kit.evaluate((el) =>
+                Number(getComputedStyle(el).getPropertyValue("--bk-full")),
+              );
+            const first = await full();
+            await p.waitForFunction(
+              (was) =>
+                Number(
+                  getComputedStyle(
+                    document.querySelector("#ingresso .kit"),
+                  ).getPropertyValue("--bk-full"),
+                ) > was,
+              first,
+            );
+            assert.ok((await full()) < 0.5);
             assert.equal(
               await p.locator("#ingresso.notte").count(),
               Number(/neon|ciliegi/.test(path)),
@@ -198,7 +221,8 @@ try {
           false,
         );
         assert.equal(await p.locator(".openingView").count(), 0);
-        assert.equal(await menu.locator(".ro-nome").innerText(), "Luoghi");
+        // The sign is a drawing; whoever listens hears the name of the button.
+        assert.equal(await menu.locator(".ro-nome svg").count(), 2);
         assert.equal(await menu.getAttribute("title"), "Luoghi · " + name);
         assert.equal(await p.locator('a[href="?cala"]').count(), 0);
         assert.equal(await p.locator("output,.lostPlace").count(), 0);

@@ -1,36 +1,33 @@
+/* The sprue fills with plastic while the place loads: it is the progress bar.
+   Behind it the place is drawn in pale blue, like the sheet folded in the box. */
+@property --bk-full {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 #ingresso {
-  --pale: #f5f3e8;
-  --deep: #dce5db;
-  --ink: #143f3c;
-  --land: #4a746b;
-  --street: #a35332;
-  --roof: #133f40;
-  --detail: #806436;
-  --plant: #40674d;
-  --seal: #b9452e;
+  --ground: #14222e;
+  --line: #6d9dbd;
+  --lit: #6d9dbd;
+  --plastic: #f0b93a;
   --space: clamp(18px, 3.2vmin, 46px);
   position: fixed;
   inset: 0;
   z-index: 2147483645;
   isolation: isolate;
   overflow: hidden;
-  color: var(--ink);
-  font:
-    normal 500 15px/1.3 system-ui,
-    sans-serif;
-  text-align: left;
-}
-#ingresso.notte {
   color-scheme: dark;
-  --pale: #182839;
-  --deep: #0a1422;
-  --ink: #f6e8cd;
-  --land: #71a7b0;
-  --street: #e6889f;
-  --roof: #ffd89d;
-  --detail: #84d9e3;
-  --plant: #93af8a;
-  --seal: #e36954;
+  color: #f6ecd4;
+  font:
+    normal 500 16px/1.3 "Sofia Sans Variable",
+    "Sofia Sans",
+    system-ui,
+    sans-serif;
+  text-align: center;
+}
+/* After dark the houses are drawn with their lamps on. */
+#ingresso.notte {
+  --lit: #d9b56a;
 }
 #ingresso::before,
 #ingresso .tavola {
@@ -41,7 +38,7 @@
 }
 #ingresso::before {
   content: "";
-  background: radial-gradient(ellipse at 42% 34%, var(--pale), var(--deep) 91%);
+  background: radial-gradient(ellipse at 50% 42%, #1b2e3d, var(--ground) 78%);
   transition: opacity 0.42s ease-in;
 }
 #ingresso .tavola {
@@ -49,23 +46,15 @@
   fill: none;
   stroke-linejoin: round;
   stroke-linecap: round;
-  stroke: var(--land);
+  stroke: var(--line);
+  opacity: 0.62;
   transition: opacity 0.38s ease-out;
 }
-#ingresso .strade {
-  stroke: var(--street);
-}
 #ingresso .case {
-  stroke: var(--roof);
-}
-#ingresso .particolari {
-  stroke: var(--detail);
-}
-#ingresso .alberi {
-  stroke: var(--plant);
+  stroke: var(--lit);
 }
 #ingresso .tavola path {
-  stroke-width: 1.15;
+  stroke-width: 1;
   vector-effect: non-scaling-stroke;
   stroke-dasharray: 1 1;
   animation: bs-traccia 0.54s cubic-bezier(0.36, 0.14, 0.36, 1)
@@ -73,71 +62,79 @@
 }
 #ingresso .particolari path,
 #ingresso .alberi path {
-  stroke-width: 0.83;
+  stroke-width: 0.75;
 }
-#ingresso .timbro {
+#ingresso .scatola {
   position: absolute;
-  top: max(var(--space), env(safe-area-inset-top));
-  left: max(var(--space), env(safe-area-inset-left));
+  inset: var(--space);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  transition: opacity 0.19s ease-out;
+  justify-content: center;
+  transition: opacity 0.24s ease-out;
 }
-#ingresso .sigillo {
-  width: 36px;
-  height: 39px;
-  flex: none;
-  color: var(--seal);
-  transform: rotate(-3deg);
+/* Under the sprue the sheet fades, so the letters stay clean. */
+#ingresso .scatola::before {
+  content: "";
+  position: absolute;
+  width: min(1040px, 150vw);
+  aspect-ratio: 1.5;
+  background: radial-gradient(
+    closest-side,
+    #172835d9 48%,
+    #17283599 70%,
+    #17283500
+  );
 }
-#ingresso .timbro strong {
-  display: block;
-  font:
-    800 clamp(23px, 3.8vmin, 35px)/1 "Fraunces",
-    Georgia,
-    serif;
-  letter-spacing: -0.05em;
+#ingresso .scatola > * {
+  position: relative;
 }
-#ingresso .firma {
-  max-width: min(76vw, 480px);
-  overflow-wrap: anywhere;
-  text-shadow: 0 1px 5px var(--pale);
+#ingresso .kit {
+  --bk-full: 0;
+  width: min(620px, 100%, 110vh);
+  height: auto;
+  color: var(--plastic);
+  transition: --bk-full 3s cubic-bezier(0.16, 0.6, 0.3, 1);
+}
+#ingresso .bk-pale {
+  opacity: 0.17;
+}
+#ingresso .bk-run {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: calc(1px * (1 - var(--q)));
+}
+#ingresso .bk-gate {
+  transform-box: fill-box;
+  transform-origin: top;
+  transform: scaleY(var(--q));
+}
+#ingresso .bk-up {
+  transform-origin: bottom;
+}
+#ingresso .bk-part {
+  clip-path: inset(calc(100% - 100% * var(--q)) 0 0 0);
 }
 #ingresso .titolo {
-  display: block;
-  padding-top: 5px;
-  font-size: clamp(12px, 1.65vmin, 15px);
+  min-height: 1.3em;
+  margin-top: clamp(20px, 4vh, 34px);
+  font-size: 18px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
 }
 #ingresso .stato {
-  position: absolute;
-  bottom: max(var(--space), env(safe-area-inset-bottom));
-  left: max(var(--space), env(safe-area-inset-left));
-  right: max(var(--space), env(safe-area-inset-right));
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  line-height: 1.55;
-  text-shadow:
-    0 0 5px var(--pale),
-    0 0 12px var(--pale);
-  transition: opacity 0.15s;
-}
-#ingresso .stato::before {
-  content: "";
-  display: inline-block;
-  flex: none;
-  width: 39px;
-  height: 2px;
-  background: var(--seal);
-  animation: bs-respiro 2.4s ease-in-out infinite;
-  transform-origin: left;
+  justify-content: center;
+  gap: 0 12px;
+  min-height: 44px;
+  font-size: 15px;
+  color: #b3bab6;
 }
 #ingresso .stato a {
   font: inherit;
-  font-weight: 650;
-  color: inherit;
+  font-weight: 700;
+  color: var(--plastic);
   text-decoration: underline;
   text-underline-offset: 3px;
   padding-block: 12px;
@@ -145,22 +142,11 @@
 #ingresso .stato a[hidden] {
   display: none;
 }
-#ingresso.errore .stato::before {
-  animation: none;
+#ingresso.errore .kit {
+  color: #7f8d94;
 }
 #ingresso.svela {
   pointer-events: none;
-}
-#ingresso .tavola {
-  mask-image: radial-gradient(
-    ellipse 206px 63px at 63px calc(100% - var(--space)),
-    #0001 10%,
-    #000 100%
-  );
-}
-#ingresso.luce .case,
-#ingresso.luce .strade {
-  filter: saturate(1.35);
 }
 @supports (mask-position: 100% 0) {
   #ingresso.svela::before {
@@ -181,8 +167,7 @@
 }
 #ingresso.svela::before,
 #ingresso.svela .tavola,
-#ingresso.svela .timbro,
-#ingresso.svela .stato {
+#ingresso.svela .scatola {
   opacity: 0;
 }
 @keyframes bs-traccia {
@@ -198,34 +183,9 @@
     opacity: 1;
   }
 }
-@keyframes bs-respiro {
-  0%,
-  100% {
-    transform: scaleX(0.37);
-    opacity: 0.48;
-  }
-  50% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-}
-@media (max-width: 560px) {
-  #ingresso .tavola path {
-    stroke-width: 0.84;
-  }
-  #ingresso .particolari path,
-  #ingresso .alberi path {
-    stroke-width: 0.64;
-  }
-  #ingresso .sigillo {
-    width: 29px;
-    height: 32px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   #ingresso *,
-  #ingresso::before,
-  #ingresso .stato::before {
+  #ingresso::before {
     animation: none !important;
     transition: none !important;
   }

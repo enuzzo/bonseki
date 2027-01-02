@@ -2,45 +2,54 @@
 <html lang="it">
 <meta name="robots" content="noindex,nofollow">
 <meta name="release" content="18 20270101-2318">
-<script type="module" crossorigin src="/bonseki/assets/index-DL8BNnBy.js"></script>
+<script type="module" crossorigin src="/bonseki/assets/index-DKZvGaV5.js"></script>
 
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width, initial-scale=1"
-  /><link rel="icon" href="data:," /><title>Bonseki</title>
-  <style>#ingresso {
-  --pale: #f5f3e8;
-  --deep: #dce5db;
-  --ink: #143f3c;
-  --land: #4a746b;
-  --street: #a35332;
-  --roof: #133f40;
-  --detail: #806436;
-  --plant: #40674d;
-  --seal: #b9452e;
+  /><link rel="icon" href="data:image/svg+xml,%3Csvg%20%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23f0b93a%22%2F%3E%3Cg%20color%3D%22%2314222e%22%3E%3Crect%20x%3D%229%22%20y%3D%229%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%226%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%225%22%2F%3E%3Cpath%20fill%3D%22currentColor%22%20d%3D%22M22.45%209V11.55L23.83%2017.5H26.58L27.95%2011.55V9ZM28.95%2055V52.45L30.33%2046.5H33.08L34.45%2052.45V55Z%22%2F%3E%3Cg%20transform%3D%22translate(25.2%2014.6)%20scale(.214)%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%2236%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20transform%3D%22translate(0)%22%3E%3Cpath%20d%3D%22M31%20150H26Q0%20150%200%20124V10%22%2F%3E%3Cpath%20d%3D%22M30%20150H34Q60%20150%2060%20124V84Q60%2058%2034%2058H0%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E" /><title>Bonseki</title>
+<link rel="apple-touch-icon" href="./icona.png">
+<meta name="theme-color" content="#14222e">
+<meta name="description" content="Paesaggi in miniatura da esplorare e modellare">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bonseki">
+<meta property="og:title" content="Bonseki">
+<meta property="og:description" content="Paesaggi in miniatura da esplorare e modellare">
+<meta property="og:url" content="https://enuzzo.github.io/bonseki/">
+<meta property="og:image" content="https://enuzzo.github.io/bonseki/anteprima.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+  <style>/* The sprue fills with plastic while the place loads: it is the progress bar.
+   Behind it the place is drawn in pale blue, like the sheet folded in the box. */
+@property --bk-full {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+#ingresso {
+  --ground: #14222e;
+  --line: #6d9dbd;
+  --lit: #6d9dbd;
+  --plastic: #f0b93a;
   --space: clamp(18px, 3.2vmin, 46px);
   position: fixed;
   inset: 0;
   z-index: 2147483645;
   isolation: isolate;
   overflow: hidden;
-  color: var(--ink);
-  font:
-    normal 500 15px/1.3 system-ui,
-    sans-serif;
-  text-align: left;
-}
-#ingresso.notte {
   color-scheme: dark;
-  --pale: #182839;
-  --deep: #0a1422;
-  --ink: #f6e8cd;
-  --land: #71a7b0;
-  --street: #e6889f;
-  --roof: #ffd89d;
-  --detail: #84d9e3;
-  --plant: #93af8a;
-  --seal: #e36954;
+  color: #f6ecd4;
+  font:
+    normal 500 16px/1.3 "Sofia Sans Variable",
+    "Sofia Sans",
+    system-ui,
+    sans-serif;
+  text-align: center;
+}
+/* After dark the houses are drawn with their lamps on. */
+#ingresso.notte {
+  --lit: #d9b56a;
 }
 #ingresso::before,
 #ingresso .tavola {
@@ -51,7 +60,7 @@
 }
 #ingresso::before {
   content: "";
-  background: radial-gradient(ellipse at 42% 34%, var(--pale), var(--deep) 91%);
+  background: radial-gradient(ellipse at 50% 42%, #1b2e3d, var(--ground) 78%);
   transition: opacity 0.42s ease-in;
 }
 #ingresso .tavola {
@@ -59,23 +68,15 @@
   fill: none;
   stroke-linejoin: round;
   stroke-linecap: round;
-  stroke: var(--land);
+  stroke: var(--line);
+  opacity: 0.62;
   transition: opacity 0.38s ease-out;
 }
-#ingresso .strade {
-  stroke: var(--street);
-}
 #ingresso .case {
-  stroke: var(--roof);
-}
-#ingresso .particolari {
-  stroke: var(--detail);
-}
-#ingresso .alberi {
-  stroke: var(--plant);
+  stroke: var(--lit);
 }
 #ingresso .tavola path {
-  stroke-width: 1.15;
+  stroke-width: 1;
   vector-effect: non-scaling-stroke;
   stroke-dasharray: 1 1;
   animation: bs-traccia 0.54s cubic-bezier(0.36, 0.14, 0.36, 1)
@@ -83,71 +84,79 @@
 }
 #ingresso .particolari path,
 #ingresso .alberi path {
-  stroke-width: 0.83;
+  stroke-width: 0.75;
 }
-#ingresso .timbro {
+#ingresso .scatola {
   position: absolute;
-  top: max(var(--space), env(safe-area-inset-top));
-  left: max(var(--space), env(safe-area-inset-left));
+  inset: var(--space);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  transition: opacity 0.19s ease-out;
+  justify-content: center;
+  transition: opacity 0.24s ease-out;
 }
-#ingresso .sigillo {
-  width: 36px;
-  height: 39px;
-  flex: none;
-  color: var(--seal);
-  transform: rotate(-3deg);
+/* Under the sprue the sheet fades, so the letters stay clean. */
+#ingresso .scatola::before {
+  content: "";
+  position: absolute;
+  width: min(1040px, 150vw);
+  aspect-ratio: 1.5;
+  background: radial-gradient(
+    closest-side,
+    #172835d9 48%,
+    #17283599 70%,
+    #17283500
+  );
 }
-#ingresso .timbro strong {
-  display: block;
-  font:
-    800 clamp(23px, 3.8vmin, 35px)/1 "Fraunces",
-    Georgia,
-    serif;
-  letter-spacing: -0.05em;
+#ingresso .scatola > * {
+  position: relative;
 }
-#ingresso .firma {
-  max-width: min(76vw, 480px);
-  overflow-wrap: anywhere;
-  text-shadow: 0 1px 5px var(--pale);
+#ingresso .kit {
+  --bk-full: 0;
+  width: min(620px, 100%, 110vh);
+  height: auto;
+  color: var(--plastic);
+  transition: --bk-full 3s cubic-bezier(0.16, 0.6, 0.3, 1);
+}
+#ingresso .bk-pale {
+  opacity: 0.17;
+}
+#ingresso .bk-run {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: calc(1px * (1 - var(--q)));
+}
+#ingresso .bk-gate {
+  transform-box: fill-box;
+  transform-origin: top;
+  transform: scaleY(var(--q));
+}
+#ingresso .bk-up {
+  transform-origin: bottom;
+}
+#ingresso .bk-part {
+  clip-path: inset(calc(100% - 100% * var(--q)) 0 0 0);
 }
 #ingresso .titolo {
-  display: block;
-  padding-top: 5px;
-  font-size: clamp(12px, 1.65vmin, 15px);
+  min-height: 1.3em;
+  margin-top: clamp(20px, 4vh, 34px);
+  font-size: 18px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
 }
 #ingresso .stato {
-  position: absolute;
-  bottom: max(var(--space), env(safe-area-inset-bottom));
-  left: max(var(--space), env(safe-area-inset-left));
-  right: max(var(--space), env(safe-area-inset-right));
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  line-height: 1.55;
-  text-shadow:
-    0 0 5px var(--pale),
-    0 0 12px var(--pale);
-  transition: opacity 0.15s;
-}
-#ingresso .stato::before {
-  content: "";
-  display: inline-block;
-  flex: none;
-  width: 39px;
-  height: 2px;
-  background: var(--seal);
-  animation: bs-respiro 2.4s ease-in-out infinite;
-  transform-origin: left;
+  justify-content: center;
+  gap: 0 12px;
+  min-height: 44px;
+  font-size: 15px;
+  color: #b3bab6;
 }
 #ingresso .stato a {
   font: inherit;
-  font-weight: 650;
-  color: inherit;
+  font-weight: 700;
+  color: var(--plastic);
   text-decoration: underline;
   text-underline-offset: 3px;
   padding-block: 12px;
@@ -155,22 +164,11 @@
 #ingresso .stato a[hidden] {
   display: none;
 }
-#ingresso.errore .stato::before {
-  animation: none;
+#ingresso.errore .kit {
+  color: #7f8d94;
 }
 #ingresso.svela {
   pointer-events: none;
-}
-#ingresso .tavola {
-  mask-image: radial-gradient(
-    ellipse 206px 63px at 63px calc(100% - var(--space)),
-    #0001 10%,
-    #000 100%
-  );
-}
-#ingresso.luce .case,
-#ingresso.luce .strade {
-  filter: saturate(1.35);
 }
 @supports (mask-position: 100% 0) {
   #ingresso.svela::before {
@@ -191,8 +189,7 @@
 }
 #ingresso.svela::before,
 #ingresso.svela .tavola,
-#ingresso.svela .timbro,
-#ingresso.svela .stato {
+#ingresso.svela .scatola {
   opacity: 0;
 }
 @keyframes bs-traccia {
@@ -208,34 +205,9 @@
     opacity: 1;
   }
 }
-@keyframes bs-respiro {
-  0%,
-  100% {
-    transform: scaleX(0.37);
-    opacity: 0.48;
-  }
-  50% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-}
-@media (max-width: 560px) {
-  #ingresso .tavola path {
-    stroke-width: 0.84;
-  }
-  #ingresso .particolari path,
-  #ingresso .alberi path {
-    stroke-width: 0.64;
-  }
-  #ingresso .sigillo {
-    width: 29px;
-    height: 32px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   #ingresso *,
-  #ingresso::before,
-  #ingresso .stato::before {
+  #ingresso::before {
     animation: none !important;
     transition: none !important;
   }
@@ -247,31 +219,19 @@
     viewBox="0 0 1000 776"
     preserveAspectRatio="xMidYMid meet"
   ></svg>
-  <div class="timbro">
-    <svg class="sigillo" viewBox="0 0 36 39" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M4 1 32 .4Q35 .6 35 4L34.7 34Q35 38 31 38L4 38.6Q1.5 38 1 35L.7 4Q.7 1.4 4 1Z"
-      />
-      <g fill="var(--pale)">
-        <path
-          d="M4 23 8 15 11 14 17 20 23 9 26 10 32 22 24 21 18 23 11 21Z M4 27Q10 24 17 26T32 25L31 28Q24 31 17 29T4 30Z M8 32Q12 30 18 32T29 31Q25 36 17 34T8 34Z"
-        />
-        <circle cx="11" cy="8" r="2.7" />
-      </g>
-    </svg>
-    <div class="firma">
-      <strong>Bonseki</strong><span class="titolo"></span>
+  <div class="scatola">
+    <svg class="kit" role="img" aria-label="Bonseki" viewBox="-66 -48.08 801 422.08"><g class="bk-pale"><g fill="none" stroke="currentColor"><path pathLength="1" d="M334.5 366H-38Q-58 366 -58 346V-20.08Q-58 -40.08 -38 -40.08H334.5" stroke-width="12"/><path pathLength="1" d="M334.5 366H707Q727 366 727 346V-20.08Q727 -40.08 707 -40.08H334.5" stroke-width="12"/><path pathLength="1" d="M-58 198H334.5" stroke-width="8"/><path pathLength="1" d="M727 198H334.5" stroke-width="8"/></g><g fill="currentColor"><path d="M-0.32 366V344L1.68 335H5.68L7.68 344V366Z"/><path fill-rule="evenodd" transform="translate(-21.82 336) scale(1.02)" d="M-6-50 45-96 96-50 88-41 82-46V0H8V-46L2-41ZM22-42V-22H42V-42ZM54-42V0H70V-42Z"/><path d="M20.08 198V231.08L22.08 240.08H26.08L28.08 231.08V198Z"/><path d="M144.25 366V344L146.25 335H150.25L152.25 344V366Z"/><path fill-rule="evenodd" transform="translate(102.35 336) scale(1.02)" d="M45-104 66-76H57L76-50H64L86-20H52V0H38V-20H4L26-50H14L33-76H24Z"/><path d="M144.25 198V222.92L146.25 231.92H150.25L152.25 222.92V198Z"/><path d="M313.3 366V344L315.3 335H319.3L321.3 344V366Z"/><path fill-rule="evenodd" transform="translate(226.52 336) scale(1.02)" d="M-10 0V-34Q45-84 100-34V0H84V-8Q45-46 6-8V0ZM4-33V-22Q12-30 20-35V-43Q12-39 4-33ZM30-48V-40Q37-43 41-43.5V-52Q35-51 30-48ZM51-52V-43.5Q55-43 62-40V-48Q56-51 51-52ZM72-43V-35Q80-30 88-22V-33Q80-39 72-43Z"/><path d="M268.42 198V268.82L270.42 277.82H274.42L276.42 268.82V198Z"/><path d="M392.58 366V344L394.58 335H398.58L400.58 344V366Z"/><path fill-rule="evenodd" transform="translate(350.68 336) scale(1.02)" d="M45-106 52-92Q66-88 78-76V-70H66V-46H74V-36H56V-12H70V0H20V-12H34V-36H16V-46H24V-70H12V-76Q24-88 38-92ZM36-68V-48H54V-68Z"/><path d="M392.58 198V220.88L394.58 229.88H398.58L400.58 220.88V198Z"/><path d="M516.75 366V344L518.75 335H522.75L524.75 344V366Z"/><path fill-rule="evenodd" transform="translate(474.85 336) scale(1.02)" d="M2-6Q-6-30 18-48 44-70 68-50 94-34 88-8 84 0 70 0H14Q5 0 2-6Z"/><path d="M516.75 198V270.86L518.75 279.86H522.75L524.75 270.86V198Z"/><path d="M640.92 366V344L642.92 335H646.92L648.92 344V366Z"/><path fill-rule="evenodd" transform="translate(599.02 336) scale(1.02)" d="M-8-30H98Q92-4 74 0H16Q-2-4-8-30ZM10-36V-62H4V-72H86V-62H80V-36H68V-62H52V-36H40V-62H22V-36Z"/><path d="M640.92 198V255.56L642.92 264.56H646.92L648.92 255.56V198Z"/><path d="M26 198V176L28 167H32L34 176V198Z"/><g transform="translate(0)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path pathLength="1" d="M31 150H26Q0 150 0 124V10"/><path pathLength="1" d="M30 150H34Q60 150 60 124V84Q60 58 34 58H0"/></g><path d="M-4 -40.08V2L-2 11H2L4 2V-40.08Z"/><path d="M137 198V176L139 167H143L145 176V198Z"/><g transform="translate(111)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path pathLength="1" d="M31 150H26Q0 150 0 124V84Q0 58 26 58H30.5"/><path pathLength="1" d="M30 150H34Q60 150 60 124V84Q60 58 34 58H29.5"/></g><path d="M137 -40.08V32L139 41H143L145 32V-40.08Z"/><path d="M278 198V176L280 167H284L286 176V198Z"/><g transform="translate(222)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path pathLength="1" d="M60 168V84Q60 58 34 58H-18"/><path pathLength="1" d="M0 58V168"/></g><path d="M218 -40.08V32L220 41H224L226 32V-40.08Z"/><path d="M359 198V176L361 167H365L367 176V198Z"/><g transform="translate(333)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path pathLength="1" d="M31 150H23Q0 150 0 127V125"/><path pathLength="1" d="M30 150H37Q60 150 60 127T37 104H23Q0 104 0 81T23 58H37Q60 58 60 81V83"/></g><path d="M359 -40.08V32L361 41H365L367 32V-40.08Z"/><path d="M470 198V176L472 167H476L478 176V198Z"/><g transform="translate(444)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path pathLength="1" d="M31 150H26Q0 150 0 124V84Q0 58 26 58H34Q60 58 60 84V122"/><path pathLength="1" d="M30 150H75"/><path pathLength="1" d="M0 104H60"/></g><path d="M470 -40.08V32L472 41H476L478 32V-40.08Z"/><path d="M551 198V176L553 167H557L559 176V198Z"/><g transform="translate(555)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path pathLength="1" d="M0 168V10"/><g clip-path="url(#bk51)"><path pathLength="1" d="M-9.36 138L73.68 22" stroke-width="72"/></g><g clip-path="url(#bk52)"><path pathLength="1" d="M12.47 69.6L73.08 193.2" stroke-width="72"/></g></g><path d="M551 -40.08V2L553 11H557L559 2V-40.08Z"/><path d="M665 198V176L667 167H671L673 176V198Z"/><g transform="translate(669)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path pathLength="1" d="M0 168V40"/><path pathLength="1" d="M0 27.04V-6.08"/></g><path d="M666.5 26.04H671.5V41H666.5Z"/><path d="M665 -40.08V-14.08L667 -5.08H671L673 -14.08V-40.08Z"/></g><g class="bk-tags" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"><path transform="translate(32.08 339)" d="M3 6.500Q.5 6.500 .5 4V3Q.5 0 3 0H5Q7.500 0 7.500 3V4Q7.500 6.500 5 6.500ZM3 6.500H5Q8 6.500 8 9.500V11Q8 14 5 14H3Q0 14 0 11V9.500Q0 6.500 3 6.500Z"/><path transform="translate(176.25 339)" d="M1 14Q8 11 8 5V3Q8 0 5 0H3Q0 0 0 3V5Q0 8 3 8H5Q8 8 8 5"/><path transform="translate(261.92 339)" d="M1 2.500 4.500 0V14"/><path transform="translate(274.92 339)" d="M0 3Q0 0 3 0H5Q8 0 8 3V11Q8 14 5 14H3Q0 14 0 11Z"/><path transform="translate(418.08 339)" d="M1 2.500 4.500 0V14"/><path transform="translate(431.08 339)" d="M1 2.500 4.500 0V14"/><path transform="translate(542.25 339)" d="M1 2.500 4.500 0V14"/><path transform="translate(555.25 339)" d="M0 3.500V3Q0 0 3 0H5Q8 0 8 3V4.500Q8 6 7 7L0 14H8.500"/><path transform="translate(666.42 339)" d="M1 2.500 4.500 0V14"/><path transform="translate(679.42 339)" d="M0 0H8L4 5.500H5Q8 5.500 8 8.500V11Q8 14 5 14H3Q0 14 0 11"/><path transform="translate(43 172)" d="M1 2.500 4.500 0V14"/><path transform="translate(154 172)" d="M0 3.500V3Q0 0 3 0H5Q8 0 8 3V4.500Q8 6 7 7L0 14H8.500"/><path transform="translate(295 172)" d="M0 0H8L4 5.500H5Q8 5.500 8 8.500V11Q8 14 5 14H3Q0 14 0 11"/><path transform="translate(376 172)" d="M4.500 0 0 10H8.500M6.500 6V14"/><path transform="translate(487 172)" d="M8 0H1V6H5Q8 6 8 9V11Q8 14 5 14H3Q0 14 0 11"/><path transform="translate(568 172)" d="M7 0Q0 3 0 9V11Q0 14 3 14H5Q8 14 8 11V9Q8 6 5 6H3Q0 6 0 9"/><path transform="translate(648 172)" d="M0 0H8L3 14"/></g></g><g fill="none" stroke="currentColor"><path class="bk-run" pathLength="1" d="M334.5 366H-38Q-58 366 -58 346V-20.08Q-58 -40.08 -38 -40.08H334.5" stroke-width="12" style="--q:clamp(0,(var(--bk-full) - 0)/0.72,1)"/><path class="bk-run" pathLength="1" d="M334.5 366H707Q727 366 727 346V-20.08Q727 -40.08 707 -40.08H334.5" stroke-width="12" style="--q:clamp(0,(var(--bk-full) - 0)/0.72,1)"/><path class="bk-run" pathLength="1" d="M-58 198H334.5" stroke-width="8" style="--q:clamp(0,(var(--bk-full) - 0.3)/0.26,1)"/><path class="bk-run" pathLength="1" d="M727 198H334.5" stroke-width="8" style="--q:clamp(0,(var(--bk-full) - 0.3)/0.26,1)"/></g><g fill="currentColor"><path class="bk-gate bk-up" d="M-0.32 366V344L1.68 335H5.68L7.68 344V366Z" style="--q:clamp(0,(var(--bk-full) - 0.15)/0.04,1)"/><path class="bk-part" fill-rule="evenodd" transform="translate(-21.82 336) scale(1.02)" d="M-6-50 45-96 96-50 88-41 82-46V0H8V-46L2-41ZM22-42V-22H42V-42ZM54-42V0H70V-42Z" style="--q:clamp(0,(var(--bk-full) - 0.19)/0.34,1)"/><path class="bk-gate" d="M20.08 198V231.08L22.08 240.08H26.08L28.08 231.08V198Z" style="--q:clamp(0,(var(--bk-full) - 0.53)/0.06,1)"/><path class="bk-gate bk-up" d="M144.25 366V344L146.25 335H150.25L152.25 344V366Z" style="--q:clamp(0,(var(--bk-full) - 0.1)/0.04,1)"/><path class="bk-part" fill-rule="evenodd" transform="translate(102.35 336) scale(1.02)" d="M45-104 66-76H57L76-50H64L86-20H52V0H38V-20H4L26-50H14L33-76H24Z" style="--q:clamp(0,(var(--bk-full) - 0.14)/0.34,1)"/><path class="bk-gate" d="M144.25 198V222.92L146.25 231.92H150.25L152.25 222.92V198Z" style="--q:clamp(0,(var(--bk-full) - 0.48)/0.06,1)"/><path class="bk-gate bk-up" d="M313.3 366V344L315.3 335H319.3L321.3 344V366Z" style="--q:clamp(0,(var(--bk-full) - 0.05)/0.04,1)"/><path class="bk-part" fill-rule="evenodd" transform="translate(226.52 336) scale(1.02)" d="M-10 0V-34Q45-84 100-34V0H84V-8Q45-46 6-8V0ZM4-33V-22Q12-30 20-35V-43Q12-39 4-33ZM30-48V-40Q37-43 41-43.5V-52Q35-51 30-48ZM51-52V-43.5Q55-43 62-40V-48Q56-51 51-52ZM72-43V-35Q80-30 88-22V-33Q80-39 72-43Z" style="--q:clamp(0,(var(--bk-full) - 0.09)/0.34,1)"/><path class="bk-gate" d="M268.42 198V268.82L270.42 277.82H274.42L276.42 268.82V198Z" style="--q:clamp(0,(var(--bk-full) - 0.43)/0.06,1)"/><path class="bk-gate bk-up" d="M392.58 366V344L394.58 335H398.58L400.58 344V366Z" style="--q:clamp(0,(var(--bk-full) - 0.05)/0.04,1)"/><path class="bk-part" fill-rule="evenodd" transform="translate(350.68 336) scale(1.02)" d="M45-106 52-92Q66-88 78-76V-70H66V-46H74V-36H56V-12H70V0H20V-12H34V-36H16V-46H24V-70H12V-76Q24-88 38-92ZM36-68V-48H54V-68Z" style="--q:clamp(0,(var(--bk-full) - 0.09)/0.34,1)"/><path class="bk-gate" d="M392.58 198V220.88L394.58 229.88H398.58L400.58 220.88V198Z" style="--q:clamp(0,(var(--bk-full) - 0.43)/0.06,1)"/><path class="bk-gate bk-up" d="M516.75 366V344L518.75 335H522.75L524.75 344V366Z" style="--q:clamp(0,(var(--bk-full) - 0.1)/0.04,1)"/><path class="bk-part" fill-rule="evenodd" transform="translate(474.85 336) scale(1.02)" d="M2-6Q-6-30 18-48 44-70 68-50 94-34 88-8 84 0 70 0H14Q5 0 2-6Z" style="--q:clamp(0,(var(--bk-full) - 0.14)/0.34,1)"/><path class="bk-gate" d="M516.75 198V270.86L518.75 279.86H522.75L524.75 270.86V198Z" style="--q:clamp(0,(var(--bk-full) - 0.48)/0.06,1)"/><path class="bk-gate bk-up" d="M640.92 366V344L642.92 335H646.92L648.92 344V366Z" style="--q:clamp(0,(var(--bk-full) - 0.15)/0.04,1)"/><path class="bk-part" fill-rule="evenodd" transform="translate(599.02 336) scale(1.02)" d="M-8-30H98Q92-4 74 0H16Q-2-4-8-30ZM10-36V-62H4V-72H86V-62H80V-36H68V-62H52V-36H40V-62H22V-36Z" style="--q:clamp(0,(var(--bk-full) - 0.19)/0.34,1)"/><path class="bk-gate" d="M640.92 198V255.56L642.92 264.56H646.92L648.92 255.56V198Z" style="--q:clamp(0,(var(--bk-full) - 0.53)/0.06,1)"/><path class="bk-gate bk-up" d="M26 198V176L28 167H32L34 176V198Z" style="--q:clamp(0,(var(--bk-full) - 0.44)/0.04,1)"/><g transform="translate(0)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path class="bk-run" pathLength="1" d="M31 150H26Q0 150 0 124V10" style="--q:clamp(0,(var(--bk-full) - 0.48)/0.29,1)"/><path class="bk-run" pathLength="1" d="M30 150H34Q60 150 60 124V84Q60 58 34 58H0" style="--q:clamp(0,(var(--bk-full) - 0.48)/0.36,1)"/></g><path class="bk-gate" d="M-4 -40.08V2L-2 11H2L4 2V-40.08Z" style="--q:clamp(0,(var(--bk-full) - 0.96)/0.04,1)"/><path class="bk-gate bk-up" d="M137 198V176L139 167H143L145 176V198Z" style="--q:clamp(0,(var(--bk-full) - 0.48)/0.04,1)"/><g transform="translate(111)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path class="bk-run" pathLength="1" d="M31 150H26Q0 150 0 124V84Q0 58 26 58H30.5" style="--q:clamp(0,(var(--bk-full) - 0.52)/0.36,1)"/><path class="bk-run" pathLength="1" d="M30 150H34Q60 150 60 124V84Q60 58 34 58H29.5" style="--q:clamp(0,(var(--bk-full) - 0.52)/0.36,1)"/></g><path class="bk-gate" d="M137 -40.08V32L139 41H143L145 32V-40.08Z" style="--q:clamp(0,(var(--bk-full) - 0.96)/0.04,1)"/><path class="bk-gate bk-up" d="M278 198V176L280 167H284L286 176V198Z" style="--q:clamp(0,(var(--bk-full) - 0.54)/0.04,1)"/><g transform="translate(222)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path class="bk-run" pathLength="1" d="M60 168V84Q60 58 34 58H-18" style="--q:clamp(0,(var(--bk-full) - 0.58)/0.23,1)"/><path class="bk-run" pathLength="1" d="M0 58V168" style="--q:clamp(0,(var(--bk-full) - 0.79)/0.14,1)"/></g><path class="bk-gate" d="M218 -40.08V32L220 41H224L226 32V-40.08Z" style="--q:clamp(0,(var(--bk-full) - 0.96)/0.04,1)"/><path class="bk-gate bk-up" d="M359 198V176L361 167H365L367 176V198Z" style="--q:clamp(0,(var(--bk-full) - 0.55)/0.04,1)"/><g transform="translate(333)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path class="bk-run" pathLength="1" d="M31 150H23Q0 150 0 127V125" style="--q:clamp(0,(var(--bk-full) - 0.59)/0.13,1)"/><path class="bk-run" pathLength="1" d="M30 150H37Q60 150 60 127T37 104H23Q0 104 0 81T23 58H37Q60 58 60 81V83" style="--q:clamp(0,(var(--bk-full) - 0.59)/0.36,1)"/></g><path class="bk-gate" d="M359 -40.08V32L361 41H365L367 32V-40.08Z" style="--q:clamp(0,(var(--bk-full) - 0.96)/0.04,1)"/><path class="bk-gate bk-up" d="M470 198V176L472 167H476L478 176V198Z" style="--q:clamp(0,(var(--bk-full) - 0.5)/0.04,1)"/><g transform="translate(444)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path class="bk-run" pathLength="1" d="M31 150H26Q0 150 0 124V84Q0 58 26 58H34Q60 58 60 84V122" style="--q:clamp(0,(var(--bk-full) - 0.54)/0.36,1)"/><path class="bk-run" pathLength="1" d="M30 150H75" style="--q:clamp(0,(var(--bk-full) - 0.54)/0.11,1)"/><path class="bk-run" pathLength="1" d="M0 104H60" style="--q:clamp(0,(var(--bk-full) - 0.69)/0.18,1)"/></g><path class="bk-gate" d="M470 -40.08V32L472 41H476L478 32V-40.08Z" style="--q:clamp(0,(var(--bk-full) - 0.96)/0.04,1)"/><path class="bk-gate bk-up" d="M551 198V176L553 167H557L559 176V198Z" style="--q:clamp(0,(var(--bk-full) - 0.47)/0.04,1)"/><g transform="translate(555)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path class="bk-run" pathLength="1" d="M0 168V10" style="--q:clamp(0,(var(--bk-full) - 0.51)/0.25,1)"/><clipPath id="bk51"><path d="M-17.28 120H27.36L78 40H33.36Z"/></clipPath><g clip-path="url(#bk51)"><path class="bk-run" pathLength="1" d="M-9.36 138L73.68 22" stroke-width="72" style="--q:clamp(0,(var(--bk-full) - 0.64)/0.2,1)"/></g><clipPath id="bk52"><path d="M0.95 91.2H45.59L81 168H36.36Z"/></clipPath><g clip-path="url(#bk52)"><path class="bk-run" pathLength="1" d="M12.47 69.6L73.08 193.2" stroke-width="72" style="--q:clamp(0,(var(--bk-full) - 0.69)/0.18,1)"/></g></g><path class="bk-gate" d="M551 -40.08V2L553 11H557L559 2V-40.08Z" style="--q:clamp(0,(var(--bk-full) - 0.96)/0.04,1)"/><path class="bk-gate bk-up" d="M665 198V176L667 167H671L673 176V198Z" style="--q:clamp(0,(var(--bk-full) - 0.42)/0.04,1)"/><g transform="translate(669)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round"><path class="bk-run" pathLength="1" d="M0 168V40" style="--q:clamp(0,(var(--bk-full) - 0.46)/0.25,1)"/><path class="bk-run" pathLength="1" d="M0 27.04V-6.08" style="--q:clamp(0,(var(--bk-full) - 0.75)/0.07,1)"/></g><path class="bk-gate" d="M666.5 26.04H671.5V41H666.5Z" style="--q:clamp(0,(var(--bk-full) - 0.72)/0.04,1)"/><path class="bk-gate" d="M665 -40.08V-14.08L667 -5.08H671L673 -14.08V-40.08Z" style="--q:clamp(0,(var(--bk-full) - 0.96)/0.04,1)"/></g><g class="bk-tags" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"><path transform="translate(32.08 339)" d="M3 6.500Q.5 6.500 .5 4V3Q.5 0 3 0H5Q7.500 0 7.500 3V4Q7.500 6.500 5 6.500ZM3 6.500H5Q8 6.500 8 9.500V11Q8 14 5 14H3Q0 14 0 11V9.500Q0 6.500 3 6.500Z"/><path transform="translate(176.25 339)" d="M1 14Q8 11 8 5V3Q8 0 5 0H3Q0 0 0 3V5Q0 8 3 8H5Q8 8 8 5"/><path transform="translate(261.92 339)" d="M1 2.500 4.500 0V14"/><path transform="translate(274.92 339)" d="M0 3Q0 0 3 0H5Q8 0 8 3V11Q8 14 5 14H3Q0 14 0 11Z"/><path transform="translate(418.08 339)" d="M1 2.500 4.500 0V14"/><path transform="translate(431.08 339)" d="M1 2.500 4.500 0V14"/><path transform="translate(542.25 339)" d="M1 2.500 4.500 0V14"/><path transform="translate(555.25 339)" d="M0 3.500V3Q0 0 3 0H5Q8 0 8 3V4.500Q8 6 7 7L0 14H8.500"/><path transform="translate(666.42 339)" d="M1 2.500 4.500 0V14"/><path transform="translate(679.42 339)" d="M0 0H8L4 5.500H5Q8 5.500 8 8.500V11Q8 14 5 14H3Q0 14 0 11"/><path transform="translate(43 172)" d="M1 2.500 4.500 0V14"/><path transform="translate(154 172)" d="M0 3.500V3Q0 0 3 0H5Q8 0 8 3V4.500Q8 6 7 7L0 14H8.500"/><path transform="translate(295 172)" d="M0 0H8L4 5.500H5Q8 5.500 8 8.500V11Q8 14 5 14H3Q0 14 0 11"/><path transform="translate(376 172)" d="M4.500 0 0 10H8.500M6.500 6V14"/><path transform="translate(487 172)" d="M8 0H1V6H5Q8 6 8 9V11Q8 14 5 14H3Q0 14 0 11"/><path transform="translate(568 172)" d="M7 0Q0 3 0 9V11Q0 14 3 14H5Q8 14 8 11V9Q8 6 5 6H3Q0 6 0 9"/><path transform="translate(648 172)" d="M0 0H8L3 14"/></g></svg>
+    <div class="titolo"></div>
+    <div class="stato">
+      <span>Apro il diorama</span><a hidden href="">Riprova</a>
     </div>
-  </div>
-  <div class="stato">
-    <span>Apro il diorama</span><a hidden href="">Riprova</a>
   </div>
 </div>
 <div id="root"></div><script>(function ingresso(places) {
   const panel = document.getElementById("ingresso");
   const root = document.getElementById("root");
   const sheet = panel.querySelector(".tavola");
+  const kit = panel.querySelector(".kit");
   const title = panel.querySelector(".titolo");
   const message = panel.querySelector(".stato span");
   const retry = panel.querySelector(".stato a");
@@ -294,6 +254,18 @@
     retry.hidden = false;
   }, 18000);
   let finishing = false;
+  // How much of the sprue is full. Each stage opens the way to the next one and
+  // the plastic slows down as it gets there, so it never claims to be done.
+  function pour(full, seconds) {
+    kit.style.transitionDuration = seconds + "s";
+    kit.style.setProperty("--bk-full", full);
+  }
+  // The first style has to be painted, or there is nothing to move from.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (!finishing && !kit.style.length) pour(0.45, 3.2);
+    }),
+  );
   function stop() {
     controller.abort();
     clearTimeout(late);
@@ -307,10 +279,12 @@
       panel.remove();
       return;
     }
-    requestAnimationFrame(() => {
+    // The last letters close, and only then the sheet is lifted.
+    pour(1, 0.4);
+    setTimeout(() => {
       panel.classList.add("svela");
       setTimeout(() => panel.remove(), 555);
-    });
+    }, 420);
   }
   function fail() {
     stop();
@@ -361,6 +335,7 @@
       title.textContent = e.detail.name;
       panel.classList.toggle("notte", e.detail.night);
       if (retry.hidden) message.textContent = "Costruisco la scena";
+      pour(0.74, 3);
     },
     options,
   );
@@ -369,7 +344,7 @@
     "bonseki-sviluppo",
     () => {
       if (retry.hidden) message.textContent = "Preparo la luce";
-      panel.classList.add("luce");
+      pour(0.94, 3);
     },
     options,
   );
