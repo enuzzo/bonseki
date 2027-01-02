@@ -23,11 +23,12 @@ const cases = {
   ],
   "machine behind": ["neon", [-14, 4.5, -27], taxi, [940, 200]],
   "post of the railing": ["neon", [-14, 4.5, -27], taxi, [406, 375], 14],
+  // The empty one: whoever sits on the other moves a leg across the square.
   "stool at the counter": [
     "neon",
     [-18.2, 1.7, -1.6],
     [-9, 0.4, -9],
-    [440, 408],
+    [872, 430],
     20,
   ],
   "box of the motorbike": [
@@ -112,8 +113,8 @@ try {
         const look = (tilt) =>
           page.evaluate(
             ([eye, target, tilt]) => {
-              // Falling drops would count as contrast.
-              window.__alpeggio.set({ tilt, rainfall: 0 });
+              // Falling drops would count as contrast, and wind moves the petals.
+              window.__alpeggio.set({ tilt, rainfall: 0, wind: 0 });
               window.__alpeggio.pose(eye, target);
             },
             [eye, target, tilt],
