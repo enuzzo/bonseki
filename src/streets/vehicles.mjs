@@ -12,14 +12,18 @@ function taxi(g, shade) {
     "taxi_wiper_right",
   ])
     g.object(part, 0, 0, 0, 0, 1, 0.5);
+  // Nobody parks with four wheels turned alike: each valve is somewhere else.
+  for (const s of [-1, 1])
+    for (const z of [1.44, -1.345])
+      g.object("roadwheel_a", 0.745 * s, 0.314, z, s > 0 ? 0 : Math.PI, 1, 0.5);
   // The body keeps the sky off the road, the tyres press on it.
   for (const long of [2.9, 2.5]) shade(0, 0, 1.2, 0.86, long);
   for (const x of [-0.72, 0.72])
     for (const z of [-1.3, 1.36]) shade(x, z, 0.3, 0.9, 0.36);
   for (const s of [-1, 1]) {
-    g.source(0.6 * s, 0.6, 3.1, 0xffe0b0, 9, 2.5);
+    g.source(0.45 * s, 0.62, 3.1, 0xffe0b0, 9, 2.5);
     g.source(0.45 * s, 0.6, 5.3, 0xffdcaa, 6, 3.4);
-    g.source(0.6 * s, 0.6, -2.8, 0xff2a18, 4, 1.9);
+    g.source(0.7 * s, 0.62, -2.8, 0xff2a18, 4, 1.9);
   }
 }
 function scooter(g, shade) {

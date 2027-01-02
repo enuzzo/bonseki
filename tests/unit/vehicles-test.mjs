@@ -48,7 +48,7 @@ park(
 const { objects } = g.finish();
 for (const [name, , y] of objects) {
   assert(kindOf.has(name), name);
-  assert.equal(y, 2);
+  assert(y >= 2 && y < 3, `${name} stands at ${y} m`);
 }
 // Each has a lighter twin, and the twin is lighter indeed.
 for (const which of vehicles) {
@@ -65,9 +65,18 @@ for (const which of vehicles) {
   assert.equal(twin, which + "_far");
   assert(nearOf(which) > 12);
   assert(set[twin].index.length * 4 < set[which].index.length);
+  // Whatever it is made of, wheels apart or not, it stands on the road.
+  const alone = joinery(1, true);
+  park(
+    alone,
+    [[which, 0, 0, 0]],
+    () => 0,
+    () => {},
+  );
   let low = Infinity;
-  for (let i = 1; i < set[which].position.length; i += 3)
-    low = Math.min(low, set[which].position[i]);
+  for (const [part, , y] of alone.finish().objects)
+    for (let i = 1; i < set[part].position.length; i += 3)
+      low = Math.min(low, y + set[part].position[i]);
   assert(Math.abs(low) < 0.012, `${which} floats or sinks by ${low} m`);
 }
 const back = decodeProject(

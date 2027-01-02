@@ -5,7 +5,7 @@
 import * as T from "three";
 import { frame } from "../streets/lot.mjs";
 
-const SIZE = 256,
+const SIZE = 512, // wet paint is a sharp mirror
   EYE = 0.95, // about the height of a bonnet
   TALL = 8,
   FAR = 14;
@@ -48,7 +48,15 @@ vec3 getIBLRadiance(const in vec3 viewDir,const in vec3 normal,const in float ro
   vec3 way=normalize(mix(reflect(-viewDir,normal),normal,rough*rough));
   return roomLight(inverseTransformDirection(way,viewMatrix),rough);
 }
+// The lacquer over the paint, and the water over the lacquer: a mirror of its
+// own, as sharp as glass whatever the paint under it does. At night a wet car
+// is mostly this, black glass with the signs of the street drawn along it.
+vec4 lacquer(vec3 eyeward,vec3 normal,float rough){
+  float back=.05+.95*pow(1.-clamp(dot(eyeward,normal),0.,1.),5.);
+  return vec4(roomLight(inverseTransformDirection(reflect(-eyeward,normal),viewMatrix),rough)*back,back);
+}
 #else
+vec4 lacquer(vec3 eyeward,vec3 normal,float rough){return vec4(0.);}
 vec3 roomLight(vec3 way,float rough){return vec3(0.);}
 vec3 getIBLIrradiance(const in vec3 normal){return vec3(0.);}
 vec3 getIBLRadiance(const in vec3 viewDir,const in vec3 normal,const in float rough){return vec3(0.);}
